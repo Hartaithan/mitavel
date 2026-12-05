@@ -4,11 +4,16 @@
   "main": "expo-router/entry",
   "private": true,
   "scripts": {
-    "start": "expo start",
+    "dev": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "eslint",
+    "lint:fix": "eslint --fix",
+    "types": "tsc --noemit",
+    "check": "npm run lint && npm run types",
+    "format": "{ git diff --name-only -z --diff-filter=d HEAD; git ls-files -z --others --exclude-standard; } | xargs -0 -r prettier --write --ignore-unknown",
+    "format:all": "npx prettier . --write"
   },
   "dependencies": {
     "expo": "~58.1.1",
@@ -32,6 +37,10 @@
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
+    "eslint": "^9.0.0",
+    "eslint-config-expo": "~58.0.4",
+    "eslint-config-prettier": "^10.1.9",
+    "prettier": "^3.10.2",
     "typescript": "~6.0.3"
   }
 }
