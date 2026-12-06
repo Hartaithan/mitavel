@@ -49,4 +49,11 @@ module.exports = defineConfig([
       ],
     },
   },
+  {
+    files: ["src/ui/**/*.{ts,tsx}"],
+    rules: {
+      "func-style": "off",
+      "no-restricted-syntax": "off",
+    },
+  },
 ]);

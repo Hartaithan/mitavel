@@ -16,6 +16,10 @@
     "format:all": "npx prettier . --write"
   },
   "dependencies": {
+    "@rn-primitives/portal": "^1.5.3",
+    "@rn-primitives/slot": "^1.5.2",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
     "expo": "~58.1.1",
     "expo-constants": "~58.0.16",
     "expo-font": "~58.0.12",

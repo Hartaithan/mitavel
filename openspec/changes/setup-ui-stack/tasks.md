@@ -11,9 +11,9 @@
 
 ## 3. React Native Reusables Foundation and Root Layout
 
-- [ ] 3.1 Install `@rn-primitives/portal`, `@rn-primitives/slot`, `class-variance-authority`, and `cn`; create `components.json` mapped to `src/global.css`, `@/ui`, `@/components`, `@/utils/cn`, and `@/hooks`; create `src/utils/cn.ts` re-exporting `cn` from `"cn"`; verify `npm run check` passes.
-- [ ] 3.2 Update `src/app/_layout.tsx` to call `Uniwind.setTheme("dark")`, wrap the root tree in `GestureHandlerRootView`, `SafeAreaProvider`, and `ThemeProvider` (`DarkTheme`), render `<StatusBar style="light" />` and `<Stack />`, and mount `<PortalHost />` as the final child; verify `npm run check` passes.
-- [ ] 3.3 Implement minimal baseline React Native Reusables primitives `src/ui/text.tsx` and `src/ui/button.tsx` using arrow functions, `cva`, `cn`, and Uniwind semantic classes; verify `npm run check` passes.
+- [x] 3.1 Install `@rn-primitives/portal`, `@rn-primitives/slot`, `class-variance-authority`, and `cn`; create `components.json` mapped to `src/global.css`, `@/ui`, `@/components`, `@/utils/styles`, `@/utils`, and `@/hooks`; create `src/utils/styles.ts` re-exporting `cn` from `"cn"`; verify `npm run check` passes.
+- [x] 3.2 Update `src/app/_layout.tsx` to call `Uniwind.setTheme("dark")`, wrap the root tree in `withUniwind(GestureHandlerRootView)`, `SafeAreaProvider`, and `ThemeProvider` (`DarkTheme` from `expo-router`), render `<StatusBar style="light" />` and `<Stack />`, and mount `<PortalHost />` as the final child; verify `npm run check` passes.
+- [x] 3.3 Install `src/ui/text.tsx` and `src/ui/button.tsx` via `npx @react-native-reusables/cli@latest add text button --styling-library uniwind`, keep the generated files untouched (formatting only), add an ESLint override disabling `func-style` and `no-restricted-syntax` for `src/ui/**/*.{ts,tsx}` in `eslint.config.js`, and verify `npm run check` passes.
 
 ## 4. Charting Stack (react-native-svg + D3)
 

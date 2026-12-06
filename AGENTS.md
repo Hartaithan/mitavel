@@ -36,6 +36,7 @@ mitavel/
 - Use path aliases `@/*` (`./src/*`) and `@/assets/*` (`./assets/*`).
 - Keep `src/features/simulation-engine/` strictly pure TypeScript with zero React, Expo, or storage imports.
 - Keep all canonical examples, test fixtures, and docs anonymized (no real personal bank names or real user portfolio figures).
+- Install React Native Reusables primitives under `src/ui/` via `@react-native-reusables/cli` (Uniwind) and keep CLI-generated files untouched (formatting only) until manual customization is needed.
 
 ## 3. OpenSpec + `design/` Workflow
 
@@ -48,6 +49,7 @@ mitavel/
   5. `openspec-archive-change` - merge delta specs into `openspec/specs/` and archive the change.
 - Keep `design/mockups/` clean: overwrite current mockups per area rather than keeping `v1`/`v2`/`final` copies (git preserves history).
 - Never put colors, spacing, or pixel layout details into `openspec/specs/`.
+- Whenever user-requested edits or implementation changes diverge from active OpenSpec artifacts (`proposal.md`, `specs/`, `design.md`, `tasks.md`) or project docs (`docs/`, `design/`), synchronize those documents immediately in the same turn.
 
 ## 4. Task-per-Commit Discipline
 

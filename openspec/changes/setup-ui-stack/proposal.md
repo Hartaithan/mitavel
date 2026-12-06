@@ -8,7 +8,7 @@ Mitavel currently sits on the default Expo starter template with `userInterfaceS
 
 - Configure `app.json` for dark-only UI (`userInterfaceStyle: "dark"`) and local-first client-side web output (`web.output: "single"`).
 - Install and configure Uniwind with Tailwind CSS v4 (`metro.config.js` wrapped via `withUniwindConfig`, `src/global.css` entry with neutral dark-only placeholder semantic tokens, generated `src/uniwind-types.d.ts` typing, and runtime dark-theme lock via `Uniwind.setTheme("dark")`).
-- Install and configure React Native Reusables (`components.json` aligned with `src/ui/` and `src/utils/cn.ts`, `cn` class helper, root `SafeAreaProvider` / `ThemeProvider` (`DarkTheme`) / `<StatusBar style="light" />` / `<PortalHost />` wiring in `src/app/_layout.tsx`, and minimal baseline `Text` and `Button` primitives in `src/ui/`).
+- Install and configure React Native Reusables (`components.json` aligned with `src/ui/` and `src/utils/styles.ts`, `cn` class helper, root `SafeAreaProvider` / `ThemeProvider` (`DarkTheme`) / `<StatusBar style="light" />` / `<PortalHost />` wiring in `src/app/_layout.tsx`, and CLI-generated `Text` and `Button` primitives in `src/ui/`).
 - Install cross-platform SVG charting dependencies (`react-native-svg`, `d3-shape`, `d3-scale`, and TypeScript definitions) ready for iOS, Android, and Web without Skia/WASM overhead.
 - Install cross-platform calendar date picker dependencies (`react-native-ui-datepicker` and `dayjs`) configured for Uniwind `classNames` styling (with `styles` prop fallback where needed).
 - Replace the placeholder `src/app/index.tsx` with a minimal responsive dark-only stack verification screen exercising Uniwind + RNR `Text`/`Button`, a sample `react-native-svg` + D3 curve, and an interactive `react-native-ui-datepicker` emitting `YYYY-MM-DD` dates.
@@ -27,7 +27,7 @@ Mitavel currently sits on the default Expo starter template with `userInterfaceS
 
 - **Dependencies**: Adds `uniwind`, `tailwindcss`, `@rn-primitives/portal`, `@rn-primitives/slot`, `class-variance-authority`, `cn`, `react-native-svg`, `d3-shape`, `d3-scale`, `@types/d3-shape`, `@types/d3-scale`, `react-native-ui-datepicker`, and `dayjs`.
 - **Configuration**: Modifies `app.json`, `eslint.config.js`, and `tsconfig.json` (and `.gitignore` if needed); creates `metro.config.js` and `components.json`.
-- **Source Code**: Updates `src/global.css`, `src/app/_layout.tsx`, and `src/app/index.tsx`; adds `src/utils/cn.ts`, `src/ui/text.tsx`, `src/ui/button.tsx`, and generated `src/uniwind-types.d.ts`.
+- **Source Code**: Updates `src/global.css`, `src/app/_layout.tsx`, and `src/app/index.tsx`; adds `src/utils/styles.ts`, `src/ui/text.tsx`, `src/ui/button.tsx`, and generated `src/uniwind-types.d.ts`.
 
 ## Out of Scope
 
