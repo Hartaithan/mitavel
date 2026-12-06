@@ -17,7 +17,7 @@
 
 ## 4. Charting Stack (react-native-svg + D3)
 
-- [ ] 4.1 Install `react-native-svg` via `npx expo install react-native-svg` along with `d3-shape`, `d3-scale`, `@types/d3-shape`, and `@types/d3-scale`, then verify `npm run check` passes.
+- [x] 4.1 Install `react-native-svg` via `npx expo install react-native-svg` along with `d3-shape`, `d3-scale`, `@types/d3-shape`, and `@types/d3-scale`, then verify `npm run check` passes.
 
 ## 5. Calendar Date Picker (react-native-ui-datepicker)
 
