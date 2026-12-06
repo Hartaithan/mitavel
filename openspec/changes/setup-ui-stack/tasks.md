@@ -2,7 +2,7 @@
 
 ## 1. Expo Dark-Only and Client-Side Web Configuration
 
-- [ ] 1.1 Update `app.json` to set `expo.userInterfaceStyle` to `"dark"` and `expo.web.output` to `"single"`, then verify `npm run check` passes.
+- [x] 1.1 Update `app.json` to set `expo.userInterfaceStyle` to `"dark"` and `expo.web.output` to `"single"`, then verify `npm run check` passes.
 
 ## 2. Uniwind and Tailwind CSS v4 Setup
 
