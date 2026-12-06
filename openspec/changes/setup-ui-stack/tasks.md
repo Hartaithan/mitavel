@@ -6,8 +6,8 @@
 
 ## 2. Uniwind and Tailwind CSS v4 Setup
 
-- [ ] 2.1 Install `uniwind` and `tailwindcss`, create `metro.config.js` wrapping `getDefaultConfig(__dirname)` with `withUniwindConfig` (`cssEntryFile: "./src/global.css"`, `dtsFile: "./src/uniwind-types.d.ts"`), and verify `npm run check` passes.
-- [ ] 2.2 Update `src/global.css` with `@import "tailwindcss";`, `@import "uniwind";`, preserved `--font-*` variables, and minimal dark-only semantic placeholder tokens under `@layer theme` / `@variant dark`; ignore `src/uniwind-types.d.ts` in `eslint.config.js` `globalIgnores`, ensure `tsconfig.json` covers it, generate/commit initial `src/uniwind-types.d.ts`, and verify `npm run check` passes.
+- [x] 2.1 Install `uniwind` and `tailwindcss`, create `metro.config.js` wrapping `getDefaultConfig(__dirname)` with `withUniwindConfig` (`cssEntryFile: "./src/global.css"`, `dtsFile: "./src/uniwind-types.d.ts"`), and verify `npm run check` passes.
+- [x] 2.2 Update `src/global.css` with `@import "tailwindcss";`, `@import "uniwind";`, preserved `--font-*` variables, and minimal dark-only semantic placeholder tokens under `@theme`; ignore `src/uniwind-types.d.ts` in `eslint.config.js` `globalIgnores`, ensure `tsconfig.json` covers it, generate/commit initial `src/uniwind-types.d.ts`, and verify `npm run check` passes.
 
 ## 3. React Native Reusables Foundation and Root Layout
 
