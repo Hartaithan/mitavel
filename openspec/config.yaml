@@ -1,0 +1,29 @@
+schema: spec-driven
+
+context: |
+  Project: Mitavel - local-first compound interest calculator and portfolio projection planner (iOS, Android, Web).
+  Stack: Expo (React Native + Expo Router in src/app/, web output single), strict TypeScript, React Compiler, dark-only Uniwind + React Native Reusables, react-native-svg + d3-shape/d3-scale, react-native-ui-datepicker, Zustand + Zod (versioned schema, unified synchronous storage via expo-sqlite/kv-store on native and window.localStorage on web).
+  Core architecture: Pure, deterministic TypeScript simulation engine strictly decoupled from React, Expo, storage, and Zod. Simulator-first (no manual transaction ledger); live recalculation on any edit with persisted Working Draft vs Saved Baseline (save/revert) and force balance override.
+  Product constraints: Timezone-free ISO calendar dates (YYYY-MM-DD), calendar day-count (actual/365, actual/366), composable Core Modes in MVP (tax with universal configurable engine + presets, official & personal inflation, monthly expenses overlay) with live delta previews (Additional Analysis Modes deferred to Post-MVP), i18n (en default, ru, extensible), multi-currency (RUB, USD, extensible) with editable manual FX rates.
+  References:
+  - Product & domain: docs/product.md
+  - Architecture: docs/architecture.md
+  - Roadmap & MVP scope: docs/roadmap.md
+  - Design system & mockups: design/DESIGN.md and design/mockups/
+
+rules:
+  proposal:
+    - Keep each change focused on a single vertical slice aligned with docs/roadmap.md.
+    - Explicitly list out-of-scope items so MVP boundaries in docs/roadmap.md stay intact.
+  specs:
+    - Specify observable behavior, invariants, edge cases, and testable scenarios only - never visual styling, colors, spacing, or pixel layout.
+    - Treat delta specs in an active UI change as drafts until mockups in design/mockups/ are reviewed and synced back via openspec-update-change.
+    - Keep canonical examples anonymized (no real personal bank names or real user portfolio figures).
+  design:
+    - Keep simulation engine types and math pure TypeScript with zero React, Expo, or storage imports.
+    - For UI changes, reference design/DESIGN.md and the exact mockup path under design/mockups/<area>/, mapping mockup regions to React Native Reusables / Uniwind components and Zustand selectors.
+    - Cover both mobile and web layouts, empty/error states, draft-dirty state, and en/ru localization.
+  tasks:
+    - Break implementation into small, atomic tasks sized for one clean commit per task.
+    - Every task must leave static checks (npm run check and unit tests) passing so the user can commit after each task.
+    - Keep each task self-contained with clear file targets and verification steps.
