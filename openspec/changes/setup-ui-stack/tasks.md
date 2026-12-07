@@ -21,9 +21,10 @@
 
 ## 5. Calendar Date Picker (react-native-ui-datepicker)
 
-- [ ] 5.1 Install `react-native-ui-datepicker` and `dayjs`, then verify `npm run check` passes.
+- [x] 5.1 Install `react-native-ui-datepicker` and `dayjs`, then verify `npm run check` passes.
+- [x] 5.2 Install RNR `popover` and `input` (`@rn-primitives/popover`, `src/ui/popover.tsx`, `src/ui/native-only-animated-view.tsx`, `src/ui/input.tsx`), add missing dark-only placeholder tokens (`popover`, `accent`, `input`, `ring`) to `src/global.css`, create reusable `src/ui/calendar.tsx` (`Calendar`) and `src/ui/date-picker.tsx` (`DatePicker`, trigger styled like `Input`) primitives with customization props and `YYYY-MM-DD` handling, and verify `npm run check` passes.
 
 ## 6. Cross-Platform Verification Screen and Build Checks
 
-- [ ] 6.1 Replace `src/app/index.tsx` with a minimal responsive dark-only verification screen rendering RNR `Text`/`Button`, a sample `react-native-svg` + `d3-shape`/`d3-scale` line chart using anonymized synthetic series data, and an interactive `react-native-ui-datepicker` (`mode="single"`) styled with Uniwind `classNames` (using `styles` fallback only if a slot ignores `classNames`) that displays the selected date as `YYYY-MM-DD`; verify `npm run check` passes.
+- [ ] 6.1 Replace `src/app/index.tsx` with a minimal responsive dark-only verification screen rendering RNR `Text`/`Button`, a sample `react-native-svg` + `d3-shape`/`d3-scale` line chart using anonymized synthetic series data, and the reusable `Calendar` and `DatePicker` primitives from `@/ui` displaying selected dates as `YYYY-MM-DD`; verify `npm run check` passes.
 - [ ] 6.2 Run `npx expo export --platform web` to verify client-side SPA web bundling succeeds with zero errors, and provide a manual Native (iOS/Android) + Web runtime verification checklist for the user.

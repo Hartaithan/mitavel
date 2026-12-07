@@ -45,7 +45,7 @@ The bundler and TypeScript configuration SHALL compile utility styling classes f
 
 ### Requirement: React Native Reusables Primitives and Portal Host
 
-The UI layer SHALL provide React Native Reusables configuration, class-composition utilities, baseline primitives (`Text` and `Button`), and a root `PortalHost` mounted at the top level of the application layout.
+The UI layer SHALL provide React Native Reusables configuration, class-composition utilities, baseline primitives (`Text`, `Button`, `Input`, and `Popover`), and a root `PortalHost` mounted at the top level of the application layout.
 
 #### Scenario: Root portal host availability
 
@@ -68,12 +68,12 @@ The application SHALL include vector charting capabilities backed by `react-nati
 
 ### Requirement: Cross-Platform Calendar Date Picker Integration
 
-The application SHALL provide a cross-platform calendar date picker (`react-native-ui-datepicker`) styled for dark mode and returning selected calendar dates as timezone-free ISO `YYYY-MM-DD` strings.
+The application SHALL provide reusable dark-styled `Calendar` and `DatePicker` UI primitives backed by `react-native-ui-datepicker` and `Popover`, accepting customization props and returning selected calendar dates as timezone-free ISO `YYYY-MM-DD` strings.
 
 #### Scenario: Selecting a calendar date
 
-- **WHEN** a user selects a date in the calendar picker on native or web
-- **THEN** the selected value is converted to and displayed as an ISO `YYYY-MM-DD` calendar date string without local timezone day shifts
+- **WHEN** a user selects a date in `Calendar` or `DatePicker` on native or web
+- **THEN** the selected value is converted to and displayed as an ISO `YYYY-MM-DD` calendar date string without local timezone day shifts, and `DatePicker` closes its popover when configured to close on select
 
 ### Requirement: Cross-Platform Stack Verification Surface
 
