@@ -59,7 +59,7 @@ Mitavel is currently on the baseline Expo SDK 58 template (`expo ~58.1.1`, `reac
 
 ### 7. Bootstrap Verification Screen (`src/app/index.tsx`)
 
-- **Decision**: Replace the starter `src/app/index.tsx` with a temporary responsive dark-only verification surface (full-width scrollable container on mobile, centered `max-w-2xl` container on desktop web) displaying RNR `Text` and `Button`, a sample `react-native-svg` + D3 line chart using anonymized synthetic series data, and an interactive `react-native-ui-datepicker` showing the selected `YYYY-MM-DD` value. No draft-dirty bar or `en`/`ru` i18n switcher is included yet (deferred to `i18n-and-currency`, `app-shell`, and `draft-controls-ui`).
+- **Decision**: Temporarily replaced the starter `src/app/index.tsx` with a responsive dark-only verification surface (full-width scrollable container on mobile, centered `max-w-2xl` container on desktop web) displaying RNR `Text` and `Button`, a sample `react-native-svg` + D3 line chart using anonymized synthetic series data, and interactive `DatePicker` / `Calendar` primitives showing `YYYY-MM-DD` values. After manual Native/Web verification and SPA export verification succeeded, `src/app/index.tsx` was reverted to the minimal `HomeScreen` placeholder so no temporary demo code is kept in the repository. No draft-dirty bar or `en`/`ru` i18n switcher is included yet (deferred to `i18n-and-currency`, `app-shell`, and `draft-controls-ui`).
 - **Rationale**: Gives immediate visual and interactive verification on Native and Web before `app-shell` replaces the entry route.
 
 ## Risks / Trade-offs

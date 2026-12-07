@@ -1,10 +1,10 @@
-# Spec Delta
+# ui-stack Specification
 
 ## Purpose
 
 Establishes the cross-platform UI runtime foundation for Mitavel across iOS, Android, and client-side Web: dark-only theming, single-page web bundling, utility styling compilation, accessible UI primitives with portal support, vector charting readiness, and calendar date picking.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Client-Side SPA Web Output
 
@@ -74,12 +74,3 @@ The application SHALL provide reusable dark-styled `Calendar` and `DatePicker` U
 
 - **WHEN** a user selects a date in `Calendar` or `DatePicker` on native or web
 - **THEN** the selected value is converted to and displayed as an ISO `YYYY-MM-DD` calendar date string without local timezone day shifts, and `DatePicker` closes its popover when configured to close on select
-
-### Requirement: Cross-Platform Stack Verification Surface
-
-The entry route SHALL temporarily host a responsive dark-only verification surface exercising the UI primitives, SVG+D3 chart rendering, and interactive date picker so the integrated stack can be verified on Native and Web.
-
-#### Scenario: Opening the entry route on native or web
-
-- **WHEN** a user opens the root route on a mobile viewport or desktop web browser
-- **THEN** the verification surface renders all stack layers cleanly within an adaptive container without layout clipping or console errors

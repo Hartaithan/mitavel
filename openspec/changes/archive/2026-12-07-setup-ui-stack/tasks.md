@@ -26,5 +26,5 @@
 
 ## 6. Cross-Platform Verification Screen and Build Checks
 
-- [ ] 6.1 Replace `src/app/index.tsx` with a minimal responsive dark-only verification screen rendering RNR `Text`/`Button`, a sample `react-native-svg` + `d3-shape`/`d3-scale` line chart using anonymized synthetic series data, and the reusable `Calendar` and `DatePicker` primitives from `@/ui` displaying selected dates as `YYYY-MM-DD`; verify `npm run check` passes.
-- [ ] 6.2 Run `npx expo export --platform web` to verify client-side SPA web bundling succeeds with zero errors, and provide a manual Native (iOS/Android) + Web runtime verification checklist for the user.
+- [x] 6.1 Replace `src/app/index.tsx` with a minimal responsive dark-only verification screen rendering RNR `Text`/`Button`, a sample `react-native-svg` + `d3-shape`/`d3-scale` line chart using anonymized synthetic series data, and the reusable `Calendar` and `DatePicker` primitives from `@/ui` displaying selected dates as `YYYY-MM-DD`; verify `npm run check` passes (verified on Native and Web, then reverted to keep temporary demo code out of the repo).
+- [x] 6.2 Run `npx expo export --platform web` to verify client-side SPA web bundling succeeds with zero errors, and provide a manual Native (iOS/Android) + Web runtime verification checklist for the user.

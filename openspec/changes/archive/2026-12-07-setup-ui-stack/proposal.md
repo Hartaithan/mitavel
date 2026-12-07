@@ -11,7 +11,7 @@ Mitavel currently sits on the default Expo starter template with `userInterfaceS
 - Install and configure React Native Reusables (`components.json` aligned with `src/ui/` and `src/utils/styles.ts`, `cn` class helper, root `SafeAreaProvider` / `ThemeProvider` (`DarkTheme`) / `<StatusBar style="light" />` / `<PortalHost />` wiring in `src/app/_layout.tsx`, and CLI-generated `Text`, `Button`, `Input`, and `Popover` primitives in `src/ui/`).
 - Install cross-platform SVG charting dependencies (`react-native-svg`, `d3-shape`, `d3-scale`, and TypeScript definitions) ready for iOS, Android, and Web without Skia/WASM overhead.
 - Install cross-platform calendar date picker dependencies (`react-native-ui-datepicker` and `dayjs`) and build reusable dark-only `Calendar` (`src/ui/calendar.tsx`) and `DatePicker` (`src/ui/date-picker.tsx`) primitives styled via Uniwind `classNames` (with `styles` prop fallback for navigation arrows).
-- Replace the placeholder `src/app/index.tsx` with a minimal responsive dark-only stack verification screen exercising Uniwind + RNR `Text`/`Button`, a sample `react-native-svg` + D3 curve, and an interactive `react-native-ui-datepicker` emitting `YYYY-MM-DD` dates.
+- Temporarily replaced `src/app/index.tsx` with a responsive dark-only stack verification screen exercising Uniwind + RNR `Text`/`Button`, a sample `react-native-svg` + D3 curve, and an interactive `react-native-ui-datepicker` emitting `YYYY-MM-DD` dates for manual Native/Web verification, then reverted `src/app/index.tsx` to its minimal placeholder so no temporary demo code remains in the repository.
 
 ## Capabilities
 
@@ -27,7 +27,7 @@ Mitavel currently sits on the default Expo starter template with `userInterfaceS
 
 - **Dependencies**: Adds `uniwind`, `tailwindcss`, `@rn-primitives/popover`, `@rn-primitives/portal`, `@rn-primitives/slot`, `class-variance-authority`, `cn`, `react-native-svg`, `d3-shape`, `d3-scale`, `@types/d3-shape`, `@types/d3-scale`, `react-native-ui-datepicker`, and `dayjs`.
 - **Configuration**: Modifies `app.json`, `eslint.config.js`, and `tsconfig.json` (and `.gitignore` if needed); creates `metro.config.js` and `components.json`.
-- **Source Code**: Updates `src/global.css`, `src/app/_layout.tsx`, and `src/app/index.tsx`; adds `src/utils/styles.ts`, `src/ui/text.tsx`, `src/ui/button.tsx`, `src/ui/input.tsx`, `src/ui/popover.tsx`, `src/ui/native-only-animated-view.tsx`, `src/ui/calendar.tsx`, `src/ui/date-picker.tsx`, and generated `src/uniwind-types.d.ts`.
+- **Source Code**: Updates `src/global.css` and `src/app/_layout.tsx`; adds `src/utils/styles.ts`, `src/ui/text.tsx`, `src/ui/button.tsx`, `src/ui/input.tsx`, `src/ui/popover.tsx`, `src/ui/native-only-animated-view.tsx`, `src/ui/calendar.tsx`, `src/ui/date-picker.tsx`, and generated `src/uniwind-types.d.ts`.
 
 ## Out of Scope
 
