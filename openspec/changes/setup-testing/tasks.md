@@ -6,4 +6,4 @@
 
 ## 2. Add Baseline Tests and Verify End-to-End
 
-- [ ] 2.1 Create `src/utils/styles.test.ts` covering `cn`, `mergeClassNames`, and `mergeStyles` (imported via `@/utils/styles`, including undefined overrides, class conflict merging, and `StyleSheet.flatten` style merging), verify `npx jest --listTests` discovers only `*.test.{ts,tsx}` files (excluding `tests/setup.ts`), and verify `npm run check`, `npm test`, and `npm run test:coverage` all pass with zero errors and no untracked coverage artifacts in `git status`.
+- [x] 2.1 Create `src/utils/styles.test.ts` covering `cn`, `mergeClassNames`, and `mergeStyles` (imported via `@/utils/styles`, including undefined overrides, class conflict merging, and `StyleSheet.flatten` style merging), verify `npx jest --listTests` discovers only `*.test.{ts,tsx}` files (excluding `tests/setup.ts`), and verify `npm run check`, `npm test`, and `npm run test:coverage` all pass with zero errors and no untracked coverage artifacts in `git status`.
