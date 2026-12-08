@@ -8,6 +8,7 @@ Phase 1 item 1 (`setup-ui-stack`) established the cross-platform Expo UI foundat
 
 - Install `jest-expo`, `jest`, and `@types/jest` as `devDependencies` via `npx expo install` so versions match Expo SDK 58.
 - Create `jest.config.js` configured with the `jest-expo` preset, test discovery for `src/**/*.test.{ts,tsx}` and `tests/**/*.test.{ts,tsx}`, path alias mapping (`@/assets/*` and `@/*`), `setupFilesAfterEnv: ["<rootDir>/tests/setup.ts"]`, `clearMocks: true`, and coverage collection under `src/`.
+- Configure `"types": ["jest"]` in `tsconfig.json` so TypeScript 6 resolves `@types/jest` globals.
 - Add `test`, `test:watch`, and `test:coverage` scripts to `package.json` while keeping `check` as `npm run lint && npm run types`.
 - Ignore `coverage/` in `.gitignore`, `.prettierignore`, and `eslint.config.js` (`globalIgnores`).
 - Create `tests/setup.ts` for shared Jest lifecycle setup (subdirectories such as `tests/fixtures/`, `tests/mocks/`, and `tests/integration/` are created only when actual test files need them in later phases).
@@ -26,7 +27,7 @@ Phase 1 item 1 (`setup-ui-stack`) established the cross-platform Expo UI foundat
 ## Impact
 
 - **Dependencies**: Adds `jest-expo`, `jest`, and `@types/jest` to `devDependencies` in `package.json`.
-- **Configuration**: Creates `jest.config.js`; updates `package.json`, `.gitignore`, `.prettierignore`, and `eslint.config.js`.
+- **Configuration**: Creates `jest.config.js`; updates `package.json`, `tsconfig.json`, `.gitignore`, `.prettierignore`, and `eslint.config.js`.
 - **Tests & Source**: Creates `tests/setup.ts` and `src/utils/styles.test.ts`.
 
 ## Out of Scope

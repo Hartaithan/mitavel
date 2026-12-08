@@ -11,6 +11,7 @@ module.exports = defineConfig([
     ".local/**",
     "android/**",
     "ios/**",
+    "coverage/**",
     "expo-env.d.ts",
     "src/uniwind-types.d.ts",
   ]),

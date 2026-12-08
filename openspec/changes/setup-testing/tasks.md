@@ -2,7 +2,7 @@
 
 ## 1. Install and Configure Jest Testing Stack
 
-- [ ] 1.1 Install Expo-compatible `jest-expo`, `jest`, and `@types/jest` as `devDependencies` via `npx expo install -- --save-dev jest-expo jest @types/jest`, create `jest.config.js` (`jest-expo` preset, `testMatch` for `src/**/*.test.{ts,tsx}` and `tests/**/*.test.{ts,tsx}`, `moduleNameMapper` for `@/assets/*` before `@/*`, `setupFilesAfterEnv` pointing to `<rootDir>/tests/setup.ts`, `clearMocks: true`, coverage config), add `test`, `test:watch`, and `test:coverage` scripts to `package.json` (keeping `check` unchanged), ignore `coverage/` in `.gitignore`, `.prettierignore`, and `eslint.config.js` (`globalIgnores`), create `tests/setup.ts` (`afterEach(() => { jest.restoreAllMocks(); })`), and verify `npm run check` passes.
+- [x] 1.1 Install Expo-compatible `jest-expo`, `jest`, and `@types/jest` as `devDependencies` via `npx expo install -- --save-dev jest-expo jest @types/jest`, create `jest.config.js` (`jest-expo` preset, `testMatch` for `src/**/*.test.{ts,tsx}` and `tests/**/*.test.{ts,tsx}`, `moduleNameMapper` for `@/assets/*` before `@/*`, `setupFilesAfterEnv` pointing to `<rootDir>/tests/setup.ts`, `clearMocks: true`, coverage config), add `"types": ["jest"]` to `tsconfig.json`, add `test`, `test:watch`, and `test:coverage` scripts to `package.json` (keeping `check` unchanged), ignore `coverage/` in `.gitignore`, `.prettierignore`, and `eslint.config.js` (`globalIgnores`), create `tests/setup.ts` (`afterEach(() => { jest.restoreAllMocks(); })`), and verify `npm run check` passes.
 
 ## 2. Add Baseline Tests and Verify End-to-End
 

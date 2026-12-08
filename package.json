@@ -12,6 +12,9 @@
     "lint:fix": "eslint --fix",
     "types": "tsc --noemit",
     "check": "npm run lint && npm run types",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
     "format": "{ git diff --name-only -z --diff-filter=d HEAD; git ls-files -z --others --exclude-standard; } | xargs -0 -r prettier --write --ignore-unknown",
     "format:all": "npx prettier . --write"
   },
@@ -50,10 +53,13 @@
   "devDependencies": {
     "@types/d3-scale": "^4.0.9",
     "@types/d3-shape": "^3.2.0",
+    "@types/jest": "^30.0.0",
     "@types/react": "~19.3.0",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",
     "eslint-config-prettier": "^10.1.9",
+    "jest": "^30.5.2",
+    "jest-expo": "^58.0.16",
     "prettier": "^3.10.2",
     "prettier-plugin-organize-imports": "^4.3.0",
     "prettier-plugin-tailwindcss": "^0.8.1",
