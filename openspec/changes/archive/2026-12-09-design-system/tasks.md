@@ -17,4 +17,4 @@
 
 ## 4. Final Documentation Sync and Cross-Platform Build Verification
 
-- [ ] 4.1 Verify `design/tokens.css`, `design/DESIGN.md`, `design/mockups/overview/index.html`, `docs/product.md`, and `docs/roadmap.md` are fully synchronized after mockup review, run `npm run check`, `npm test`, and `npx expo export --platform web` to verify clean SPA web bundling with zero errors, and provide a manual Native/Web visual verification checklist.
+- [x] 4.1 Verify `design/tokens.css`, `design/DESIGN.md`, `design/mockups/overview/index.html`, `docs/product.md`, and `docs/roadmap.md` are fully synchronized after mockup review, run `npm run check`, `npm test`, and `npx expo export --platform web` to verify clean SPA web bundling with zero errors, and provide a manual Native/Web visual verification checklist.
