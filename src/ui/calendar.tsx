@@ -1,6 +1,7 @@
 import { cn, mergeClassNames, mergeStyles } from "@/utils/styles";
 import { type ComponentProps, type FC } from "react";
 import DateTimePicker from "react-native-ui-datepicker";
+import { useCSSVariable } from "uniwind";
 
 type CalendarProps = ComponentProps<typeof DateTimePicker>;
 type CalendarSingleProps = Extract<CalendarProps, { mode: "single" }>;
@@ -43,9 +44,14 @@ const DEFAULT_CALENDAR_CLASS_NAMES: CalendarClassNames = {
   active_year_label: "text-sm font-semibold text-accent-foreground",
 };
 
-const DEFAULT_CALENDAR_STYLES: CalendarStyles = {
-  button_prev_image: { tintColor: "#fafafa" },
-  button_next_image: { tintColor: "#fafafa" },
+const getDefaultStyles = (
+  color: string | number | undefined,
+): CalendarStyles => {
+  if (typeof color !== "string") return {};
+  return {
+    button_prev_image: { tintColor: color },
+    button_next_image: { tintColor: color },
+  };
 };
 
 const Calendar: FC<CalendarProps> = ({
@@ -54,20 +60,23 @@ const Calendar: FC<CalendarProps> = ({
   styles,
   showOutsideDays = true,
   ...props
-}) => (
-  <DateTimePicker
-    className={cn("w-full", className)}
-    showOutsideDays={showOutsideDays}
-    classNames={mergeClassNames(DEFAULT_CALENDAR_CLASS_NAMES, classNames)}
-    styles={mergeStyles(DEFAULT_CALENDAR_STYLES, styles)}
-    {...props}
-  />
-);
+}) => {
+  const foregroundColor = useCSSVariable("--color-foreground");
+  const defaultStyles: CalendarStyles = getDefaultStyles(foregroundColor);
+  return (
+    <DateTimePicker
+      className={cn("w-full", className)}
+      showOutsideDays={showOutsideDays}
+      classNames={mergeClassNames(DEFAULT_CALENDAR_CLASS_NAMES, classNames)}
+      styles={mergeStyles(defaultStyles, styles)}
+      {...props}
+    />
+  );
+};
 
 export {
   Calendar,
   DEFAULT_CALENDAR_CLASS_NAMES,
-  DEFAULT_CALENDAR_STYLES,
   type CalendarProps,
   type CalendarSingleProps,
 };

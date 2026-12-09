@@ -126,6 +126,8 @@ Mitavel uses **`Inter`** across iOS, Android, and Web via `@expo-google-fonts/in
 | `--font-sans-semibold` | `Inter_600SemiBold` | `600`  | Section titles, card headers, row amounts, buttons |
 | `--font-sans-bold`     | `Inter_700Bold`     | `700`  | Hero KPI integers, screen titles, gauge headline   |
 
+`src/global.css` keeps single font face names inside `@theme static` for Native (`iOS`/`Android`) and appends a web-only `:root { @variant web { ... } }` fallback stack (`ui-sans-serif, system-ui, sans-serif`) for browsers.
+
 ### Type Scale
 
 | Role                    | Size / Line Height | Tracking  | Font Token             |

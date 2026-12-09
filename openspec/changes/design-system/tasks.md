@@ -7,8 +7,8 @@
 
 ## 2. Wire Single-Source CSS Tokens into Uniwind and Theme Consumers
 
-- [ ] 2.1 Update `src/global.css` to `@import "../design/tokens.css"`, declare `@theme static` mapping all semantic color tokens to `var(--token-*)` alongside per-weight `Inter` font-family tokens (regenerating `src/uniwind-types.d.ts` if needed), and add `tests/theme-tokens.test.ts` validating that every `--token-*` referenced by `src/global.css` exists in `design/tokens.css` with dark-only invariants; verify `npm run check` and `npm test` pass.
-- [ ] 2.2 Update `src/ui/calendar.tsx` to read navigation arrow `tintColor` via Uniwind `useCSSVariable("--color-foreground")` instead of hardcoded `"#fafafa"`, keeping CLI-generated `src/ui/` primitives untouched; verify `npm run check` and `npm test` pass.
+- [x] 2.1 Update `src/global.css` to `@import "../design/tokens.css"`, declare `@theme static` mapping all semantic color tokens to `var(--token-*)` alongside per-weight `Inter` font-family tokens (regenerating `src/uniwind-types.d.ts` if needed), and add `tests/theme-tokens.test.ts` validating that every `--token-*` referenced by `src/global.css` exists in `design/tokens.css` with dark-only invariants; verify `npm run check` and `npm test` pass.
+- [x] 2.2 Update `src/ui/calendar.tsx` to read navigation arrow `tintColor` via Uniwind `useCSSVariable("--color-foreground")` instead of hardcoded `"#fafafa"`, keeping CLI-generated `src/ui/` primitives untouched; verify `npm run check` and `npm test` pass.
 
 ## 3. Install and Wire Inter Font, Lucide Icons, and Root Navigation Theme
 
