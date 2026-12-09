@@ -133,7 +133,7 @@ Mitavel uses **`Inter`** across iOS, Android, and Web via `@expo-google-fonts/in
 | Role                    | Size / Line Height | Tracking  | Font Token             |
 | :---------------------- | :----------------- | :-------- | :--------------------- |
 | Hero KPI Integer        | `36-40px` / `44px` | `-0.03em` | `--font-sans-bold`     |
-| Hero KPI Decimal        | `22px` / `28px`    | `-0.02em` | `--font-sans-semibold` |
+| Hero KPI Decimal        | `20px` / `26px`    | `-0.02em` | `--font-sans-semibold` |
 | Screen Title            | `24px` / `30px`    | `-0.02em` | `--font-sans-bold`     |
 | Section Header          | `16px` / `22px`    | `-0.01em` | `--font-sans-semibold` |
 | Card KPI Value          | `20px` / `26px`    | `-0.02em` | `--font-sans-bold`     |
@@ -155,8 +155,8 @@ Examples use the anonymized canonical scenario from `docs/product.md` (`Bank A` 
 | Principal (RUB)     | `1,000,000.00 RUB`                     | `1\u00A0000\u00A0000,00\u00A0₽`        |
 | Principal (USD)     | `$5,000.00` or `5,000.00 USD`          | `5\u00A0000,00\u00A0$`                 |
 | Annual Rate         | `12.5% p.a.`                           | `12,5% годовых`                        |
-| Monthly Delta       | `+46,530 RUB / mo`                     | `+46\u00A0530\u00A0₽ / мес`            |
-| Negative / Tax Drag | `-6,049 RUB / mo`                      | `-6\u00A0049\u00A0₽ / мес`             |
+| Monthly Delta       | `+44,446 RUB / mo`                     | `+44\u00A0446\u00A0₽ / мес`            |
+| Negative / Tax Drag | `-4,889 RUB / mo`                      | `-4\u00A0889\u00A0₽ / мес`             |
 | Calendar Date       | `Apr 30, 2027` (`2027-04-30` internal) | `30 апр. 2027` (`2027-04-30` internal) |
 
 - Use non-breaking spaces (`\u00A0`) in `ru` thousand separators and before currency symbols so amounts never wrap mid-number.
@@ -215,7 +215,7 @@ All outline icons use `lucide-react-native` backed by `react-native-svg`:
 ### Chips & Composable Core Mode Toggles
 
 - **Horizon & Filter Chips**: Rounded-full pills (`32px` height). Inactive uses `--token-secondary` (`#1C2233`) with `--token-muted-foreground`; active uses `--token-chip-active` (`#F8FAFC`) with `--token-chip-active-foreground` (`#07090F`).
-- **Composable Core Mode Toggles** (`After-Tax`, `Inflation`, `Monthly Expenses`): Toggleable pills or compact switches that can be combined simultaneously. Each active or previewed toggle shows its signed live delta (`-6,049 RUB/mo`, `-412,800 RUB real`, `81% covered`) in `tabular-nums`.
+- **Composable Core Mode Toggles** (`After-Tax`, `Inflation`, `Monthly Expenses`): Toggleable pills or compact switches that can be combined simultaneously. Each active or previewed toggle shows its signed live delta (`-4,889 RUB/mo`, `-470.7k real`, `81% covered`) in `tabular-nums`.
 
 ### Working Draft Dirty Bar
 
@@ -284,7 +284,7 @@ Mitavel uses **4 primary destinations**: `Overview`, `Portfolio`, `Maturities`, 
 
 - **Fixed Left Sidebar (`228px`)**: `--token-sidebar` (`#0A0D16`) with `1px` right border `--token-border` (`#22293C`). Top brand mark (`Mitavel`), 4 navigation items (`44px` height, `rounded-xl`, active uses `--token-secondary` + `--token-foreground` + cobalt left accent indicator), and bottom portfolio summary / display currency badge.
 - **Screen Titles & No Eyebrows**: Screen titles stand on their own without uppercase eyebrow/kicker labels above them; forecast date ranges sit cleanly below or beside the title as muted metadata.
-- **Desktop Web (`>= 1024px`)**: Fixed `228px` left sidebar (`--token-sidebar` `#0A0D16`, `1px` right border `--token-border` `#22293C`) + centered `max-w-[1200px]` workspace with 2-column bento grid (`7 cols` left for Hero KPI, Composable Mode Toggles tightly grouped below Hero, Projection Chart, and Instruments; `5 cols` right for Expense Coverage Gauge, Comparative Income Bars, and Upcoming Maturities).
+- **Workspace Bento Grid**: Centered `max-w-[1200px]` workspace with 2-column bento grid (`7 cols` left for Hero KPI, Composable Mode Toggles tightly grouped below Hero, Projection Chart, and Instruments; `5 cols` right for Expense Coverage Gauge, Comparative Income Bars, and Upcoming Maturities).
 
 ---
 
