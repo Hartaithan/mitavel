@@ -7,7 +7,7 @@ const buttonVariants = cva(
   cn(
     "group shrink-0 flex-row items-center justify-center gap-2 rounded-md shadow-none",
     Platform.select({
-      web: "focus-visible:border-ring focus-visible:ring-ring/50 whitespace-nowrap transition-all outline-none focus-visible:ring-[3px] disabled:pointer-events-none aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+      web: "whitespace-nowrap transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
     }),
   ),
   {
@@ -24,7 +24,7 @@ const buttonVariants = cva(
           }),
         ),
         outline: cn(
-          "active:bg-accent dark:bg-input/30 dark:border-input dark:active:bg-input/50 border border-border bg-background shadow-sm shadow-black/5",
+          "border border-border bg-background shadow-sm shadow-black/5 active:bg-accent dark:border-input dark:bg-input/30 dark:active:bg-input/50",
           Platform.select({
             web: "hover:bg-accent dark:hover:bg-input/50",
           }),

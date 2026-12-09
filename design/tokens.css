@@ -1,0 +1,77 @@
+/* nocturnal cobalt dark-only design tokens */
+:root {
+  /* surfaces and canvas */
+  --token-background: #07090f;
+  --token-sidebar: #0a0d16;
+  --token-surface-inset: #0d1018;
+  --token-card: #121622;
+  --token-card-foreground: #f8fafc;
+  --token-popover: #171c2b;
+  --token-popover-foreground: #f8fafc;
+  --token-secondary: #1c2233;
+  --token-secondary-foreground: #f8fafc;
+  --token-muted: #1c2233;
+  --token-muted-foreground: #8d98b2;
+  --token-accent: #1c2233;
+  --token-accent-foreground: #f8fafc;
+
+  /* borders and inputs */
+  --token-border: #22293c;
+  --token-border-subtle: rgba(255, 255, 255, 0.07);
+  --token-input: #22293c;
+
+  /* typography foregrounds */
+  --token-foreground: #f8fafc;
+  --token-foreground-secondary: #cbd5e1;
+  --token-subtle-foreground: #636e88;
+
+  /* brand, interactive and active pills */
+  --token-primary: #2f62e8;
+  --token-primary-foreground: #ffffff;
+  --token-ring: #5b8bff;
+  --token-chip-active: #f8fafc;
+  --token-chip-active-foreground: #07090f;
+
+  /* atmospheric top glow and hero gradient */
+  --token-glow-core: #2f66f6;
+  --token-glow-mid: #1b3fa8;
+  --token-glow-outer: #0d1938;
+  --token-hero-start: #12265e;
+  --token-hero-mid: #1b3b8c;
+  --token-hero-end: #2952ba;
+  --token-hero-border: rgba(147, 184, 255, 0.24);
+  --token-hero-action: rgba(255, 255, 255, 0.11);
+  --token-hero-action-border: rgba(255, 255, 255, 0.16);
+  --token-hero-decimal: rgba(226, 236, 255, 0.76);
+
+  /* frosted glass surfaces and controls */
+  --token-glass-surface: rgba(18, 22, 34, 0.84);
+  --token-glass-surface-native: rgba(18, 22, 34, 0.92);
+  --token-glass-border: rgba(255, 255, 255, 0.1);
+  --token-glass-control: rgba(255, 255, 255, 0.08);
+  --token-glass-tooltip: rgba(23, 28, 43, 0.92);
+
+  /* financial semantics */
+  --token-positive: #34d399;
+  --token-positive-muted: rgba(52, 211, 153, 0.14);
+  --token-destructive: #f06464;
+  --token-destructive-foreground: #ffffff;
+  --token-negative: #f06464;
+  --token-negative-muted: rgba(240, 100, 100, 0.14);
+  --token-warning: #f5b041;
+  --token-warning-muted: rgba(245, 176, 65, 0.14);
+
+  /* chart series and plot tokens */
+  --token-chart-nominal: #5b8bff;
+  --token-chart-after-tax: #34d399;
+  --token-chart-inflation: #a78bfa;
+  --token-chart-expenses: #f5b041;
+  --token-chart-muted: #252d42;
+  --token-chart-grid: rgba(255, 255, 255, 0.06);
+  --token-chart-bar-primary-start: #4d7cf7;
+  --token-chart-bar-primary-end: #1e3a8a;
+  --token-chart-bar-muted-start: #252d42;
+  --token-chart-bar-muted-end: #171c2b;
+  --token-chart-gauge-start: #2e5ef2;
+  --token-chart-gauge-end: #6895ff;
+}
