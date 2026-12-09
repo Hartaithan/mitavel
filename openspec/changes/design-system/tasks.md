@@ -12,8 +12,8 @@
 
 ## 3. Install and Wire Inter Font, Lucide Icons, and Root Navigation Theme
 
-- [ ] 3.1 Install `@expo-google-fonts/inter` (via `npx expo install`) and `lucide-react-native`, then verify `npm run check` passes.
-- [ ] 3.2 Update `src/app/_layout.tsx` to load `Inter_400Regular`, `Inter_500Medium`, `Inter_600SemiBold`, and `Inter_700Bold` via `useFonts`, coordinate `SplashScreen.preventAutoHideAsync()` / `hideAsync()` safely on both load completion and error, and derive the Expo Router `ThemeProvider` dark theme dynamically from `src/global.css` via `useCSSVariable`; update `app.json` `expo-splash-screen` `backgroundColor` to `"#07090F"`; verify `npm run check` and `npm test` pass.
+- [x] 3.1 Install `@expo-google-fonts/inter` (via `npx expo install`) and `lucide-react-native`, then verify `npm run check` passes.
+- [x] 3.2 Update `src/app/_layout.tsx` to load `Inter_400Regular`, `Inter_500Medium`, `Inter_600SemiBold`, and `Inter_700Bold` via `useFonts`, coordinate `SplashScreen.preventAutoHideAsync()` / `hideAsync()` safely on both load completion and error, and derive the Expo Router `ThemeProvider` dark theme dynamically from `src/global.css` via `useCSSVariable`; update `app.json` `expo-splash-screen` `backgroundColor` to `"#07090F"`; verify `npm run check` and `npm test` pass.
 
 ## 4. Final Documentation Sync and Cross-Platform Build Verification
 

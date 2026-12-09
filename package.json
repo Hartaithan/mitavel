@@ -19,6 +19,7 @@
     "format:all": "npx prettier . --write"
   },
   "dependencies": {
+    "@expo-google-fonts/inter": "^0.4.2",
     "@rn-primitives/popover": "^1.5.2",
     "@rn-primitives/portal": "^1.5.3",
     "@rn-primitives/slot": "^1.5.2",
@@ -36,6 +37,7 @@
     "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.5",
     "expo-system-ui": "~58.0.7",
+    "lucide-react-native": "^1.89.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",

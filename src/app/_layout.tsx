@@ -1,27 +1,32 @@
 import "@/global.css";
 
+import { useAppFonts } from "@/hooks/use-app-fonts";
+import { RootProvider } from "@/providers/root";
 import { PortalHost } from "@rn-primitives/portal";
-import { DarkTheme, Stack, ThemeProvider } from "expo-router";
+import { Stack } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { FC } from "react";
+import { type FC } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Uniwind, withUniwind } from "uniwind";
 
 Uniwind.setTheme("dark");
+void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 const StyledGestureHandlerRootView = withUniwind(GestureHandlerRootView);
 
-const RootLayout: FC = () => (
-  <StyledGestureHandlerRootView className="flex-1 bg-background">
-    <SafeAreaProvider>
-      <ThemeProvider value={DarkTheme}>
+const RootLayout: FC = () => {
+  const fontsReady = useAppFonts();
+  if (!fontsReady) return null;
+  return (
+    <StyledGestureHandlerRootView className="flex-1 bg-background">
+      <RootProvider>
         <StatusBar style="light" />
         <Stack />
         <PortalHost />
-      </ThemeProvider>
-    </SafeAreaProvider>
-  </StyledGestureHandlerRootView>
-);
+      </RootProvider>
+    </StyledGestureHandlerRootView>
+  );
+};
 
 export default RootLayout;
