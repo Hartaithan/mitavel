@@ -24,7 +24,7 @@ Phase 1 items 1-3 (`setup-ui-stack`, `setup-testing`, `design-system`) establish
 ## Impact
 
 - **Dependencies**: Adds `zustand` to `dependencies` in `package.json`; reuses built-in `Intl` APIs and the existing `dayjs` package.
-- **Source & Tests**: Creates `src/models/currency.ts`, `src/constants/currencies.ts`, `src/utils/currency.ts`, `src/utils/currency.test.ts`, `src/i18n/{types,translator,translator.test,format,format.test,hooks,index}.ts`, `src/i18n/locales/{en,ru,index}.ts`, `src/store/settings.ts`, `src/hooks/use-currency.ts`, and `tests/i18n-currency.test.ts`.
+- **Source & Tests**: Creates `src/models/currency.ts`, `src/constants/currencies.ts`, `src/utils/currency.ts`, `src/utils/currency.test.ts`, `src/i18n/{types,translator,translator.test,format,format.test,hooks}.ts`, `src/i18n/locales/{en,ru,index}.ts`, `src/store/settings.ts`, `src/hooks/use-currency.ts`, and `tests/i18n-currency.test.ts`.
 
 ## Out of Scope
 
