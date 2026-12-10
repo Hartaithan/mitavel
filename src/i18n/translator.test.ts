@@ -198,9 +198,9 @@ describe("createTranslator interpolation and CLDR pluralization", () => {
     ) => string;
 
     expect(() => callUnsafe("counts.instruments")).toThrow(RangeError);
-    expect(() => callUnsafe("counts.instruments", { count: Number.NaN })).toThrow(
-      RangeError,
-    );
+    expect(() =>
+      callUnsafe("counts.instruments", { count: Number.NaN }),
+    ).toThrow(RangeError);
     expect(() =>
       callUnsafe("counts.instruments", { count: Number.POSITIVE_INFINITY }),
     ).toThrow(RangeError);
