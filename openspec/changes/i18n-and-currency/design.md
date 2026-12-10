@@ -32,13 +32,13 @@ Mitavel runs on Expo SDK 58 (`expo ~58.1.1`), React `19.3.0` with React Compiler
   - `readonly fxRates: FxRateTable`
   - `getRate(from, to)`: returns `1` when `from === to`, otherwise `rates[to] / rates[from]`
   - `convert(amount, from, to, options?)`: short-circuits to `amount` verbatim when `from === to`, multiplies by `getRate(from, to)`, optionally rounds when `{ round: true }`, and normalizes `-0` to `0`
-  - `withRate(from, to, rate)`: returns a new `CurrencyConverter` built from `setFxRate(fxRates, from, to, rate)` without mutating the original
+  - `withRate(from, to, rate)`: returns a new `CurrencyConverter` built from `updateFxRate(fxRates, from, to, rate)` without mutating the original
 - **Rationale**: Binding `fxRates` once into `CurrencyConverter` eliminates threading `fxRates` into every conversion call inside the simulation engine and tests, while a pivot-anchored table guarantees internal cross-rate consistency (`A->B * B->C === A->C`), scales cleanly when new currencies are added, and serializes compactly to JSON/Zod in Phase 2.
 - **Alternatives considered**: Passing `fxRates` into every standalone `convertCurrency(amount, from, to, fxRates)` call clutters simulation and UI call sites; storing an explicit `Record<string, number>` of every directed pair risks stale/asymmetric pairs.
 
 ### 3. Deterministic Minor-Unit Rounding and Precision Boundary
 
-- **Decision**: Implement `roundToCurrencyMinorUnits(amount, currency)` using decimal scaling (`Math.pow(10, minorUnitDigits)`) with sign-preserving half-away-from-zero rounding (`Math.sign(amount) * Math.round((Math.abs(amount) + Number.EPSILON) * factor) / factor`, plus `-0` -> `0` normalization). Keep `converter.convert(...)` full-precision by default and apply minor-unit rounding only when `{ round: true }` is passed.
+- **Decision**: Implement `roundToCurrencyMinorUnits(amount, currency)` using decimal exponent shifting (`shiftDecimalExponent` via scientific notation) with sign-preserving half-away-from-zero rounding, float64 integer-boundary early return (`>= 2^52`), finite-amount validation (`RangeError` on `NaN`/`Infinity`), and `-0` -> `0` normalization. Keep `converter.convert(...)` full-precision by default and apply minor-unit rounding only when `{ round: true }` is passed.
 - **Rationale**: Matches `docs/architecture.md` ("Daily accrual accumulation runs in full JS floating-point precision with deterministic rounding to currency minor units at payout and display boundaries"), handles binary float edge cases (`1.005` -> `1.01`, `-12.345` -> `-12.35`), and remains extensible for `0`-minor-unit currencies.
 - **Alternatives considered**: Using `Number.toFixed` + `parseFloat` introduces string allocations inside tight simulation loops and suffers from `1.005.toFixed(2) === "1.00"` in IEEE-754.
 

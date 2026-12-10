@@ -31,16 +31,16 @@ The rounding helper SHALL round numeric values deterministically to the target c
 
 ### Requirement: Editable Manual FX Rate Table and Validation
 
-Manual FX rates SHALL be stored as an immutable `FxRateTable` (`{ baseCurrency, rates }` defaulting to `1 USD = 90 RUB`), where `setFxRate` returns an updated table preserving consistency for base, inverse, and cross-rate edits, `resetFxRates` restores defaults, and invalid rates (`<= 0`, `NaN`, `Infinity`, or `from === to`) throw a `RangeError`.
+Manual FX rates SHALL be stored as an immutable `FxRateTable` (`{ baseCurrency, rates }` defaulting to `1 USD = 90 RUB`), where `updateFxRate` returns an updated table preserving consistency for base, inverse, and cross-rate edits, `resetFxRates` restores defaults, and invalid rates (`<= 0`, `NaN`, `Infinity`, or `from === to`) throw a `RangeError`.
 
 #### Scenario: Updating and resetting manual FX rates
 
-- **WHEN** `setFxRate` updates the `USD` -> `RUB` rate to `95` or updates the inverse `RUB` -> `USD` rate to `0.01`, and later `resetFxRates` is called
-- **THEN** `setFxRate` returns a new `FxRateTable` without mutating the input, `getFxRate` returns the updated rate and its consistent reciprocal, and `resetFxRates` restores `1 USD = 90 RUB`
+- **WHEN** `updateFxRate` updates the `USD` -> `RUB` rate to `95` or updates the inverse `RUB` -> `USD` rate to `0.01`, and later `resetFxRates` is called
+- **THEN** `updateFxRate` returns a new `FxRateTable` without mutating the input, `getFxRate` returns the updated rate and its consistent reciprocal, and `resetFxRates` restores `1 USD = 90 RUB`
 
 #### Scenario: Rejecting invalid FX rate inputs
 
-- **WHEN** `setFxRate` or `validateFxRateTable` receives a rate `<= 0`, `NaN`, `Infinity`, or a self-rate (`from === to`)
+- **WHEN** `updateFxRate` or `validateFxRateTable` receives a rate `<= 0`, `NaN`, `Infinity`, or a self-rate (`from === to`)
 - **THEN** the operation throws a `RangeError`
 
 ### Requirement: Offline Currency Converter Abstraction
