@@ -1,0 +1,163 @@
+import {
+  createFormatters,
+  formatCalendarDate,
+  formatCurrency,
+  formatCurrencyParts,
+  formatNumber,
+  formatPercent,
+} from "@/i18n/format";
+
+describe("formatCurrency", () => {
+  it("formats RUB and USD in en and ru with locale-appropriate grouping, decimal, and symbol", () => {
+    const enRub = formatCurrency(1000000, "RUB", "en");
+    expect(enRub).toContain("1,000,000.00");
+    expect(enRub).toContain("₽");
+
+    const enUsd = formatCurrency(5000, "USD", "en");
+    expect(enUsd).toContain("5,000.00");
+    expect(enUsd).toContain("$");
+
+    const ruRub = formatCurrency(1000000, "RUB", "ru");
+    expect(ruRub).toMatch(/1[\u00A0\u202F ]000[\u00A0\u202F ]000,00/);
+    expect(ruRub).toContain("₽");
+
+    const ruUsd = formatCurrency(5000, "USD", "ru");
+    expect(ruUsd).toMatch(/5[\u00A0\u202F ]000,00/);
+    expect(ruUsd).toContain("$");
+  });
+
+  it("supports currencyDisplay code and fraction digit overrides", () => {
+    const codeRub = formatCurrency(1000000, "RUB", "en", {
+      currencyDisplay: "code",
+      maximumFractionDigits: 0,
+    });
+    expect(codeRub).toContain("1,000,000");
+    expect(codeRub).toContain("RUB");
+  });
+
+  it("formats signed deltas for positive, negative, and zero values", () => {
+    const posEn = formatCurrency(44446, "RUB", "en", {
+      signed: true,
+      maximumFractionDigits: 0,
+    });
+    expect(posEn.startsWith("+")).toBe(true);
+    expect(posEn).toContain("44,446");
+
+    const negRu = formatCurrency(-4889, "RUB", "ru", {
+      signed: true,
+      maximumFractionDigits: 0,
+    });
+    expect(negRu).toMatch(/^[-\u2212]/);
+    expect(negRu).toMatch(/4[\u00A0\u202F ]889/);
+
+    const zeroSigned = formatCurrency(0, "RUB", "en", { signed: true });
+    expect(zeroSigned).not.toMatch(/^[+\-\u2212]/);
+  });
+
+  it("normalizes -0 and values rounding to zero to unsigned 0", () => {
+    const negZero = formatCurrency(-0, "RUB", "en");
+    expect(negZero).not.toMatch(/[-\u2212]/);
+    expect(negZero).toContain("0.00");
+
+    const tinyNeg = formatCurrency(-0.001, "USD", "ru");
+    expect(tinyNeg).not.toMatch(/[-\u2212]/);
+    expect(tinyNeg).toContain("0,00");
+  });
+});
+
+describe("formatCurrencyParts", () => {
+  it("extracts structured parts for Hero KPI rendering without regex parsing", () => {
+    const partsEn = formatCurrencyParts(4500000.25, "RUB", "en");
+    expect(partsEn.integerPart).toBe("4,500,000");
+    expect(partsEn.decimalPart).toBe(".25");
+    expect(partsEn.currencyPart).toBe("₽");
+    expect(partsEn.signPart).toBe("");
+    expect(partsEn.formatted).toBe(
+      partsEn.parts.map((part) => part.value).join(""),
+    );
+
+    const partsSigned = formatCurrencyParts(-4889.5, "USD", "ru", {
+      signed: true,
+    });
+    expect(partsSigned.signPart).toMatch(/^[-\u2212]$/);
+    expect(partsSigned.integerPart).toMatch(/^4[\u00A0\u202F ]889$/);
+    expect(partsSigned.decimalPart).toBe(",50");
+    expect(partsSigned.currencyPart).toBe("$");
+  });
+});
+
+describe("formatNumber and formatPercent", () => {
+  it("formats decimal numbers and decimal-ratio percentages in en and ru", () => {
+    expect(formatNumber(12345.678, "en")).toBe("12,345.68");
+    expect(formatNumber(12345.678, "ru")).toMatch(/^12[\u00A0\u202F ]345,68$/);
+    expect(formatNumber(-0.001, "en")).toBe("0");
+
+    expect(formatPercent(0.125, "en")).toBe("12.5%");
+    expect(formatPercent(0.125, "ru")).toMatch(/^12,5[\u00A0\u202F ]?%$/);
+    expect(formatPercent(-0.00001, "en")).toBe("0%");
+    expect(formatPercent(-0.000049, "en")).toBe("0%");
+    expect(formatPercent(-0.00005, "en")).toMatch(/^[-\u2212]0\.01%$/);
+    expect(formatPercent(0.113, "en", { signed: true })).toBe("+11.3%");
+  });
+});
+
+describe("formatCalendarDate", () => {
+  it("formats valid ISO calendar dates in en and ru presets without timezone drift", () => {
+    expect(formatCalendarDate("2027-04-30", "en", "medium")).toBe(
+      "Apr 30, 2027",
+    );
+    expect(formatCalendarDate("2027-04-30", "ru", "medium")).toBe(
+      "30 апр. 2027",
+    );
+    expect(formatCalendarDate("2027-04-30", "en", "monthYear")).toBe(
+      "Apr 2027",
+    );
+    expect(formatCalendarDate("2027-04-30", "ru", "monthYear")).toBe(
+      "апр. 2027",
+    );
+    expect(formatCalendarDate("2027-04-30", "en", "numeric")).toBe(
+      "04/30/2027",
+    );
+    expect(formatCalendarDate("2027-04-30", "ru", "numeric")).toBe(
+      "30.04.2027",
+    );
+    expect(formatCalendarDate("2028-02-29", "en", "medium")).toBe(
+      "Feb 29, 2028",
+    );
+  });
+
+  it("throws RangeError for malformed or impossible Gregorian calendar dates", () => {
+    const invalidDates = [
+      "2026-02-30",
+      "2026-02-29",
+      "2026-04-31",
+      "2027-4-30",
+      "2026-13-01",
+      "2026-01-01T00:00:00Z",
+      "not-a-date",
+      "",
+    ];
+
+    for (const date of invalidDates) {
+      expect(() => formatCalendarDate(date, "en")).toThrow(RangeError);
+    }
+  });
+});
+
+describe("createFormatters", () => {
+  it("binds locale once for all numeric and date formatters", () => {
+    const ruFormatters = createFormatters("ru");
+
+    expect(ruFormatters.formatCalendarDate("2027-04-30")).toBe("30 апр. 2027");
+    expect(ruFormatters.formatPercent(0.125)).toMatch(
+      /^12,5[\u00A0\u202F ]?%$/,
+    );
+    expect(ruFormatters.formatCurrency(5000, "USD")).toContain("$");
+    expect(ruFormatters.formatCurrencyParts(5000, "USD").currencyPart).toBe(
+      "$",
+    );
+    expect(ruFormatters.formatNumber(1234.5)).toMatch(
+      /^1[\u00A0\u202F ]234,5$/,
+    );
+  });
+});
