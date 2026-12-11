@@ -6,7 +6,7 @@
 
 ## 2. Ambient Glow & Screen Container
 
-- [ ] 2.1 Create `src/features/app-shell/components/ambient-glow.tsx` and `src/features/app-shell/components/screen-container.tsx` using single-source Uniwind tokens, `useCSSVariable`, `react-native-svg`, and `useSafeAreaInsets`. Verify with `npm run check` and `npm test`.
+- [x] 2.1 Create `src/features/app-shell/components/ambient-glow.tsx` and `src/features/app-shell/components/screen-container.tsx` using single-source Uniwind tokens, `useCSSVariable`, `react-native-svg`, and `useSafeAreaInsets`. Verify with `npm run check` and `npm test`.
 
 ## 3. Adaptive Bottom Navigation & Sidebar Shell
 
