@@ -58,4 +58,22 @@ export const en = {
       other: "{{count}} maturities",
     },
   },
+  shell: {
+    brandSubtitle: "Portfolio Planner",
+    displayCurrencyLabel: "Display",
+    manualFxLabel: "Manual FX",
+    placeholders: {
+      overview: "Portfolio overview and projections will appear here.",
+      portfolio:
+        "Your deposits, savings accounts, and cash flows will appear here.",
+      maturities: "Upcoming maturities and rollover plans will appear here.",
+      settings:
+        "Display currency, manual FX rates, language, and backup settings will appear here.",
+    },
+  },
+  notFound: {
+    title: "Page not found",
+    description: "The page you are looking for does not exist or was moved.",
+    backToOverview: "Back to Overview",
+  },
 } as const;

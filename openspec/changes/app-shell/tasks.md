@@ -2,7 +2,7 @@
 
 ## 1. Breakpoints, Shell Constants & i18n Keys
 
-- [ ] 1.1 Create `src/constants/breakpoints.ts` (`TABLET_BREAKPOINT`, `DESKTOP_BREAKPOINT`) and `src/hooks/use-viewport-layout.ts` (`getViewportLayout`, `useViewportLayout`) with unit tests in `src/hooks/use-viewport-layout.test.ts`; create `src/features/app-shell/constants/navigation.ts` (`APP_NAV_ITEMS`) and `src/features/app-shell/constants/layout.ts` (`SIDEBAR_WIDTH`, `BOTTOM_NAV_HEIGHT`, `BOTTOM_NAV_BOTTOM_OFFSET`, `BOTTOM_NAV_CONTENT_GAP`, `WORKSPACE_MAX_WIDTH`, `getBottomNavClearance`) with unit tests in `src/features/app-shell/constants/navigation.test.ts` and `src/features/app-shell/constants/layout.test.ts`; add `shell.*` and `notFound.*` keys to `src/i18n/locales/en.ts` and `src/i18n/locales/ru.ts`. Verify with `npm run check` and `npm test`.
+- [x] 1.1 Create `src/constants/breakpoints.ts` (`TABLET_BREAKPOINT`, `DESKTOP_BREAKPOINT`) and `src/hooks/use-viewport-layout.ts` (`getViewportLayout`, `useViewportLayout`) with unit tests in `src/hooks/use-viewport-layout.test.ts`; create `src/features/app-shell/constants/navigation.ts` (`APP_NAV_ITEMS`) and `src/features/app-shell/constants/layout.ts` (`SIDEBAR_WIDTH`, `BOTTOM_NAV_HEIGHT`, `BOTTOM_NAV_BOTTOM_OFFSET`, `BOTTOM_NAV_CONTENT_GAP`, `WORKSPACE_MAX_WIDTH`, `getBottomNavClearance`) with unit tests in `src/features/app-shell/constants/navigation.test.ts` and `src/features/app-shell/constants/layout.test.ts`; add `shell.*` and `notFound.*` keys to `src/i18n/locales/en.ts` and `src/i18n/locales/ru.ts`. Verify with `npm run check` and `npm test`.
 
 ## 2. Ambient Glow & Screen Container
 

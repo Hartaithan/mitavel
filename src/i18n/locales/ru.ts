@@ -66,4 +66,22 @@ export const ru = {
       other: "{{count}} погашения",
     },
   },
+  shell: {
+    brandSubtitle: "Планировщик портфеля",
+    displayCurrencyLabel: "Валюта",
+    manualFxLabel: "Курс FX",
+    placeholders: {
+      overview: "Обзор портфеля и прогнозы появятся здесь.",
+      portfolio:
+        "Ваши вклады, накопительные счета и денежные потоки появятся здесь.",
+      maturities: "Предстоящие погашения и планы пролонгации появятся здесь.",
+      settings:
+        "Настройки валюты, курса FX, языка и резервного копирования появятся здесь.",
+    },
+  },
+  notFound: {
+    title: "Страница не найдена",
+    description: "Запрошенная страница не существует или была перемещена.",
+    backToOverview: "Вернуться в Обзор",
+  },
 } as const satisfies TranslationDictionary;
