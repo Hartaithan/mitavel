@@ -37,6 +37,7 @@ mitavel/
 - Keep `src/features/simulation-engine/` strictly pure TypeScript with zero React, Expo, or storage imports.
 - Keep all canonical examples, test fixtures, and docs anonymized (no real personal bank names or real user portfolio figures).
 - Install React Native Reusables primitives under `src/ui/` via `@react-native-reusables/cli` (Uniwind) and keep CLI-generated files untouched (formatting only) until manual customization is needed.
+- Avoid nested ternary operators; use explicit `if` statements, early returns, or a small helper function instead.
 
 ## 3. OpenSpec + `design/` Workflow
 
