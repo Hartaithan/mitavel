@@ -14,7 +14,7 @@
 
 ## 4. Expo Router `(tabs)` Routes & Not-Found Recovery
 
-- [ ] 4.1 Update `src/app/_layout.tsx` (headerless root `Stack` with themed background), remove obsolete `src/app/index.tsx`, and create `src/app/(tabs)/_layout.tsx`, `src/app/(tabs)/index.tsx`, `src/app/(tabs)/portfolio.tsx`, `src/app/(tabs)/maturities.tsx`, `src/app/(tabs)/settings.tsx` (with plain localized `Text` placeholders inside `ScreenContainer`), and `src/app/+not-found.tsx`. Verify with `npm run check` and `npm test`.
+- [x] 4.1 Update `src/app/_layout.tsx` (headerless root `Stack` with themed background), remove obsolete `src/app/index.tsx`, and create `src/app/(tabs)/_layout.tsx`, `src/app/(tabs)/index.tsx`, `src/app/(tabs)/portfolio.tsx`, `src/app/(tabs)/maturities.tsx`, `src/app/(tabs)/settings.tsx` (with plain localized `Text` placeholders inside `ScreenContainer`), and `src/app/+not-found.tsx`. Verify with `npm run check` and `npm test`.
 
 ## 5. Route Invariants Test & Full Web Export Verification
 

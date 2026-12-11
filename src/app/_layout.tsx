@@ -1,3 +1,4 @@
+import { useRootStackOptions } from "@/features/app-shell/hooks/use-root-stack-options";
 import "@/global.css";
 
 import { useAppFonts } from "@/hooks/use-app-fonts";
@@ -17,12 +18,16 @@ const StyledGestureHandlerRootView = withUniwind(GestureHandlerRootView);
 
 const RootLayout: FC = () => {
   const fontsReady = useAppFonts();
+  const screenOptions = useRootStackOptions();
   if (!fontsReady) return null;
   return (
     <StyledGestureHandlerRootView className="flex-1 bg-background">
       <RootProvider>
         <StatusBar style="light" />
-        <Stack />
+        <Stack screenOptions={screenOptions}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="+not-found" />
+        </Stack>
         <PortalHost />
       </RootProvider>
     </StyledGestureHandlerRootView>
