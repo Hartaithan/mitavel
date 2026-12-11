@@ -8,7 +8,7 @@ import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 interface ScreenContentProps {
-  readonly title: string;
+  readonly title?: string;
   readonly subtitle?: string;
   readonly headerRight?: ReactNode;
   readonly banner?: ReactNode;
@@ -25,36 +25,45 @@ const ScreenContent: FC<ScreenContentProps> = ({
   horizontalPaddingClass,
   contentClassName,
   children,
-}) => (
-  <View
-    className={cn(
-      "mx-auto w-full max-w-300 flex-1",
-      horizontalPaddingClass,
-      contentClassName,
-    )}
-  >
-    <View className="mb-4 flex-row items-start justify-between gap-3">
-      <View className="min-w-0 flex-1">
-        <Text
-          role="heading"
-          aria-level="1"
-          className="font-sans-bold text-2xl leading-7.5 tracking-tight text-foreground"
-        >
-          {title}
-        </Text>
-        {subtitle ? (
-          <Text className="mt-1 text-xs text-muted-foreground">{subtitle}</Text>
-        ) : null}
-      </View>
-      {headerRight ? <View className="shrink-0">{headerRight}</View> : null}
+}) => {
+  const hasHeader = Boolean(title || subtitle || headerRight);
+  return (
+    <View
+      className={cn(
+        "mx-auto w-full max-w-300 flex-1",
+        horizontalPaddingClass,
+        contentClassName,
+      )}
+    >
+      {hasHeader && (
+        <View className="mb-4 flex-row items-start justify-between gap-3">
+          <View className="min-w-0 flex-1">
+            {title && (
+              <Text
+                role="heading"
+                aria-level="1"
+                className="font-sans-bold text-2xl leading-7.5 tracking-tight text-foreground"
+              >
+                {title}
+              </Text>
+            )}
+            {subtitle && (
+              <Text className="mt-1 text-xs text-muted-foreground">
+                {subtitle}
+              </Text>
+            )}
+          </View>
+          {headerRight && <View className="shrink-0">{headerRight}</View>}
+        </View>
+      )}
+      {banner && <View className="mb-4">{banner}</View>}
+      {children}
     </View>
-    {banner ? <View className="mb-4">{banner}</View> : null}
-    {children}
-  </View>
-);
+  );
+};
 
 export interface ScreenContainerProps {
-  readonly title: string;
+  readonly title?: string;
   readonly subtitle?: string;
   readonly headerRight?: ReactNode;
   readonly banner?: ReactNode;
