@@ -1,7 +1,7 @@
+import { useThemeColor } from "@/hooks/use-theme-color";
 import { cn, mergeClassNames, mergeStyles } from "@/utils/styles";
 import { type ComponentProps, type FC } from "react";
 import DateTimePicker from "react-native-ui-datepicker";
-import { useCSSVariable } from "uniwind";
 
 type CalendarProps = ComponentProps<typeof DateTimePicker>;
 type CalendarSingleProps = Extract<CalendarProps, { mode: "single" }>;
@@ -44,10 +44,8 @@ const DEFAULT_CALENDAR_CLASS_NAMES: CalendarClassNames = {
   active_year_label: "text-sm font-semibold text-accent-foreground",
 };
 
-const getDefaultStyles = (
-  color: string | number | undefined,
-): CalendarStyles => {
-  if (typeof color !== "string") return {};
+const getDefaultStyles = (color: string | undefined): CalendarStyles => {
+  if (!color) return {};
   return {
     button_prev_image: { tintColor: color },
     button_next_image: { tintColor: color },
@@ -61,7 +59,7 @@ const Calendar: FC<CalendarProps> = ({
   showOutsideDays = true,
   ...props
 }) => {
-  const foregroundColor = useCSSVariable("--color-foreground");
+  const foregroundColor = useThemeColor("--color-foreground");
   const defaultStyles: CalendarStyles = getDefaultStyles(foregroundColor);
   return (
     <DateTimePicker
