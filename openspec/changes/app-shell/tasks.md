@@ -18,4 +18,4 @@
 
 ## 5. Route Invariants Test & Full Web Export Verification
 
-- [ ] 5.1 Add `tests/app-shell-routes.test.ts` verifying route file structure, absence of conflicting root `src/app/index.tsx`, and `en`/`ru` key coverage for all navigation/shell strings; run `npm run check`, `npm test`, and `npx expo export --platform web` to verify zero errors across static checks and client-side SPA web bundling.
+- [x] 5.1 Add `tests/app-shell-routes.test.ts` verifying route file structure, absence of conflicting root `src/app/index.tsx`, and `en`/`ru` key coverage for all navigation/shell strings; run `npm run check`, `npm test`, and `npx expo export --platform web` to verify zero errors across static checks and client-side SPA web bundling.
