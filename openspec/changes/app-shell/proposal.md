@@ -26,7 +26,7 @@ Phase 1 items 1-4 (`setup-ui-stack`, `setup-testing`, `design-system`, and `i18n
 ## Impact
 
 - **Routing**: Modifies `src/app/_layout.tsx`; removes `src/app/index.tsx`; adds `src/app/(tabs)/_layout.tsx`, `src/app/(tabs)/index.tsx`, `src/app/(tabs)/portfolio.tsx`, `src/app/(tabs)/maturities.tsx`, `src/app/(tabs)/settings.tsx`, `src/app/+not-found.tsx`.
-- **Shell, Breakpoints & Feature Module**: Adds `src/constants/breakpoints.ts`, `src/hooks/use-viewport-layout.ts`, `src/hooks/use-viewport-layout.test.ts`, and `src/features/app-shell/` (`constants/navigation.ts`, `constants/navigation.test.ts`, `constants/layout.ts`, `constants/layout.test.ts`, `components/ambient-glow.tsx`, `components/bottom-navigation.tsx`, `components/sidebar.tsx`, `components/responsive-tabs-shell.tsx`, `components/screen-container.tsx`).
+- **Shell, Breakpoints & Feature Module**: Adds `src/constants/breakpoints.ts`, `src/hooks/use-viewport-layout.ts`, `src/hooks/use-viewport-layout.test.ts`, and `src/features/app-shell/` (`constants/navigation.ts`, `constants/navigation.test.ts`, `constants/layout.ts`, `constants/layout.test.ts`, `components/ambient-glow.tsx`, `components/nav-items.tsx`, `components/bottom-navigation.tsx`, `components/sidebar.tsx`, `components/responsive-tabs-shell.tsx`, `components/screen-container.tsx`).
 - **Localization & Tests**: Updates `src/i18n/locales/en.ts` and `src/i18n/locales/ru.ts`; adds `tests/app-shell-routes.test.ts`.
 - **Dependencies**: None (uses already-installed `expo-router`, `lucide-react-native`, `react-native-svg`, `react-native-safe-area-context`, `uniwind`, and `zustand`).
 

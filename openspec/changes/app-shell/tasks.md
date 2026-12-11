@@ -10,7 +10,7 @@
 
 ## 3. Adaptive Bottom Navigation & Sidebar Shell
 
-- [ ] 3.1 Create `src/features/app-shell/components/bottom-navigation.tsx`, `src/features/app-shell/components/sidebar.tsx` (wired to live `useDisplayCurrency` and `useFxRates`), and `src/features/app-shell/components/responsive-tabs-shell.tsx` using `expo-router/ui`. Verify with `npm run check` and `npm test`.
+- [x] 3.1 Create `src/features/app-shell/components/bottom-navigation.tsx`, `src/features/app-shell/components/sidebar.tsx` (wired to live `useDisplayCurrency` and `useFxRates`), and `src/features/app-shell/components/responsive-tabs-shell.tsx` using `expo-router/ui`. Verify with `npm run check` and `npm test`.
 
 ## 4. Expo Router `(tabs)` Routes & Not-Found Recovery
 
