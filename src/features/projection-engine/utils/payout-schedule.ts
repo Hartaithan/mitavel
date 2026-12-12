@@ -61,10 +61,10 @@ export const assertValidPayoutSchedule = (
       return;
     }
     case "at_maturity": {
-      // reject maturity-only schedule on open-ended savings accounts
-      if (instrumentKind === "savings_account") {
+      // reject maturity-only schedule on non-term-deposit instruments
+      if (instrumentKind !== undefined && instrumentKind !== "term_deposit") {
         throw new RangeError(
-          'Invalid payout schedule "at_maturity" for savings_account.',
+          `Invalid payout schedule "at_maturity" for ${instrumentKind}.`,
         );
       }
       return;

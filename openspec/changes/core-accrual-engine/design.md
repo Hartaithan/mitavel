@@ -27,6 +27,7 @@ Existing foundations reused directly:
 ```text
 src/features/projection-engine/
 +-- models/
+|   +-- accrual-engine.ts        # Internal engine runtime, day context, and parameter contracts
 |   +-- calendar-date.ts         # CalendarDate brand/type and parsed date parts
 |   +-- instrument.ts            # Instrument union, capability flags, schedules, routing
 |   +-- simulation.ts            # Intraday phases, hooks, warnings, engine input/output
@@ -38,7 +39,10 @@ src/features/projection-engine/
 |   +-- routing.ts               # Routing graph validation (cycles/targets) & fallback
 |   +-- routing.test.ts
 +-- engine/
-    +-- accrual-engine.ts        # Roll-forward pre-pass, daily 6-phase loop, monthly snapshots
+    +-- predicates.ts            # Named domain predicates and zero normalization
+    +-- validation.ts            # Upfront instrument shape and invariant validation
+    +-- phases.ts                # Daily 6-phase execution helpers and result builder
+    +-- accrual-engine.ts        # Top-level runAccrualEngine orchestrator
     +-- accrual-engine.test.ts
 ```
 
@@ -58,7 +62,7 @@ src/features/projection-engine/
 
 ### 3. `min_monthly_balance` Accrual State Machine
 
-- **Decision**: Restrict `min_monthly_balance` savings accounts to `first_day_of_month` payout schedule (rejecting other schedules with `RangeError`). Maintain per-month state (`monthKey`, `minBalance`, integer `activeDaysInMonth`) and compute settled monthly interest as `minBalance * annualRate * (activeDaysInMonth / daysInYear(year))`. On `first_day_of_month`, settle the completed prior month's interest in Phase 2 (`interest_payout`), apply Phase 3 (`payout_routing`), and initialize the new month's `minBalance` AFTER Phase 3 so capitalized interest and 1st-of-month incoming transfers enter the new month's opening/minimum balance; inflows on days `2..31` never raise `minBalance`, while outflows lower `minBalance` for the full month.
+- **Decision**: Restrict `min_monthly_balance` savings accounts to `first_day_of_month` payout schedule (rejecting other schedules with `RangeError`). Maintain per-month state (`monthKey`, `minBalance`, integer `activeDaysInMonth`, and `windowActiveDaysInMonth` for roll-forward `totalAccrued` isolation) and compute settled monthly interest as `minBalance * annualRate * (activeDaysInMonth / daysInYear(year))`. On `first_day_of_month`, settle the completed prior month's interest in Phase 2 (`interest_payout`), apply Phase 3 (`payout_routing`), and initialize the new month's `minBalance` AFTER Phase 3 so capitalized interest and 1st-of-month incoming transfers enter the new month's opening/minimum balance; Phase 5 inflows on day 1 and all inflows on days `2..31` never raise `minBalance`, while outflows lower `minBalance` for the full month.
 - **Rationale**: Integer `activeDaysInMonth` avoids repeated floating-point addition of `1 / daysInYear(year)` within a single calendar month while preserving exact `actual/365` / `actual/366` denominators. Post-Phase-3 initialization on the 1st of the month resolves the Phase 1 vs Phase 3 conflict cleanly.
 - **Alternative considered**: Summing `1 / daysInYear(year)` per day or supporting `last_day_of_month` / `day_of_month` on `min_monthly_balance`; rejected due to float drift and ambiguity with intraday outflows.
 
@@ -71,7 +75,7 @@ src/features/projection-engine/
   4. `maturity_transition` (marks maturing `term_deposit` as `matured` before invoking `onMaturityTransition`)
   5. `scheduled_cash_flow` (extensible hook)
   6. `tax_and_expense_outflow` (extensible hook)
-     Provide `creditBalance` and `debitBalance` helpers on `IntradayHookContext` so Phase 4/5/6 hooks mutate balances and update `minBalance` uniformly.
+     Provide `creditBalance` and `debitBalance` helpers on `IntradayHookContext` so Phase 4/5/6 hooks mutate balances and update `minBalance` uniformly. Phase 4/5/6 hooks also run during roll-forward (`isRollForward: true`), so hook callers must check `ctx.date >= target.instrument.balanceAnchorDate` (or `!ctx.isRollForward`) before mutating balances.
 - **Rationale**: Guarantees permutation invariance across input arrays, enforces the domain rule that payouts routed on day `D` do not earn interest on day `D`, and provides clean extension points (`IntradayHooks`) for `rollovers-and-cashflows-engine` and Phase 4 modes.
 - **Alternative considered**: Hardcoding a 4-phase loop or allowing direct state mutation in hooks; rejected because future phases need uniform `minBalance` tracking.
 
@@ -83,11 +87,11 @@ src/features/projection-engine/
 
 ### 6. Start-of-Day Anchor Semantics, Half-Open Projection Window, and Roll-Forward Isolation
 
-- **Decision**: Treat `balanceAnchorDate` and `calculationAnchorDate` as opening (start-of-day) balances: instruments are active on day `D` when `D >= balanceAnchorDate`, `D > startDate`, and `D <= maturityDate` (with `accruedInterest` starting at `0` on `balanceAnchorDate`). When any instrument has `balanceAnchorDate < calculationAnchorDate`, run roll-forward from `min(balanceAnchorDate)` through `calculationAnchorDate - 1` (bounded to `<= 120` months prior), skipping target credits only when `payoutDate < target.balanceAnchorDate`. Run the projection over the half-open window `[calculationAnchorDate, addMonths(calculationAnchorDate, horizonMonths))` (`1..120` months), emitting monthly snapshots at calendar month-ends inside the window (plus the final day if mid-month) and excluding historical roll-forward events/totals/warnings from the returned projection result.
+- **Decision**: Treat `balanceAnchorDate` and `calculationAnchorDate` as opening (start-of-day) balances: instruments are active on day `D` when `D >= balanceAnchorDate`, `D > startDate`, and `D <= maturityDate` (with `accruedInterest` starting at `0` on `balanceAnchorDate`). For non-maturity `first_day_of_month` payouts on `daily_balance`, Phase 2 settles interest accrued prior to that day while day 1's opening-balance accrual enters `unroundedAccrued` after Phase 2. When any instrument has `balanceAnchorDate < calculationAnchorDate`, run roll-forward from `min(balanceAnchorDate)` through `calculationAnchorDate - 1` (bounded to `<= 120` months prior), skipping target credits only when `payoutDate < target.balanceAnchorDate`. Run the projection over the half-open window `[calculationAnchorDate, addMonths(calculationAnchorDate, horizonMonths))` (`1..120` months), emitting monthly snapshots at calendar month-ends inside the window (plus the final day if mid-month) and excluding historical roll-forward events/totals/warnings from the returned projection result.
 - **Rationale**: Ensures `balanceAnchorDate === calculationAnchorDate` accrues all 31 days of October (no off-by-one day loss), credits 1st-of-month payouts on `calculationAnchorDate`, aligns 18-month projections cleanly with full calendar months, and prevents historical roll-forward payouts from inflating projected income.
 
 ## Risks / Trade-offs
 
 - [Floating-point noise or sub-minor-unit accruals rounding to `0`] -> Guard `unroundedAccrued <= 0` and carry forward positive `unroundedAccrued` when `roundToCurrencyMinorUnits` yields `0` without emitting a zero payout event; normalize `-0` to `0` at every rounding boundary.
 - [Unbounded roll-forward span from stale `balanceAnchorDate`] -> Enforce `balanceAnchorDate >= addMonths(calculationAnchorDate, -120)` alongside `1..120` months for `horizonMonths`, throwing `RangeError` when exceeded.
-- [Invalid instrument invariants from live-editing] -> Validate duplicate IDs, negative/non-finite numbers, `day_of_month` (`1..31` integer), `balanceAnchorDate > calculationAnchorDate`, `balanceAnchorDate < startDate`, and `maturityDate <= startDate` upfront with `RangeError`.
+- [Invalid instrument invariants from live-editing] -> Validate duplicate IDs, negative/non-finite numbers, `day_of_month` (`1..31` integer), `balanceAnchorDate > calculationAnchorDate` (when `startDate <= calculationAnchorDate`), `balanceAnchorDate !== startDate` (when `startDate > calculationAnchorDate`), `balanceAnchorDate < startDate`, and `maturityDate <= startDate` upfront with `RangeError`.

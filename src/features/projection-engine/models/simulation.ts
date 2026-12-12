@@ -131,6 +131,7 @@ export interface IntradayHookContext {
     id: InstrumentId,
   ) => InstrumentRuntimeState | undefined;
   readonly getAllInstrumentStates: () => readonly InstrumentRuntimeState[];
+  // hooks also run during roll-forward; callers guard date >= target.instrument.balanceAnchorDate when needed
   readonly creditBalance: (id: InstrumentId, amount: number) => void;
   readonly debitBalance: (id: InstrumentId, amount: number) => void;
 }
@@ -173,7 +174,7 @@ export interface InstrumentFinalState {
 }
 
 export interface ProjectionTotals {
-  // unrounded interest accrued inside the projection window
+  // unrounded interest accrued inside the projection window (raw cross-instrument sum without fx conversion)
   readonly totalAccrued: number;
   // sum of all rounded payouts emitted (capitalized + routed + withdrawn)
   readonly totalPaid: number;

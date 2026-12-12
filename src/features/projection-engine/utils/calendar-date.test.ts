@@ -181,8 +181,9 @@ describe("compareCalendarDates, month boundaries, and resolveDayOfMonth", () => 
     ];
     for (const [left, right] of pairs) {
       expect(compareCalendarDates(left, left)).toBe(0);
+      const reversed = compareCalendarDates(right, left);
       expect(compareCalendarDates(left, right)).toBe(
-        compareCalendarDates(right, left) * -1,
+        reversed === 0 ? 0 : -reversed,
       );
     }
 

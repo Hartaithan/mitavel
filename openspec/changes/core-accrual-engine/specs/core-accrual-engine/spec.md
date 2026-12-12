@@ -31,11 +31,11 @@ All engine dates SHALL be represented as strict `YYYY-MM-DD` calendar date strin
 
 ### Requirement: Instrument Validation and Lifecycle Boundaries
 
-Input validation MUST reject duplicate instrument IDs, negative or non-finite numeric fields, out-of-range `day_of_month` values, and inconsistent instrument date invariants with `RangeError`. Future-starting instruments remain dormant until `startDate`, and already-matured deposits accrue `0`.
+Input validation MUST reject duplicate instrument IDs, negative or non-finite numeric fields, out-of-range `day_of_month` values, and inconsistent instrument date invariants with `RangeError`. Future-starting instruments remain dormant until `startDate` (including instruments with `startDate >= endDate`, which remain dormant with `0` accrual throughout the projection window), and already-matured deposits accrue `0`.
 
 #### Scenario: Rejecting duplicate IDs and invalid numeric or date invariants
 
-- **WHEN** inputs contain duplicate instrument IDs, a negative balance or rate, `day_of_month: 32`, `balanceAnchorDate > calculationAnchorDate`, `balanceAnchorDate < startDate`, or `maturityDate <= startDate`
+- **WHEN** inputs contain duplicate instrument IDs, a negative balance or rate, `day_of_month: 32`, `balanceAnchorDate > calculationAnchorDate` (for `startDate <= calculationAnchorDate`), `balanceAnchorDate !== startDate` (for future-starting `startDate > calculationAnchorDate`), `balanceAnchorDate < startDate`, or `maturityDate <= startDate`
 - **THEN** validation throws a `RangeError`
 
 #### Scenario: Future-starting and already-matured instruments
@@ -59,7 +59,7 @@ Input validation MUST reject duplicate instrument IDs, negative or non-finite nu
 
 ### Requirement: Payout Schedules, Maturity Payout, and Sub-Minor Carry-Over
 
-The engine SHALL support `first_day_of_month`, `last_day_of_month`, `day_of_month` (`1..31` clamped to month length), and `at_maturity` (term deposits only), paying out remaining accrued interest on `maturityDate` before marking the deposit matured. When `unroundedAccrued` is `0` or rounds to `0` minor units, no payout event is emitted and any positive sub-minor-unit remainder carries over to the next payout.
+The engine SHALL support `first_day_of_month`, `last_day_of_month`, `day_of_month` (`1..31` clamped to month length), and `at_maturity` (term deposits only), paying out remaining accrued interest on `maturityDate` before marking the deposit matured. For non-maturity `first_day_of_month` payouts on `daily_balance`, Phase 2 settles interest accrued prior to that day while day 1's opening-balance accrual enters the new month's period after Phase 2. When `unroundedAccrued` is `0` or rounds to `0` minor units, no payout event is emitted and any positive sub-minor-unit remainder carries over to the next payout.
 
 #### Scenario: Mid-month maturity with periodic monthly payout schedule
 
@@ -73,7 +73,7 @@ The engine SHALL support `first_day_of_month`, `last_day_of_month`, `day_of_mont
 
 ### Requirement: Savings Account Accrual Basis
 
-A savings account SHALL support `daily_balance` (any monthly payout schedule) and `min_monthly_balance` (MUST use `first_day_of_month`, rejecting other schedules with `RangeError`). On `first_day_of_month`, `min_monthly_balance` settles the prior month using `minBalance * annualRate * (activeDaysInMonth / daysInYear(year))` and initializes the new month's `minBalance` after Phase 3 (`payout_routing`). Inflows on days `2..31` do not raise `minBalance`; outflows lower it for the full month.
+A savings account SHALL support `daily_balance` (any monthly payout schedule) and `min_monthly_balance` (MUST use `first_day_of_month`, rejecting other schedules with `RangeError`). On `first_day_of_month`, `min_monthly_balance` settles the prior month using `minBalance * annualRate * (activeDaysInMonth / daysInYear(year))` (counting only in-window active days toward `totalAccrued` when spanning roll-forward) and initializes the new month's `minBalance` after Phase 3 (`payout_routing`). Phase 5 inflows on day 1 and all inflows on days `2..31` do not raise `minBalance`; outflows lower it for the full month.
 
 #### Scenario: Capitalized and first-day transfers enter new month minimum balance
 
