@@ -2,7 +2,7 @@
 
 ## 0. Rename Engine Module Path in Project Docs
 
-- [ ] 0.1 Update module path references from `src/features/simulation-engine/` to `src/features/projection-engine/` in `AGENTS.md` and `docs/architecture.md`; verify no active project docs reference `simulation-engine` and `npm run check` passes.
+- [x] 0.1 Update module path references from `src/features/simulation-engine/` to `src/features/projection-engine/` in `AGENTS.md` and `docs/architecture.md`; verify no active project docs reference `simulation-engine` and `npm run check` passes.
 
 ## 1. Calendar Date Utilities
 

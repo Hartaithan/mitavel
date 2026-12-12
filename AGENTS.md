@@ -15,7 +15,7 @@ mitavel/
 |   +-- components/             # shared app-level composite components
 |   +-- constants/              # shared cross-feature constants
 |   +-- features/               # feature-based domain modules
-|   |   +-- simulation-engine/  # pure TS core (zero React, Expo, or storage imports)
+|   |   +-- projection-engine/  # pure TS core (zero React, Expo, or storage imports)
 |   |   +-- <feature>/          # internal slices as needed: components/, constants/, hooks/,
 |   |                           # models/, schema/, utils/, co-located *.test.ts
 |   +-- hooks/                  # shared reusable React hooks (use-*.ts)
@@ -34,7 +34,7 @@ mitavel/
 - Use `kebab-case` for all files and directories under `src/` and `tests/`, except Expo Router conventions (`_layout.tsx`, `[id].tsx`, `+not-found.tsx`, `(tabs)`).
 - Co-locate unit tests (`*.test.ts`) next to source files; place cross-feature integration tests and canonical fixtures under `tests/`.
 - Use path aliases `@/*` (`./src/*`) and `@/assets/*` (`./assets/*`).
-- Keep `src/features/simulation-engine/` strictly pure TypeScript with zero React, Expo, or storage imports.
+- Keep `src/features/projection-engine/` strictly pure TypeScript with zero React, Expo, or storage imports.
 - Keep all canonical examples, test fixtures, and docs anonymized (no real personal bank names or real user portfolio figures).
 - Install React Native Reusables primitives under `src/ui/` via `@react-native-reusables/cli` (Uniwind) and keep CLI-generated files untouched (formatting only) until manual customization is needed.
 - Avoid nested ternary operators; use explicit `if` statements, early returns, or a small helper function instead.

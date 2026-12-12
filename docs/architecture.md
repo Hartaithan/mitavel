@@ -21,7 +21,7 @@
 ## 3. Code Organization (Feature-Based)
 
 - `src/app/` - Thin Expo Router routes (`_layout.tsx`, `(tabs)/`, detail/modal screens) that compose feature screens without embedding business logic.
-- `src/features/` - Feature-based domain modules (`src/features/<feature>/`), organized internally as needed into `components/`, `constants/`, `hooks/`, `models/`, `schema/`, `selectors/`, `utils/`, and co-located `*.test.ts`. `src/features/simulation-engine/` is strictly pure TypeScript.
+- `src/features/` - Feature-based domain modules (`src/features/<feature>/`), organized internally as needed into `components/`, `constants/`, `hooks/`, `models/`, `schema/`, `selectors/`, `utils/`, and co-located `*.test.ts`. `src/features/projection-engine/` is strictly pure TypeScript.
 - `src/ui/` - Reusable UI primitives (React Native Reusables / Uniwind).
 - `src/components/` - Shared app-level composite components.
 - `src/store/` - Zustand store, Zod versioned schema and migrations, platform storage adapters, and draft/baseline state.
@@ -39,7 +39,7 @@
 
 ## 5. Calculation Engine Boundary
 
-- **Pure TypeScript Core**: `src/features/simulation-engine/` is an isolated, framework-agnostic TypeScript module that owns the pure domain types and math with zero dependencies on React, Expo, storage adapters, or Zod. `src/store/` Zod schemas validate persisted and imported data against those domain types.
+- **Pure TypeScript Core**: `src/features/projection-engine/` is an isolated, framework-agnostic TypeScript module that owns the pure domain types and math with zero dependencies on React, Expo, storage adapters, or Zod. `src/store/` Zod schemas validate persisted and imported data against those domain types.
 - **Calendar Date Contract**: All domain and engine dates use timezone-free ISO calendar date strings (`YYYY-MM-DD`) with pure calendar arithmetic to avoid local timezone and DST drift.
 - **Monetary Precision & Rounding**: Daily accrual accumulation runs in full JS floating-point precision with deterministic rounding to currency minor units at payout and display boundaries.
 - **Deterministic, Bounded & Testable**: Given a portfolio snapshot, a bounded projection horizon, and calculation modifiers, the engine produces deterministic projections and deltas, backed by unit tests and performance benchmarks to keep live recalculation and speculative preview deltas responsive.
