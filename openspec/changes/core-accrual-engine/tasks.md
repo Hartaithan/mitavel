@@ -6,7 +6,7 @@
 
 ## 1. Calendar Date Utilities
 
-- [ ] 1.1 Create pure TypeScript `CalendarDate` types (`src/features/projection-engine/models/calendar-date.ts`), pure Gregorian calendar arithmetic (`src/features/projection-engine/utils/calendar-date.ts`: `parseCalendarDate`, `isValidCalendarDate`, `assertCalendarDate`, `isLeapYear`, `daysInYear`, `daysInMonth`, `addDays`, `diffDays`, `addMonths`, `compareCalendarDates`, `isFirstDayOfMonth`, `isLastDayOfMonth`, `resolveDayOfMonth`), and co-located unit tests (`src/features/projection-engine/utils/calendar-date.test.ts` covering malformed/impossible dates like `2026-02-29` and `2026-04-31`, leap-year rules `2026/2028/2100/2000`, month-end clamping, and day differences); verify `npm run check` and `npm test` pass.
+- [x] 1.1 Create pure TypeScript `CalendarDate` types (`src/features/projection-engine/models/calendar-date.ts`), pure Gregorian calendar arithmetic (`src/features/projection-engine/utils/calendar-date.ts`: `parseCalendarDate`, `isValidCalendarDate`, `assertCalendarDate`, `isLeapYear`, `daysInYear`, `daysInMonth`, `addDays`, `diffDays`, `addMonths`, `compareCalendarDates`, `isFirstDayOfMonth`, `isLastDayOfMonth`, `resolveDayOfMonth`), and co-located unit tests (`src/features/projection-engine/utils/calendar-date.test.ts` covering malformed/impossible dates like `2026-02-29` and `2026-04-31`, leap-year rules `2026/2028/2100/2000`, month-end clamping, and day differences); verify `npm run check` and `npm test` pass.
 
 ## 2. Core Domain Models, Payout Schedules, and Routing Validation
 
