@@ -361,7 +361,7 @@ const processMaturedDeposit = (params: ProcessMaturedDepositParams): void => {
   );
   if (totalPrincipal <= 0) return;
 
-  context.debitBalance(source.id, totalPrincipal);
+  context.debitBalance(source.id, sourceState.balance);
 
   const action = source.maturityAction ?? DEFAULT_MATURITY_ACTION;
   if (action.kind === "withdraw") {

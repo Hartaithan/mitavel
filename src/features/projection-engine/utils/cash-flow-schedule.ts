@@ -608,7 +608,10 @@ const executeWithdrawal = ({
   const appliedAmount = Math.min(requestedAmount, availableBalance);
 
   if (appliedAmount > 0) {
-    context.debitBalance(target.id, appliedAmount);
+    context.debitBalance(
+      target.id,
+      Math.min(appliedAmount, targetState.balance),
+    );
   }
 
   if (context.isRollForward) return;
