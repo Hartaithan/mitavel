@@ -29,15 +29,25 @@ mitavel/
 +-- tests/                      # shared test setup, fixtures, mocks, integration tests
 ```
 
-## 2. File & Code Conventions
+## 2. Code Style & Architecture Conventions
 
-- Use `kebab-case` for all files and directories under `src/` and `tests/`, except Expo Router conventions (`_layout.tsx`, `[id].tsx`, `+not-found.tsx`, `(tabs)`).
-- Co-locate unit tests (`*.test.ts`) next to source files; place cross-feature integration tests and canonical fixtures under `tests/`.
-- Use path aliases `@/*` (`./src/*`) and `@/assets/*` (`./assets/*`).
-- Keep `src/features/projection-engine/` strictly pure TypeScript with zero React, Expo, or storage imports.
-- Keep all canonical examples, test fixtures, and docs anonymized (no real personal bank names or real user portfolio figures).
-- Install React Native Reusables primitives under `src/ui/` via `@react-native-reusables/cli` (Uniwind) and keep CLI-generated files untouched (formatting only) until manual customization is needed.
-- Avoid nested ternary operators; use explicit `if` statements, early returns, or a small helper function instead.
+### Files, Modules & Boundaries
+
+- Use `kebab-case` for files/directories under `src/` and `tests/` (except Expo Router `_layout.tsx`, `[id].tsx`, `+not-found.tsx`, `(tabs)`).
+- Co-locate unit tests (`*.test.ts`) next to source files; place integration tests and anonymized canonical fixtures under `tests/`.
+- Import leaf files directly via `@/*` (`./src/*`) and `@/assets/*`; skip barrel `index.ts` files (except locale registries).
+- Split files by responsibility (e.g. validation, predicates, execution) into sibling files once a module grows past ~250-300 lines.
+- Keep `src/features/projection-engine/` (and pure utils in `src/utils/`, `src/i18n/translator.ts`, `src/i18n/format.ts`) strictly pure TypeScript with zero React, Expo, Zustand, or storage imports.
+- Keep `src/app/` routes thin (compose feature components + `useT()`, zero domain logic); install `src/ui/` primitives via `@react-native-reusables/cli` and leave CLI-generated files untouched until customized.
+
+### Types, Functions & Clean Code
+
+- Use `const` arrow functions and named exports everywhere (`export default` only in `src/app/` routes/layouts).
+- Put reusable/domain types in `models/*.ts`; keep local `*Params`, `*Props`, `*Options`, and helper result interfaces directly above the function or component that uses them (never dumped in one top-of-file block).
+- Extract named `interface`s for every object shape, function parameter object, and union branch, and named `type` aliases for unions (discriminated via `kind`/`outcome`); write zero inline object or union types in signatures or bodies.
+- Default to `readonly` on fields, arrays, maps, and sets; prefix intentionally mutable internal state with `Mutable*`/`Internal*` and never expose it outside module boundaries.
+- Keep functions short (~40 lines max, single responsibility): extract each branch or multi-step phase into a focused named helper instead of writing long orchestrator functions.
+- Prefer explicit `if` statements, early returns, and small named helpers (`is*` guards, `assert*` validators throwing `RangeError`, lookup maps) over nested ternaries or long multi-clause boolean chains.
 
 ## 3. OpenSpec + `design/` Workflow
 
