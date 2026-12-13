@@ -1,6 +1,9 @@
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type { InstrumentId } from "@/features/projection-engine/models/instrument";
-import type { ValidationResult } from "@/features/projection-engine/models/simulation";
+import type {
+  IntradayHooks,
+  ValidationResult,
+} from "@/features/projection-engine/models/simulation";
 import type { CurrencyCode } from "@/models/currency";
 
 export interface RolloverMaturityAction {
@@ -22,6 +25,8 @@ export type MaturityAction =
   RolloverMaturityAction | TransferMaturityAction | WithdrawMaturityAction;
 
 export type MaturityActionKind = MaturityAction["kind"];
+
+export type TargetedMaturityActionKind = "rollover" | "transfer";
 
 export type MaturityOutcome =
   "rollover" | "transfer" | "withdraw" | "withdraw_fallback";
@@ -51,7 +56,7 @@ export interface MaturityValidationError {
   readonly code: MaturityValidationErrorCode;
   readonly sourceInstrumentId: InstrumentId;
   readonly targetInstrumentId: InstrumentId;
-  readonly actionKind: "rollover" | "transfer";
+  readonly actionKind: TargetedMaturityActionKind;
   readonly message: string;
 }
 
@@ -78,7 +83,7 @@ interface MaturityWarningBase {
 export interface MaturityFallbackToWithdrawWarning extends MaturityWarningBase {
   readonly code: "maturity_fallback_to_withdraw";
   readonly targetInstrumentId: InstrumentId;
-  readonly actionKind: "rollover" | "transfer";
+  readonly actionKind: TargetedMaturityActionKind;
   readonly reason: MaturityFallbackReason;
   readonly amount: number;
 }
@@ -101,3 +106,18 @@ export type MaturityWarning =
   | MaturedBeforeAnchorWithBalanceWarning;
 
 export type MaturityWarningCode = MaturityWarning["code"];
+
+export type CurrencyIdleMap = Partial<Record<CurrencyCode, number>>;
+
+export interface PreAnchorMaturedDepositsResult {
+  readonly idleByCurrency: CurrencyIdleMap;
+  readonly warnings: MaturedBeforeAnchorWithBalanceWarning[];
+}
+
+export interface MaturityTransitionHandler {
+  readonly onMaturityTransition: NonNullable<
+    IntradayHooks["onMaturityTransition"]
+  >;
+  readonly getEvents: () => readonly MaturityEvent[];
+  readonly getWarnings: () => readonly MaturityWarning[];
+}

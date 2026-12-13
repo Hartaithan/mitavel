@@ -38,8 +38,10 @@ src/features/projection-engine/
 |                                    # OpeningPortfolioSnapshot, MonthlyPortfolioSnapshot,
 |                                    # ProjectionTotalsMetrics, PortfolioProjectionEvents, PortfolioProjectionResult
 +-- utils/
-|   +-- maturity-action.ts           # Static validateMaturityActions & Phase 4 runtime execution
-|   +-- maturity-action.test.ts
+|   +-- maturity-validation.ts       # Shape/static validateMaturityActions & pre-anchor matured deposits
+|   +-- maturity-validation.test.ts
+|   +-- maturity-transition.ts       # Phase 4 runtime maturity transition execution
+|   +-- maturity-transition.test.ts
 |   +-- cash-flow-schedule.ts        # Structural & static validateCashFlowRules, date matching, Phase 5 execution
 |   +-- cash-flow-schedule.test.ts
 |   +-- portfolio-aggregation.ts     # Multi-currency aggregation, idle capital, dual income series, monthlyRunRate
