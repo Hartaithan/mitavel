@@ -47,6 +47,7 @@ mitavel/
 - Extract named `interface`s for every object shape, function parameter object, and union branch, and named `type` aliases for unions (discriminated via `kind`/`outcome`); write zero inline object or union types in signatures or bodies.
 - Default to `readonly` on fields, arrays, maps, and sets; prefix intentionally mutable internal state with `Mutable*`/`Internal*` and never expose it outside module boundaries.
 - Keep functions short (~40 lines max, single responsibility): extract each branch or multi-step phase into a focused named helper instead of writing long orchestrator functions.
+- Avoid parameter-bag bloat and prop-drilling across internal helpers: keep helper signatures to 1-3 arguments; when multiple helpers share the same inputs, build one readonly context interface (e.g. `AggregationContext`) and pass it directly instead of creating repetitive per-function `*Params` wrappers, and bind repeated call-site dependencies into a small closure (e.g. `createDisplaySummer(ctx, byCurrency)`).
 - Prefer explicit `if` statements, early returns, and small named helpers (`is*` guards, `assert*` validators throwing `RangeError`, lookup maps) over nested ternaries or long multi-clause boolean chains.
 
 ## 3. OpenSpec + `design/` Workflow
