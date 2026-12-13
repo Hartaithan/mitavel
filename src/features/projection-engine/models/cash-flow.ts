@@ -1,6 +1,9 @@
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type { InstrumentId } from "@/features/projection-engine/models/instrument";
-import type { ValidationResult } from "@/features/projection-engine/models/simulation";
+import type {
+  IntradayHooks,
+  ValidationResult,
+} from "@/features/projection-engine/models/simulation";
 import type { CurrencyCode } from "@/models/currency";
 
 export type CashFlowRuleId = string;
@@ -88,3 +91,11 @@ export type CashFlowWarning =
   CashFlowSkippedWarning | CashFlowInsufficientBalanceWarning;
 
 export type CashFlowWarningCode = CashFlowWarning["code"];
+
+export interface CashFlowScheduleHandler {
+  readonly onScheduledCashFlow: NonNullable<
+    IntradayHooks["onScheduledCashFlow"]
+  >;
+  readonly getEvents: () => readonly CashFlowEvent[];
+  readonly getWarnings: () => readonly CashFlowWarning[];
+}
