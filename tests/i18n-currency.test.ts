@@ -17,7 +17,7 @@ import {
 import { DEFAULT_LOCALE, LOCALES } from "@/i18n/locales";
 import { createTranslator } from "@/i18n/translator";
 import { useSettingsStore } from "@/store/settings";
-import { createCurrencyConverter } from "@/utils/currency";
+import { createCurrencyConverter } from "@/utils/currency-converter";
 import { readFileSync } from "fs";
 import path from "path";
 import { cwd } from "process";
@@ -154,6 +154,9 @@ describe("pure currency module import boundaries", () => {
     "src/models/currency.ts",
     "src/constants/currencies.ts",
     "src/utils/currency.ts",
+    "src/utils/currency-converter.ts",
+    "src/utils/fx-rates.ts",
+    "src/utils/number.ts",
   ];
 
   const forbiddenImportPattern =

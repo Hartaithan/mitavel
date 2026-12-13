@@ -2,7 +2,7 @@ import { NavItems } from "@/features/app-shell/components/nav-items";
 import { useDisplayCurrency, useFxRates } from "@/hooks/use-currency";
 import { useFormatters, useT } from "@/i18n/hooks";
 import { Text } from "@/ui/text";
-import { getFxRate } from "@/utils/currency";
+import { getFxRate } from "@/utils/fx-rates";
 import { type FC } from "react";
 import { View } from "react-native";
 

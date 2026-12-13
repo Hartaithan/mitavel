@@ -13,7 +13,6 @@ import {
   initializeFirstDayMinMonthlyBalances,
   resolveSimulationStartDate,
 } from "@/features/projection-engine/engine/phases";
-import { isPlainObject } from "@/features/projection-engine/engine/predicates";
 import {
   assertValidHorizonMonths,
   MAX_HORIZON_MONTHS,
@@ -33,6 +32,7 @@ import {
   parseCalendarDate,
 } from "@/features/projection-engine/utils/calendar-date";
 import { buildRoutingGraph } from "@/features/projection-engine/utils/routing";
+import { isPlainObject } from "@/utils/guards";
 
 // execute pure deterministic calendar-day accrual simulation
 export const runAccrualEngine = (

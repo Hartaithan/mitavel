@@ -10,7 +10,7 @@ import type {
   FxRateTable,
 } from "@/models/currency";
 import { useSettingsStore } from "@/store/settings";
-import { createCurrencyConverter } from "@/utils/currency";
+import { createCurrencyConverter } from "@/utils/currency-converter";
 import { useShallow } from "zustand/react/shallow";
 
 export interface CurrencyActions {

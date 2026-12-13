@@ -9,16 +9,6 @@ import type {
   TermDepositInstrument,
 } from "@/features/projection-engine/models/instrument";
 
-// normalize negative zero to positive zero
-export const normalizeZero = (value: number): number =>
-  Object.is(value, -0) || value === 0 ? 0 : value;
-
-// check whether value is a non-null plain object
-export const isPlainObject = (
-  value: unknown,
-): value is Record<string, unknown> =>
-  value !== null && typeof value === "object" && !Array.isArray(value);
-
 // narrow instrument to term_deposit
 export const isTermDeposit = (
   instrument: ProjectionInstrument,

@@ -1,7 +1,4 @@
-import {
-  isPlainObject,
-  isTermDeposit,
-} from "@/features/projection-engine/engine/predicates";
+import { isTermDeposit } from "@/features/projection-engine/engine/predicates";
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type {
   InstrumentId,
@@ -17,52 +14,19 @@ import type {
   PreAnchorMaturedDepositsResult,
   TargetedMaturityActionKind,
 } from "@/features/projection-engine/models/maturity";
+import { indexByIdSorted } from "@/utils/collection";
 import { roundToCurrencyMinorUnits } from "@/utils/currency";
-
-// compare two ascii instrument ids for deterministic ordering
-const compareIds = (left: InstrumentId, right: InstrumentId): number => {
-  if (left < right) return -1;
-  if (left > right) return 1;
-  return 0;
-};
-
-interface IndexedInstruments {
-  readonly sorted: readonly ProjectionInstrument[];
-  readonly instrumentsById: ReadonlyMap<InstrumentId, ProjectionInstrument>;
-}
-
-// build sorted list and lookup map by instrument id
-const indexInstrumentsSorted = (
-  instruments: readonly ProjectionInstrument[],
-): IndexedInstruments => {
-  const sorted = [...instruments].sort((left, right) =>
-    compareIds(left.id, right.id),
-  );
-  const instrumentsById = new Map<InstrumentId, ProjectionInstrument>();
-  for (const instrument of sorted) {
-    instrumentsById.set(instrument.id, instrument);
-  }
-  return { sorted, instrumentsById };
-};
+import {
+  isNonEmptyString,
+  isPlainObject,
+  isPositiveFiniteNumber,
+} from "@/utils/guards";
 
 // check whether value is a supported maturity action kind
 const isMaturityActionKind = (kind: unknown): kind is MaturityActionKind => {
   if (kind === "rollover") return true;
   if (kind === "transfer") return true;
   return kind === "withdraw";
-};
-
-// check whether value is a non-empty string after trimming
-const isNonEmptyString = (value: unknown): value is string => {
-  if (typeof value !== "string") return false;
-  return value.trim().length > 0;
-};
-
-// check whether value is a finite positive number
-const isValidPositiveFiniteNumber = (value: unknown): value is number => {
-  if (typeof value !== "number") return false;
-  if (!Number.isFinite(value)) return false;
-  return value > 0;
 };
 
 // validate runtime shape of maturityAction on a single term deposit
@@ -97,7 +61,7 @@ const assertValidMaturityActionShape = (
 
   if (action.amount === undefined) return;
 
-  if (!isValidPositiveFiniteNumber(action.amount)) {
+  if (!isPositiveFiniteNumber(action.amount)) {
     throw new RangeError(
       `Invalid rollover amount for term deposit "${instrument.id}": ${String(action.amount)}. Must be a finite number > 0.`,
     );
@@ -252,7 +216,7 @@ export const validateMaturityActions = (
   instruments: readonly ProjectionInstrument[],
   referenceDate?: CalendarDate,
 ): MaturityValidationResult => {
-  const { sorted, instrumentsById } = indexInstrumentsSorted(instruments);
+  const { sorted, byId: instrumentsById } = indexByIdSorted(instruments);
   const errors: MaturityValidationError[] = [];
 
   for (const source of sorted) {
@@ -276,7 +240,7 @@ export const collectPreAnchorMaturedDeposits = (
   instruments: readonly ProjectionInstrument[],
   calculationAnchorDate: CalendarDate,
 ): PreAnchorMaturedDepositsResult => {
-  const { sorted } = indexInstrumentsSorted(instruments);
+  const { sorted } = indexByIdSorted(instruments);
   const idleByCurrency: CurrencyIdleMap = {};
   const warnings: MaturedBeforeAnchorWithBalanceWarning[] = [];
 

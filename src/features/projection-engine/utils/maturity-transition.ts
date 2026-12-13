@@ -16,16 +16,10 @@ import type {
   InstrumentRuntimeState,
   IntradayHookContext,
 } from "@/features/projection-engine/models/simulation";
+import { compareIds } from "@/utils/collection";
 import { roundToCurrencyMinorUnits } from "@/utils/currency";
 
 const DEFAULT_MATURITY_ACTION: WithdrawMaturityAction = { kind: "withdraw" };
-
-// compare two ascii instrument ids for deterministic ordering
-const compareIds = (left: InstrumentId, right: InstrumentId): number => {
-  if (left < right) return -1;
-  if (left > right) return 1;
-  return 0;
-};
 
 interface TargetAvailabilitySuccess {
   readonly available: true;

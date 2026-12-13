@@ -1,7 +1,4 @@
-import {
-  isPlainObject,
-  isTermDeposit,
-} from "@/features/projection-engine/engine/predicates";
+import { isTermDeposit } from "@/features/projection-engine/engine/predicates";
 import type {
   ValidateInstrumentDateInvariantsParams,
   ValidateInstrumentInvariantsParams,
@@ -15,6 +12,7 @@ import type {
 import { assertCalendarDate } from "@/features/projection-engine/utils/calendar-date";
 import { assertValidPayoutSchedule } from "@/features/projection-engine/utils/payout-schedule";
 import { isCurrencyCode } from "@/utils/currency";
+import { isPlainObject } from "@/utils/guards";
 
 export const MIN_HORIZON_MONTHS = 1;
 export const MAX_HORIZON_MONTHS = 120;

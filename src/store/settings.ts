@@ -5,7 +5,7 @@ import {
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import type { Locale } from "@/i18n/types";
 import type { CurrencyCode, FxRateTable } from "@/models/currency";
-import { resetFxRates, updateFxRate } from "@/utils/currency";
+import { resetFxRates, updateFxRate } from "@/utils/fx-rates";
 import { create } from "zustand";
 
 export interface SettingsState {

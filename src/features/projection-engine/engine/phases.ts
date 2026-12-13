@@ -4,7 +4,6 @@ import {
   isEligibleForDailyAccrual,
   isMaturingOnDate,
   isMinMonthlySavings,
-  normalizeZero,
   shouldDeferFirstDayAccrual,
 } from "@/features/projection-engine/engine/predicates";
 import { assertNonNegativeFinite } from "@/features/projection-engine/engine/validation";
@@ -49,6 +48,7 @@ import {
 import { shouldPayoutOnDate } from "@/features/projection-engine/utils/payout-schedule";
 import { resolveInterestRouting } from "@/features/projection-engine/utils/routing";
 import { roundToCurrencyMinorUnits } from "@/utils/currency";
+import { normalizeZero } from "@/utils/number";
 
 // resolve earliest simulation start date across instruments and calculationAnchorDate
 export const resolveSimulationStartDate = (

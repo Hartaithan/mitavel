@@ -11,6 +11,7 @@ import type {
   RoutingValidationResult,
 } from "@/features/projection-engine/models/simulation";
 import { assertCalendarDate } from "@/features/projection-engine/utils/calendar-date";
+import { indexByIdSorted } from "@/utils/collection";
 
 export interface ResolveInterestRoutingParams {
   readonly source: ProjectionInstrument;
@@ -19,16 +20,6 @@ export interface ResolveInterestRoutingParams {
   readonly instrumentsById: ReadonlyMap<InstrumentId, ProjectionInstrument>;
   readonly cyclicInstrumentIds?: ReadonlySet<InstrumentId>;
 }
-
-// compare two instruments by ascii id for deterministic ordering
-const compareInstrumentIds = (
-  left: ProjectionInstrument,
-  right: ProjectionInstrument,
-): number => {
-  if (left.id < right.id) return -1;
-  if (left.id > right.id) return 1;
-  return 0;
-};
 
 // extract transfer target id when routing kind is transfer
 const getTransferTargetId = (
@@ -142,11 +133,7 @@ const analyzeRoutingGraph = (
   // validate id uniqueness before indexing
   assertUniqueInstrumentIds(instruments);
   // sort instruments and build lookup map
-  const sorted = [...instruments].sort(compareInstrumentIds);
-  const instrumentsById = new Map<InstrumentId, ProjectionInstrument>();
-  for (const instrument of sorted) {
-    instrumentsById.set(instrument.id, instrument);
-  }
+  const { sorted, byId: instrumentsById } = indexByIdSorted(instruments);
 
   // scan transfer edges for cycles
   const { cyclicInstrumentIds, cyclePaths } = scanRoutingCycles(

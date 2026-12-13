@@ -2,13 +2,13 @@
 
 ## Context
 
-`rollovers-and-cashflows-engine` is the second Phase 2 deliverable in `docs/roadmap.md`, building directly on the pure TypeScript accrual core established by `core-accrual-engine` (`src/features/projection-engine/`) and the offline currency converter established by `i18n-and-currency` (`src/utils/currency.ts`). See `proposal.md` for motivation and `specs/rollovers-and-cashflows-engine/spec.md` for behavioral requirements.
+`rollovers-and-cashflows-engine` is the second Phase 2 deliverable in `docs/roadmap.md`, building directly on the pure TypeScript accrual core established by `core-accrual-engine` (`src/features/projection-engine/`) and the offline currency utilities established by `i18n-and-currency` (`src/utils/currency.ts`, `src/utils/currency-converter.ts`). See `proposal.md` for motivation and `specs/rollovers-and-cashflows-engine/spec.md` for behavioral requirements.
 
 Existing foundations reused directly:
 
 - `runAccrualEngine` and `IntradayHooks` (`onMaturityTransition`, `onScheduledCashFlow`, `onTaxAndExpenseOutflow`) with uniform `creditBalance`/`debitBalance` helpers and `min_monthly_balance` tracking.
 - Pure Gregorian calendar arithmetic (`addDays`, `diffDays`, `addMonths`, `clampDayOfMonth`, `parseCalendarDate`, `assertCalendarDate`) in `src/features/projection-engine/utils/calendar-date.ts`.
-- Pure currency helpers (`createCurrencyConverter`, `DEFAULT_DISPLAY_CURRENCY`, `DEFAULT_FX_RATES`, `roundToCurrencyMinorUnits`, `isCurrencyCode`) in `@/utils/currency` and `@/models/currency`.
+- Pure currency helpers (`createCurrencyConverter`, `DEFAULT_DISPLAY_CURRENCY`, `DEFAULT_FX_RATES`, `roundToCurrencyMinorUnits`, `isCurrencyCode`) in `@/utils/currency`, `@/utils/currency-converter`, `@/constants/currencies`, and `@/models/currency`.
 
 ## Goals / Non-Goals
 
