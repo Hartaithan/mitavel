@@ -12,6 +12,7 @@
     "lint:fix": "eslint --fix",
     "types": "tsc --noemit",
     "check": "npm run lint && npm run types",
+    "bench": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/bench-projection-engine.ts",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
