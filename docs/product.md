@@ -44,9 +44,9 @@ Each instrument in the portfolio has an explicit type and capability flags rathe
   - Withdraw externally (excluded from further compounding).
   - Routing validation & fallback: circular routing and routing into non-replenishable instruments (`replenishable: false`) are disallowed in UI validation; if a target instrument closes early or is deleted, the engine safely falls back to external/idle routing.
 - **Maturity Action** (for fixed-term instruments):
-  - Roll over into a planned successor instrument (full principal or custom amount).
+  - Roll over into a planned successor instrument (full principal or custom amount, adding onto any optional opening deposit on the successor).
   - Transfer principal to another portfolio instrument.
-  - Withdraw externally / leave idle.
+  - Withdraw externally / leave idle (debits the matured instrument to `0` and tracks the balance as cumulative idle capital so total portfolio capital does not drop on maturity).
 
 ### Currencies & FX Rates
 
@@ -77,7 +77,7 @@ The following synthetic, anonymized portfolio serves as the canonical acceptance
 - **Bank A Deposit**: 1,000,000 RUB (`balanceAnchorDate: 2026-10-01`), 12.5% p.a., matures `2027-04-30`, payout on the last day of each month -> interest routed to Bank E Savings Account, maturity action: withdraw externally / leave idle.
 - **Bank B Deposit**: 1,000,000 RUB (`balanceAnchorDate: 2026-10-01`), 13.0% p.a., matures `2027-05-15`, payout on the last day of each month -> interest routed to Bank E Savings Account, maturity action: withdraw externally / leave idle.
 - **Bank C Deposit**: 1,000,000 RUB (`balanceAnchorDate: 2026-10-01`), 13.2% p.a., matures `2026-12-31`, payout on the last day of each month -> interest routed to Bank E Savings Account.
-  - **Planned Successor**: After `2026-12-31`, roll over principal into `Bank C Rollover Deposit` at 10.5% p.a. for 9 months, payout on the last day of each month -> interest routed to Bank E Savings Account.
+  - **Planned Successor**: After `2026-12-31`, roll over principal into `Bank C Rollover Deposit` (`startDate: 2026-12-31`, `balanceAnchorDate: 2026-12-31`, `balance: 0`, `maturityDate: 2027-09-30`, `replenishable: false`, `partialWithdrawalAllowed: false`) at 10.5% p.a. for 9 months, payout on the last day of each month -> interest routed to Bank E Savings Account, maturity action: withdraw externally / leave idle.
 - **Bank D Deposit**: 1,000,000 RUB (`balanceAnchorDate: 2026-10-01`), 12.0% p.a., matures `2027-11-10`, payout on the first day of each month -> interest routed to Bank E Savings Account, maturity action: withdraw externally / leave idle.
 - **Bank E Savings Account**: 50,000 RUB (`balanceAnchorDate: 2026-10-01`), 12.2% p.a., perpetual, daily balance accrual basis, payout on the first day of each month, self-compounding, receives all interest payouts from the deposits above.
 - **Bank F USD Deposit**: 5,000 USD (`balanceAnchorDate: 2026-10-01`), 4.5% p.a., matures `2027-06-30`, payout on the last day of each month, self-compounding, maturity action: withdraw externally / leave idle (exercises multi-currency aggregation).
