@@ -1,4 +1,5 @@
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
+import type { MaturityAction } from "@/features/projection-engine/models/maturity";
 import type { CurrencyCode } from "@/models/currency";
 
 export type InstrumentId = string;
@@ -74,6 +75,7 @@ export interface TermDepositInstrument extends BaseInstrument {
   readonly kind: "term_deposit";
   readonly maturityDate: CalendarDate;
   readonly payoutSchedule: TermDepositPayoutSchedule;
+  readonly maturityAction?: MaturityAction;
 }
 
 export interface SavingsAccountInstrument extends BaseInstrument {

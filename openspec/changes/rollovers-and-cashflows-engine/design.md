@@ -34,9 +34,9 @@ src/features/projection-engine/
 |   +-- cash-flow.ts                 # CashFlowRule (one_off | recurring, currency derived from target),
 |   |                                # validation errors, events, CashFlowWarning union
 |   +-- maturity.ts                  # MaturityAction union, validation errors, events, MaturityWarning union
-|   +-- portfolio-projection.ts      # PortfolioProjectionInput, PortfolioWarning union,
+|   +-- portfolio-projection.ts      # CurrencyBreakdown<T>, PortfolioProjectionInput, PortfolioWarning union,
 |                                    # OpeningPortfolioSnapshot, MonthlyPortfolioSnapshot,
-|                                    # CurrencyProjectionTotals, DisplayProjectionTotals, PortfolioProjectionResult
+|                                    # ProjectionTotalsMetrics, PortfolioProjectionEvents, PortfolioProjectionResult
 +-- utils/
 |   +-- maturity-action.ts           # Static validateMaturityActions & Phase 4 runtime execution
 |   +-- maturity-action.test.ts
@@ -110,19 +110,16 @@ scripts/
 
 ### 5. Opening Snapshot, Idle Capital, Dual Income Series, `monthlyRunRate`, and Clear Total Names
 
-- **Decision**: Capture `openingSnapshot` at start of `calculationAnchorDate` (post roll-forward, without modifying `runAccrualEngine`: directly from input balances when no roll-forward occurs, or from end-of-day state on `calculationAnchorDate - 1` via the Phase 5 hook). Use `createCurrencyConverter(fxRates)` in `portfolio-aggregation.ts` to produce:
-  - `OpeningPortfolioSnapshot` and `MonthlyPortfolioSnapshot`:
-    - `activeBalanceByCurrency` / `activeBalanceInDisplayCurrency`
-    - `cumulativeIdleCapitalByCurrency` / `cumulativeIdleCapitalInDisplayCurrency`
-    - `totalCapitalByCurrency` / `totalCapitalInDisplayCurrency` (`activeBalance + cumulativeIdleCapital`)
-    - `cumulativeInterestWithdrawnByCurrency` / `cumulativeInterestWithdrawnInDisplayCurrency`
-    - `monthlyRunRateByCurrency` / `monthlyRunRateInDisplayCurrency` (sum of `balance * annualRate / 12` over active instruments)
-    - On monthly snapshots: `monthlyPaidInterestByCurrency` / `monthlyPaidInterestInDisplayCurrency` (payouts emitted in that month) and `monthlyAccruedInterestByCurrency` / `monthlyAccruedInterestInDisplayCurrency` (interest accrued for that calendar month, attributing `min_monthly_balance` settlements to their accrued month; note that an unsettled final calendar month of a `min_monthly_balance` account is not settled in `core-accrual-engine`'s `totalAccrued` and is documented as a known boundary behavior).
-  - `PortfolioProjectionTotals` (`byCurrency` and `inDisplayCurrency`) with unambiguous field names:
-    - `endingActiveBalance`, `endingIdleCapital`, `endingTotalCapital`
-    - `interestAccrued`, `interestPaid`, `interestRouted`, `interestWithdrawn`
-    - `cashFlowContributions`, `cashFlowWithdrawals`
-    - `maturityRolledOver`, `maturityTransferred`, `maturityWithdrawn` (includes `withdraw`, custom rollover remainders, and fallback amounts)
+- **Decision**: Capture `openingSnapshot` at start of `calculationAnchorDate` (post roll-forward, without modifying `runAccrualEngine`: directly from input balances when no roll-forward occurs, or from end-of-day state on `calculationAnchorDate - 1` via the Phase 5 hook). Use `createCurrencyConverter(fxRates)` in `portfolio-aggregation.ts` to produce uniform `CurrencyBreakdown<T>` (`{ byCurrency, inDisplayCurrency }`) structures:
+  - `OpeningPortfolioSnapshot.metrics` (`CurrencyBreakdown<PortfolioSnapshotMetrics>`) and `MonthlyPortfolioSnapshot.metrics` (`CurrencyBreakdown<MonthlySnapshotMetrics>`):
+    - `activeBalance`, `cumulativeIdleCapital`, `totalCapital` (`activeBalance + cumulativeIdleCapital`), `cumulativeInterestWithdrawn`, `monthlyRunRate` (sum of `balance * annualRate / 12` over active instruments)
+    - On monthly snapshots: `monthlyPaidInterest` (payouts emitted in that month) and `monthlyAccruedInterest` (interest accrued for that calendar month, attributing `min_monthly_balance` settlements to their accrued month; note that an unsettled final calendar month of a `min_monthly_balance` account is not settled in `core-accrual-engine`'s `totalAccrued` and is documented as a known boundary behavior).
+  - `PortfolioProjectionTotals` (`CurrencyBreakdown<ProjectionTotalsMetrics>`) grouped by domain:
+    - `endingCapital`: `{ active, idle, total }`
+    - `interest`: `{ accrued, paid, routed, withdrawn }`
+    - `cashFlows`: `{ contributions, withdrawals }`
+    - `maturities`: `{ rolledOver, transferred, withdrawn }` (`withdrawn` includes `withdraw`, custom rollover remainders, and fallback amounts)
+  - `PortfolioProjectionResult.events`: `{ payouts, maturities, cashFlows }`.
   - Note on Phase 6 pass-through: `onTaxAndExpenseOutflow` outflows are accounted for by Phase 4 calculation modes on top of the base projection result.
 - **Rationale**: Eliminates capital cliff artifacts on `withdraw` maturities, gives dashboard KPIs a noise-free `monthlyRunRate` alongside both cash-basis (`monthlyPaidInterest`) and accrual-basis (`monthlyAccruedInterest`) series, and removes naming ambiguity across totals.
 - **Alternative considered**: Returning only `endingBalance` and payout-only `monthlyIncome`; rejected because capital cliffs and `first_day_of_month` payout shifts distort dashboard charts and maturity-impact deltas.

@@ -47,9 +47,12 @@ export interface RoutingValidationError {
   readonly message: string;
 }
 
-export interface RoutingValidationResult {
+export interface ValidationResult<TError> {
   readonly valid: boolean;
-  readonly errors: readonly RoutingValidationError[];
+  readonly errors: readonly TError[];
+}
+
+export interface RoutingValidationResult extends ValidationResult<RoutingValidationError> {
   readonly cyclicInstrumentIds: ReadonlySet<InstrumentId>;
 }
 
