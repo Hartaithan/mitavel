@@ -130,7 +130,7 @@ const createPortfolioActions = ({
   storage,
   now,
 }: PortfolioStoreRuntime): PortfolioActionSlice => {
-// serialize and persist envelope synchronously, then update store state
+  // serialize and persist envelope synchronously, then update store state
   const commitPersistedData = (data: PersistedPortfolioData): void => {
     const { storageUnavailable } = savePersistedState({
       storage,
@@ -148,7 +148,7 @@ const createPortfolioActions = ({
     });
   };
 
-// validate draft update, preserve unchanged array references, and persist
+  // validate draft update, preserve unchanged array references, and persist
   const updateWorkingDraft = (
     buildCandidate: (draft: PortfolioSnapshot) => PortfolioSnapshot | null,
   ): void => {
