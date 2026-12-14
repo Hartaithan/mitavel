@@ -1,3 +1,4 @@
+import { cleanup } from "@testing-library/react-native";
 import { resetAllStores } from "./mocks/zustand";
 
 type MockKvSetValue = string | ((prevValue: string | null) => string);
@@ -58,7 +59,8 @@ jest.mock("zustand/vanilla", () => {
   };
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await cleanup();
   resetAllStores();
   mockKvStoreMap.clear();
   jest.restoreAllMocks();

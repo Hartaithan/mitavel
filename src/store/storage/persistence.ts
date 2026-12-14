@@ -10,6 +10,7 @@ import type {
 import type {
   PersistedEnvelope,
   PersistenceRecoveryStatus,
+  PersistenceStatusSlice,
 } from "@/store/models/persistence";
 import type { SyncKeyValueStorage } from "@/store/models/storage";
 
@@ -170,3 +171,14 @@ export const loadPersistedState = <T extends PersistedEnvelope>({
 
   return resolveNonOkMigration(storage, key, raw, result, createDefault);
 };
+
+// build a no-op-guarded action that resets recoveryStatus to none
+export const createClearRecoveryStatus =
+  <T extends Pick<PersistenceStatusSlice, "recoveryStatus">>(
+    get: () => T,
+    set: (partial: Pick<PersistenceStatusSlice, "recoveryStatus">) => void,
+  ): (() => void) =>
+  () => {
+    if (get().recoveryStatus.kind === "none") return;
+    set({ recoveryStatus: RECOVERY_STATUS_NONE });
+  };

@@ -1,6 +1,7 @@
 import type { Locale } from "@/i18n/types";
 import type { CurrencyCode, FxRateTable } from "@/models/currency";
 import type { PayloadValidationOutcome } from "@/store/models/migrations";
+import type { PersistenceStatusSlice } from "@/store/models/persistence";
 import type { SyncKeyValueStorage } from "@/store/models/storage";
 import type { SETTINGS_SCHEMA_VERSION } from "@/store/schema/settings-schema";
 
@@ -25,7 +26,7 @@ export interface SettingsStoreOptions {
   readonly storage?: SyncKeyValueStorage;
 }
 
-export interface SettingsState {
+export interface SettingsState extends PersistenceStatusSlice {
   readonly locale: Locale;
   readonly fxRates: FxRateTable;
   readonly displayCurrency: CurrencyCode;
