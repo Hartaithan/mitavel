@@ -2,8 +2,8 @@
 
 ## 1. Dependencies & Unified Synchronous Storage Adapter
 
-- [ ] 1.1 Install `zod` and `expo-sqlite` (matching Expo SDK 58), update `tests/setup.ts` to mock `expo-sqlite/kv-store` with an in-memory map cleared strictly after `resetAllStores()` in `afterEach`, and verify `npm run check && npm test` pass.
-- [ ] 1.2 Implement the unified synchronous storage layer (`src/store/storage/types.ts`, `src/store/storage/sync-storage.native.ts`, `src/store/storage/sync-storage.web.ts`, `src/store/storage/sync-storage.ts`) with safe memory fallback and `isUnavailable()` status reporting on unavailable or throwing storage, plus unit tests in `src/store/storage/sync-storage.test.ts`, and verify with `npm run check && npm test -- src/store/storage/sync-storage.test.ts`.
+- [x] 1.1 Install `zod` and `expo-sqlite` (matching Expo SDK 58), update `tests/setup.ts` to mock `expo-sqlite/kv-store` with an in-memory map cleared strictly after `resetAllStores()` in `afterEach`, and verify `npm run check && npm test` pass.
+- [x] 1.2 Implement the unified synchronous storage layer (`src/store/storage/sync-storage-core.ts`, `src/store/storage/sync-storage.native.ts`, `src/store/storage/sync-storage.web.ts`, `src/store/storage/sync-storage.ts`) with safe memory fallback and `isUnavailable()` status reporting on unavailable or throwing storage, plus unit tests in `src/store/storage/sync-storage.test.ts`, and verify with `npm run check && npm test -- src/store/storage/sync-storage.test.ts`.
 
 ## 2. Versioned Zod Schemas & Migration Pipeline
 
