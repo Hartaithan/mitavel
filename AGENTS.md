@@ -34,6 +34,7 @@ mitavel/
 ### Files, Modules & Boundaries
 
 - Use `kebab-case` for files/directories under `src/` and `tests/` (except Expo Router `_layout.tsx`, `[id].tsx`, `+not-found.tsx`, `(tabs)`).
+- Name files after their actual responsibility: reserve `types.ts` / `models/*.ts` for type-only modules; never name a file `types.ts` if it exports runtime functions or factories (use a descriptive name like `sync-storage-core.ts`).
 - Co-locate unit tests (`*.test.ts`) next to source files; place integration tests and anonymized canonical fixtures under `tests/`.
 - Import leaf files directly via `@/*` (`./src/*`) and `@/assets/*`; skip barrel `index.ts` files (except locale registries).
 - Split files by responsibility (e.g. validation, predicates, execution) into sibling files once a module grows past ~250-300 lines.
@@ -48,7 +49,8 @@ mitavel/
 - Default to `readonly` on fields, arrays, maps, and sets; prefix intentionally mutable internal state with `Mutable*`/`Internal*` and never expose it outside module boundaries.
 - Keep functions short (~40 lines max, single responsibility): extract each branch or multi-step phase into a focused named helper instead of writing long orchestrator functions.
 - Avoid parameter-bag bloat and prop-drilling across internal helpers: keep helper signatures to 1-3 arguments; when multiple helpers share the same inputs, build one readonly context interface (e.g. `AggregationContext`) and pass it directly instead of creating repetitive per-function `*Params` wrappers, and bind repeated call-site dependencies into a small closure (e.g. `createDisplaySummer(ctx, byCurrency)`).
-- Prefer explicit `if` statements, early returns, and small named helpers (`is*` guards, `assert*` validators throwing `RangeError`, lookup maps) over nested ternaries or long multi-clause boolean chains.
+- Prefer explicit `if` statements, early returns, and small named helpers (`is*` guards, `assert*` validators throwing `RangeError`, lookup maps) over multi-line/nested ternaries or long multi-clause boolean chains.
+- Keep single-statement early returns (`if (state.unavailable) return true;`) and single-expression arrow functions (`setItem: (key, value) => storage.setItem(key, value)`) on one line whenever they fit cleanly instead of wrapping them in multi-line blocks.
 
 ## 3. OpenSpec + `design/` Workflow
 
