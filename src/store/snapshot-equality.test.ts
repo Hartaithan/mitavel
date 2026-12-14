@@ -1,0 +1,233 @@
+import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
+import type { PortfolioSnapshot } from "@/store/models";
+import { arePortfolioSnapshotsEqual } from "@/store/snapshot-equality";
+import {
+  CANONICAL_ANCHOR_DATE,
+  CANONICAL_HORIZON_MONTHS,
+  createCanonicalPortfolioInstruments,
+} from "../../tests/fixtures/canonical-portfolio";
+import {
+  createSavingsAccount,
+  createTermDeposit,
+} from "../../tests/fixtures/instruments";
+
+const createTestRules = (): readonly CashFlowRule[] => [
+  {
+    id: "rule-1",
+    name: "Monthly top-up",
+    direction: "contribution",
+    targetInstrumentId: "bank-e-savings",
+    amount: 25_000,
+    schedule: {
+      kind: "recurring",
+      cadence: "monthly",
+      startDate: "2026-10-01",
+      endDate: "2027-10-01",
+      dayOfMonth: 5,
+    },
+  },
+  {
+    id: "rule-2",
+    direction: "withdrawal",
+    targetInstrumentId: "bank-e-savings",
+    amount: 10_000,
+    schedule: { kind: "one_off", date: "2027-01-15" },
+  },
+];
+
+const createBaseSnapshot = (): PortfolioSnapshot => ({
+  instruments: createCanonicalPortfolioInstruments(),
+  cashFlowRules: createTestRules(),
+  calculationAnchorDate: CANONICAL_ANCHOR_DATE,
+  horizonMonths: CANONICAL_HORIZON_MONTHS,
+});
+
+describe("arePortfolioSnapshotsEqual", () => {
+  it("returns true for identical references and cloned identical snapshots", () => {
+    const snapshot = createBaseSnapshot();
+    const cloned: PortfolioSnapshot = JSON.parse(JSON.stringify(snapshot));
+
+    expect(arePortfolioSnapshotsEqual(snapshot, snapshot)).toBe(true);
+    expect(arePortfolioSnapshotsEqual(snapshot, cloned)).toBe(true);
+  });
+
+  it("treats omitted optional fields and explicit undefined as equal", () => {
+    const withOmitted: PortfolioSnapshot = {
+      instruments: [
+        createTermDeposit({ id: "dep-1" }),
+        createSavingsAccount({ id: "sav-1" }),
+      ],
+      cashFlowRules: [
+        {
+          id: "rule-1",
+          direction: "contribution",
+          targetInstrumentId: "sav-1",
+          amount: 1_000,
+          schedule: {
+            kind: "recurring",
+            cadence: "monthly",
+            startDate: "2026-01-01",
+          },
+        },
+      ],
+      calculationAnchorDate: "2026-01-01",
+      horizonMonths: 18,
+    };
+
+    const withExplicitUndefined: PortfolioSnapshot = {
+      instruments: [
+        createTermDeposit({
+          id: "dep-1",
+          name: undefined,
+          maturityAction: undefined,
+        }),
+        createSavingsAccount({ id: "sav-1", name: undefined }),
+      ],
+      cashFlowRules: [
+        {
+          id: "rule-1",
+          name: undefined,
+          direction: "contribution",
+          targetInstrumentId: "sav-1",
+          amount: 1_000,
+          schedule: {
+            kind: "recurring",
+            cadence: "monthly",
+            startDate: "2026-01-01",
+            endDate: undefined,
+            dayOfMonth: undefined,
+          },
+        },
+      ],
+      calculationAnchorDate: "2026-01-01",
+      horizonMonths: 18,
+    };
+
+    const roundTripped: PortfolioSnapshot = JSON.parse(
+      JSON.stringify(withExplicitUndefined),
+    );
+
+    expect(arePortfolioSnapshotsEqual(withOmitted, withExplicitUndefined)).toBe(
+      true,
+    );
+    expect(arePortfolioSnapshotsEqual(withExplicitUndefined, withOmitted)).toBe(
+      true,
+    );
+    expect(
+      arePortfolioSnapshotsEqual(withExplicitUndefined, roundTripped),
+    ).toBe(true);
+  });
+
+  it("treats null as distinct from omitted or undefined properties", () => {
+    const omitted: PortfolioSnapshot = {
+      instruments: [createSavingsAccount({ id: "sav-1" })],
+      cashFlowRules: [],
+      calculationAnchorDate: "2026-01-01",
+      horizonMonths: 12,
+    };
+    const explicitUndefined: PortfolioSnapshot = {
+      instruments: [createSavingsAccount({ id: "sav-1", name: undefined })],
+      cashFlowRules: [],
+      calculationAnchorDate: "2026-01-01",
+      horizonMonths: 12,
+    };
+    const withNull = {
+      instruments: [{ ...createSavingsAccount({ id: "sav-1" }), name: null }],
+      cashFlowRules: [],
+      calculationAnchorDate: "2026-01-01",
+      horizonMonths: 12,
+    } as unknown as PortfolioSnapshot;
+
+    expect(arePortfolioSnapshotsEqual(omitted, withNull)).toBe(false);
+    expect(arePortfolioSnapshotsEqual(withNull, omitted)).toBe(false);
+    expect(arePortfolioSnapshotsEqual(explicitUndefined, withNull)).toBe(false);
+  });
+
+  it("treats -0 and 0 as equal across JSON round-trips", () => {
+    const negativeZero: PortfolioSnapshot = {
+      instruments: [createSavingsAccount({ id: "sav-1", balance: -0 })],
+      cashFlowRules: [],
+      calculationAnchorDate: "2026-01-01",
+      horizonMonths: 12,
+    };
+    const roundTripped: PortfolioSnapshot = JSON.parse(
+      JSON.stringify(negativeZero),
+    );
+
+    expect(arePortfolioSnapshotsEqual(negativeZero, roundTripped)).toBe(true);
+  });
+
+  it("treats array order in instruments and cashFlowRules as significant", () => {
+    const base = createBaseSnapshot();
+    const swappedInstruments: PortfolioSnapshot = {
+      ...base,
+      instruments: [
+        base.instruments[1],
+        base.instruments[0],
+        ...base.instruments.slice(2),
+      ],
+    };
+    const swappedRules: PortfolioSnapshot = {
+      ...base,
+      cashFlowRules: [base.cashFlowRules[1], base.cashFlowRules[0]],
+    };
+
+    expect(arePortfolioSnapshotsEqual(base, swappedInstruments)).toBe(false);
+    expect(arePortfolioSnapshotsEqual(base, swappedRules)).toBe(false);
+  });
+
+  it("detects differences in top-level, instrument, cash-flow rule, and array length fields", () => {
+    const base = createBaseSnapshot();
+
+    expect(
+      arePortfolioSnapshotsEqual(base, {
+        ...base,
+        calculationAnchorDate: "2026-10-02",
+      }),
+    ).toBe(false);
+
+    expect(
+      arePortfolioSnapshotsEqual(base, {
+        ...base,
+        horizonMonths: 24,
+      }),
+    ).toBe(false);
+
+    expect(
+      arePortfolioSnapshotsEqual(base, {
+        ...base,
+        instruments: [
+          { ...base.instruments[0], balance: base.instruments[0].balance + 1 },
+          ...base.instruments.slice(1),
+        ],
+      }),
+    ).toBe(false);
+
+    expect(
+      arePortfolioSnapshotsEqual(base, {
+        ...base,
+        cashFlowRules: [
+          {
+            ...base.cashFlowRules[0],
+            amount: base.cashFlowRules[0].amount + 1,
+          },
+          ...base.cashFlowRules.slice(1),
+        ],
+      }),
+    ).toBe(false);
+
+    expect(
+      arePortfolioSnapshotsEqual(base, {
+        ...base,
+        instruments: base.instruments.slice(0, -1),
+      }),
+    ).toBe(false);
+
+    expect(
+      arePortfolioSnapshotsEqual(base, {
+        ...base,
+        cashFlowRules: base.cashFlowRules.slice(0, 1),
+      }),
+    ).toBe(false);
+  });
+});
