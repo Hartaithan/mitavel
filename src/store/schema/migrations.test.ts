@@ -3,14 +3,14 @@ import {
   DEFAULT_FX_RATES,
 } from "@/constants/currencies";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
+import type { MigrationRegistry } from "@/store/models/migrations";
+import type { PortfolioSnapshot } from "@/store/models/portfolio";
 import {
-  type MigrationRegistry,
   createSchemaValidator,
   migratePortfolioPayload,
   migrateSettingsPayload,
   runVersionedMigration,
 } from "@/store/schema/migrations";
-import type { PortfolioSnapshot } from "@/store/schema/portfolio-schema";
 import { z } from "zod";
 import {
   CANONICAL_ANCHOR_DATE,

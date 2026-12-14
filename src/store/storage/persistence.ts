@@ -1,45 +1,25 @@
 import {
-  type PersistedEnvelope,
-  type PersistenceFallbackReason,
-  type PersistenceRecoveryStatus,
+  BACKUP_KEY_SUFFIX,
   RECOVERY_STATUS_NONE,
-  getBackupStorageKey,
-} from "@/store/models";
+} from "@/store/constants/persistence";
 import type {
   MigrationOkResult,
   MigrationResult,
-} from "@/store/schema/migrations";
-import type { SyncKeyValueStorage } from "@/store/storage/sync-storage-core";
-
-export interface LoadPersistedStateParams<T extends PersistedEnvelope> {
-  readonly storage: SyncKeyValueStorage;
-  readonly key: string;
-  readonly migrate: (
-    rawJson: string,
-  ) => MigrationResult<T, PersistenceFallbackReason>;
-  readonly createDefault: () => T;
-}
-
-export interface LoadedPersistedState<T> {
-  readonly data: T;
-  readonly recoveryStatus: PersistenceRecoveryStatus;
-  readonly storageUnavailable: boolean;
-}
-
-export interface SavePersistedStateParams<T extends PersistedEnvelope> {
-  readonly storage: SyncKeyValueStorage;
-  readonly key: string;
-  readonly envelope: T;
-}
-
-export interface SavePersistedStateResult {
-  readonly storageUnavailable: boolean;
-}
+  PersistenceFallbackReason,
+} from "@/store/models/migrations";
+import type {
+  PersistedEnvelope,
+  PersistenceRecoveryStatus,
+} from "@/store/models/persistence";
+import type { SyncKeyValueStorage } from "@/store/models/storage";
 
 interface BackupAttemptResult {
   readonly backupCreated: boolean;
   readonly writeFailed: boolean;
 }
+
+export const getBackupStorageKey = (key: string): string =>
+  `${key}${BACKUP_KEY_SUFFIX}`;
 
 const isStorageUnavailable = (storage: SyncKeyValueStorage): boolean => {
   try {
@@ -79,6 +59,16 @@ const preserveRawBackup = (
 
   return { backupCreated: true, writeFailed: false };
 };
+
+export interface SavePersistedStateParams<T extends PersistedEnvelope> {
+  readonly storage: SyncKeyValueStorage;
+  readonly key: string;
+  readonly envelope: T;
+}
+
+export interface SavePersistedStateResult {
+  readonly storageUnavailable: boolean;
+}
 
 export const savePersistedState = <T extends PersistedEnvelope>({
   storage,
@@ -128,6 +118,21 @@ const resolveNonOkMigration = <T extends PersistedEnvelope>(
     storageUnavailable: backup.writeFailed || isStorageUnavailable(storage),
   };
 };
+
+export interface LoadPersistedStateParams<T extends PersistedEnvelope> {
+  readonly storage: SyncKeyValueStorage;
+  readonly key: string;
+  readonly migrate: (
+    rawJson: string,
+  ) => MigrationResult<T, PersistenceFallbackReason>;
+  readonly createDefault: () => T;
+}
+
+export interface LoadedPersistedState<T> {
+  readonly data: T;
+  readonly recoveryStatus: PersistenceRecoveryStatus;
+  readonly storageUnavailable: boolean;
+}
 
 export const loadPersistedState = <T extends PersistedEnvelope>({
   storage,

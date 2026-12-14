@@ -1,4 +1,4 @@
-import type { PortfolioSnapshot } from "@/store/models";
+import type { PortfolioSnapshot } from "@/store/models/portfolio";
 import { isPlainObject } from "@/utils/guards";
 
 type PlainRecord = Readonly<Record<string, unknown>>;

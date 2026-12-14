@@ -1,10 +1,12 @@
 import { runPortfolioProjection } from "@/features/projection-engine/engine/portfolio-projection";
 import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
+import type {
+  PersistedPortfolioEnvelope,
+  PortfolioSnapshot,
+} from "@/store/models/portfolio";
 import { calendarDateSchema } from "@/store/schema/calendar-date";
 import {
   PORTFOLIO_SCHEMA_VERSION,
-  type PersistedPortfolioEnvelope,
-  type PortfolioSnapshot,
   persistedPortfolioEnvelopeSchema,
   portfolioSnapshotSchema,
 } from "@/store/schema/portfolio-schema";

@@ -1,8 +1,8 @@
-import {
-  createSafeSyncStorage,
-  type RawSyncStorageBackend,
-  type SyncKeyValueStorage,
-} from "@/store/storage/sync-storage-core";
+import type {
+  RawSyncStorageBackend,
+  SyncKeyValueStorage,
+} from "@/store/models/storage";
+import { createSafeSyncStorage } from "@/store/storage/sync-storage-core";
 import { Storage } from "expo-sqlite/kv-store";
 
 export interface NativeKvStoreBackend {

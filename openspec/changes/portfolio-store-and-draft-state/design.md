@@ -101,7 +101,7 @@ Current repository state:
 
 ### 5. Dedicated Synchronous Persistence Helper & Test Isolation
 
-- **Choice**: Implement a dedicated synchronous persistence helper (`src/store/persistence.ts`) used directly by `createPortfolioStore` and `createSettingsStore` instead of Zustand's `persist` middleware:
+- **Choice**: Implement a dedicated synchronous persistence helper (`src/store/storage/persistence.ts`) used directly by `createPortfolioStore` and `createSettingsStore` instead of Zustand's `persist` middleware:
   - On store creation, `loadPersistedState()` synchronously reads `<key>`, runs `JSON.parse` + `runVersionedMigration`, copies the raw string to `<key>.backup` on fallback or migration (if no backup exists), immediately writes migrated data back to `<key>` (keeping migrated state in memory with `storageUnavailable: true` if that write fails), never overwrites `<key>` on full fallback, and returns `{ data, recoveryStatus, storageUnavailable }` directly as the store's initial state.
   - On explicit domain mutations, `savePersistedState()` synchronously serializes `{ schemaVersion, ...data }` to `<key>` and updates `storageUnavailable` if the write degrades to memory.
   - In `tests/setup.ts`, mock `expo-sqlite/kv-store` with an in-memory `Map<string, string>`, and in `afterEach` call `resetAllStores()` first and clear the mock storage map strictly **after** `resetAllStores()` so store resets cannot leak defaults into the next test's storage.

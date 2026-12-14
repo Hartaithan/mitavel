@@ -2,39 +2,40 @@ import {
   DEFAULT_DISPLAY_CURRENCY,
   DEFAULT_FX_RATES,
 } from "@/constants/currencies";
-import { isValidCalendarDate } from "@/features/projection-engine/utils/calendar-date";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import {
   PORTFOLIO_STORAGE_KEY,
-  type PersistedEnvelope,
-  type PersistedPortfolioEnvelope,
   RECOVERY_STATUS_NONE,
   SETTINGS_STORAGE_KEY,
-  createDefaultPersistedPortfolioData,
-  getBackupStorageKey,
-  getTodayCalendarDate,
-} from "@/store/models";
-import { loadPersistedState, savePersistedState } from "@/store/persistence";
+} from "@/store/constants/persistence";
+import type {
+  MigrationFallbackReason,
+  MigrationRegistry,
+} from "@/store/models/migrations";
+import type { PersistedEnvelope } from "@/store/models/persistence";
+import type { PersistedPortfolioEnvelope } from "@/store/models/portfolio";
+import type { PersistedSettingsEnvelope } from "@/store/models/settings";
+import type { SyncKeyValueStorage } from "@/store/models/storage";
 import {
-  type MigrationFallbackReason,
-  type MigrationRegistry,
   createSchemaValidator,
   migratePortfolioPayload,
   migrateSettingsPayload,
   runVersionedMigration,
 } from "@/store/schema/migrations";
 import { PORTFOLIO_SCHEMA_VERSION } from "@/store/schema/portfolio-schema";
+import { SETTINGS_SCHEMA_VERSION } from "@/store/schema/settings-schema";
 import {
-  type PersistedSettingsEnvelope,
-  SETTINGS_SCHEMA_VERSION,
-} from "@/store/schema/settings-schema";
+  getBackupStorageKey,
+  loadPersistedState,
+  savePersistedState,
+} from "@/store/storage/persistence";
 import {
-  type SyncKeyValueStorage,
   createMemoryStorage,
   createSafeSyncStorage,
 } from "@/store/storage/sync-storage-core";
+import { createDefaultPersistedPortfolioData } from "@/store/utils/portfolio-defaults";
 import { z } from "zod";
-import { CANONICAL_ANCHOR_DATE } from "../../tests/fixtures/canonical-portfolio";
+import { CANONICAL_ANCHOR_DATE } from "../../../tests/fixtures/canonical-portfolio";
 
 interface TestV2Envelope extends PersistedEnvelope {
   readonly schemaVersion: 2;
@@ -127,13 +128,6 @@ const createFailingStorage = (
     isUnavailable: () => options.unavailable ?? false,
   };
 };
-
-describe("getTodayCalendarDate", () => {
-  it("returns a valid CalendarDate string", () => {
-    const today = getTodayCalendarDate();
-    expect(isValidCalendarDate(today)).toBe(true);
-  });
-});
 
 describe("savePersistedState", () => {
   it("writes serialized envelope and reports storageUnavailable: false on healthy storage", () => {

@@ -6,7 +6,11 @@ import {
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from "@/i18n/locales";
 import type { Locale } from "@/i18n/types";
 import type { CurrencyCode, FxRateTable } from "@/models/currency";
-import type { PayloadValidationOutcome } from "@/store/schema/migrations";
+import type {
+  PersistedSettingsData,
+  PersistedSettingsEnvelope,
+  SettingsParseResult,
+} from "@/store/models/settings";
 import {
   isValidFxRate,
   resetFxRates,
@@ -16,16 +20,6 @@ import { isPlainObject } from "@/utils/guards";
 import { z } from "zod";
 
 export const SETTINGS_SCHEMA_VERSION = 1 as const;
-
-export interface PersistedSettingsData {
-  readonly locale: Locale;
-  readonly displayCurrency: CurrencyCode;
-  readonly fxRates: FxRateTable;
-}
-
-export interface PersistedSettingsEnvelope extends PersistedSettingsData {
-  readonly schemaVersion: typeof SETTINGS_SCHEMA_VERSION;
-}
 
 export const localeSchema = z.enum(
   SUPPORTED_LOCALES,
@@ -106,13 +100,6 @@ const resolvePersistedFxRates = (rawFxRates: unknown): ResolvedFxRates => {
 
   return { valid: true, fxRates: candidate };
 };
-
-export type SettingsPartialRecoveryReason = "fx_rates_invalid";
-
-export type SettingsParseResult = PayloadValidationOutcome<
-  PersistedSettingsEnvelope,
-  SettingsPartialRecoveryReason
->;
 
 // parse settings envelope across all 4 recovery tiers without throwing
 export const parseSettingsEnvelope = (raw: unknown): SettingsParseResult => {

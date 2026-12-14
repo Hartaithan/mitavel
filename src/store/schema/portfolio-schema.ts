@@ -3,32 +3,18 @@ import {
   MAX_HORIZON_MONTHS,
   MIN_HORIZON_MONTHS,
 } from "@/features/projection-engine/engine/validation";
-import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
-import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
-import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";
 import { assertValidCashFlowRules } from "@/features/projection-engine/utils/cash-flow-schedule";
+import type {
+  PersistedPortfolioData,
+  PersistedPortfolioEnvelope,
+  PortfolioSnapshot,
+} from "@/store/models/portfolio";
 import { calendarDateSchema } from "@/store/schema/calendar-date";
 import { cashFlowRuleSchema } from "@/store/schema/cash-flow-schema";
 import { projectionInstrumentSchema } from "@/store/schema/instrument-schema";
 import { z } from "zod";
 
 export const PORTFOLIO_SCHEMA_VERSION = 1 as const;
-
-export interface PortfolioSnapshot {
-  readonly instruments: readonly ProjectionInstrument[];
-  readonly cashFlowRules: readonly CashFlowRule[];
-  readonly calculationAnchorDate: CalendarDate;
-  readonly horizonMonths: number;
-}
-
-export interface PersistedPortfolioData {
-  readonly savedBaseline: PortfolioSnapshot;
-  readonly workingDraft: PortfolioSnapshot;
-}
-
-export interface PersistedPortfolioEnvelope extends PersistedPortfolioData {
-  readonly schemaVersion: typeof PORTFOLIO_SCHEMA_VERSION;
-}
 
 export const portfolioSnapshotSchema = z
   .object({

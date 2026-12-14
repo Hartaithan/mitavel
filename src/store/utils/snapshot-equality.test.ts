@@ -1,15 +1,15 @@
 import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
-import type { PortfolioSnapshot } from "@/store/models";
-import { arePortfolioSnapshotsEqual } from "@/store/snapshot-equality";
+import type { PortfolioSnapshot } from "@/store/models/portfolio";
+import { arePortfolioSnapshotsEqual } from "@/store/utils/snapshot-equality";
 import {
   CANONICAL_ANCHOR_DATE,
   CANONICAL_HORIZON_MONTHS,
   createCanonicalPortfolioInstruments,
-} from "../../tests/fixtures/canonical-portfolio";
+} from "../../../tests/fixtures/canonical-portfolio";
 import {
   createSavingsAccount,
   createTermDeposit,
-} from "../../tests/fixtures/instruments";
+} from "../../../tests/fixtures/instruments";
 
 const createTestRules = (): readonly CashFlowRule[] => [
   {

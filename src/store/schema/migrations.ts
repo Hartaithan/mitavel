@@ -1,93 +1,25 @@
+import type {
+  MigrationFallbackResult,
+  MigrationRegistry,
+  MigrationResult,
+  PayloadValidationOutcome,
+  ValidatePayloadFn,
+} from "@/store/models/migrations";
+import type { PersistedPortfolioEnvelope } from "@/store/models/portfolio";
+import type {
+  PersistedSettingsEnvelope,
+  SettingsPartialRecoveryReason,
+} from "@/store/models/settings";
 import {
   PORTFOLIO_SCHEMA_VERSION,
-  type PersistedPortfolioEnvelope,
   persistedPortfolioEnvelopeSchema,
 } from "@/store/schema/portfolio-schema";
 import {
-  type PersistedSettingsEnvelope,
   SETTINGS_SCHEMA_VERSION,
-  type SettingsPartialRecoveryReason,
   parseSettingsEnvelope,
 } from "@/store/schema/settings-schema";
 import { isPlainObject } from "@/utils/guards";
 import type { z } from "zod";
-
-export type MigrationFallbackReason =
-  | "corrupt_json"
-  | "schema_invalid"
-  | "unsupported_version"
-  | "missing_migration";
-
-export type PersistenceFallbackReason =
-  MigrationFallbackReason | SettingsPartialRecoveryReason;
-
-export type MigrationStep = (
-  payload: Readonly<Record<string, unknown>>,
-) => Readonly<Record<string, unknown>>;
-
-export type MigrationRegistry = Readonly<Record<number, MigrationStep>>;
-
-export interface MigrationOkResult<T> {
-  readonly kind: "ok";
-  readonly data: T;
-}
-
-export interface MigrationMigratedResult<T> {
-  readonly kind: "migrated";
-  readonly fromVersion: number;
-  readonly toVersion: number;
-  readonly data: T;
-}
-
-export interface MigrationPartialRecoveryResult<T, R extends string = never> {
-  readonly kind: "partial_recovery";
-  readonly reason: R;
-  readonly data: T;
-  readonly fromVersion?: number;
-  readonly toVersion?: number;
-}
-
-export interface MigrationFallbackResult {
-  readonly kind: "fallback";
-  readonly reason: MigrationFallbackReason;
-}
-
-export type MigrationResult<T, R extends string = never> =
-  | MigrationOkResult<T>
-  | MigrationMigratedResult<T>
-  | MigrationPartialRecoveryResult<T, R>
-  | MigrationFallbackResult;
-
-export interface ValidationOkOutcome<T> {
-  readonly kind: "ok";
-  readonly data: T;
-}
-
-export interface ValidationPartialRecoveryOutcome<T, R extends string = never> {
-  readonly kind: "partial_recovery";
-  readonly reason: R;
-  readonly data: T;
-}
-
-export interface ValidationInvalidOutcome {
-  readonly kind: "invalid";
-}
-
-export type PayloadValidationOutcome<T, R extends string = never> =
-  | ValidationOkOutcome<T>
-  | ValidationPartialRecoveryOutcome<T, R>
-  | ValidationInvalidOutcome;
-
-export type ValidatePayloadFn<T, R extends string = never> = (
-  payload: Readonly<Record<string, unknown>>,
-) => PayloadValidationOutcome<T, R>;
-
-export interface RunVersionedMigrationParams<T, R extends string = never> {
-  readonly rawJson: string;
-  readonly currentVersion: number;
-  readonly migrations: MigrationRegistry;
-  readonly validate: ValidatePayloadFn<T, R>;
-}
 
 interface ParsedEnvelopeOk {
   readonly kind: "ok";
@@ -168,6 +100,13 @@ export const createSchemaValidator =
     if (!parsed.success) return { kind: "invalid" };
     return { kind: "ok", data: parsed.data };
   };
+
+export interface RunVersionedMigrationParams<T, R extends string = never> {
+  readonly rawJson: string;
+  readonly currentVersion: number;
+  readonly migrations: MigrationRegistry;
+  readonly validate: ValidatePayloadFn<T, R>;
+}
 
 // parse raw json, migrate sequentially up to currentVersion, and validate final payload
 export const runVersionedMigration = <T, R extends string = never>({
