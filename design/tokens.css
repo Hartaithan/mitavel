@@ -74,4 +74,9 @@
   --token-chart-bar-muted-end: #171c2b;
   --token-chart-gauge-start: #2e5ef2;
   --token-chart-gauge-end: #6895ff;
+
+  /* border radius */
+  --token-radius-inset: 14px;
+  --token-radius-card: 20px;
+  --token-radius-hero: 24px;
 }

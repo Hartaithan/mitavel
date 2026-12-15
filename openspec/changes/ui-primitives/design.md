@@ -78,15 +78,15 @@ Every custom primitive and subcomponent in `src/ui/` MUST satisfy four rules:
 - **`FormField` (`src/ui/form-field.tsx`)**:
   - Exports: `FormField`, `FormFieldLabel`, `FormFieldControl`, `FormFieldDescription`, `FormFieldError`, and `useFormField()`.
   - `FormFieldContext` generates stable IDs (`labelId`, `descriptionId`, `errorId`) via `useId()` and passes `{ labelId, descriptionId, errorId, invalid }` to subcomponents and `useFormField()`.
-  - `FormFieldLabel` composes RNR `Label` with `nativeID={labelId}`; `FormFieldControl` (built on `@rn-primitives/slot`) expects a single direct child element (`Input`, `Textarea`, `SelectTrigger`, `CalendarDateFieldTrigger`) that forwards `aria-labelledby={labelId}` and `aria-invalid={invalid}` (never a Fragment); `FormFieldError` renders with `role="alert"` and `text-destructive` only when `children` is non-empty.
+  - `FormFieldLabel` composes RNR `Label` with `nativeID={labelId}`; `FormFieldControl` (built on `@rn-primitives/slot`) expects a single direct child element (`Input`, `Textarea`, `SelectTrigger`, `CalendarDateFieldTrigger`) that forwards `aria-labelledby={labelId}`, `aria-describedby`, and `aria-invalid={invalid}` (never a Fragment); `FormFieldError` renders with `role="alert"` and `text-destructive` only when `children` is non-empty.
 - **`InsetWell` (`src/ui/inset-well.tsx`)**:
-  - Single container component with CVA `padding: "none" | "sm" | "md"` (default `"md"` -> `p-4`), `rounded-[14px] border border-border-subtle bg-surface-inset`, overridable via `className`.
+  - Single container component with CVA `padding: "none" | "sm" | "md"` (default `"md"` -> `p-4`), `rounded-inset border border-border-subtle bg-surface-inset`, overridable via `className`.
 - **`SectionHeader` (`src/ui/section-header.tsx`)**:
   - Exports: `SectionHeader`, `SectionHeaderContent`, `SectionHeaderTitle`, `SectionHeaderDescription`, `SectionHeaderAction`.
   - Pairs left `min-w-0 flex-1` title/description with `shrink-0` right action slot so long `ru` titles never push or clip right-aligned actions.
 - **`EmptyState` (`src/ui/empty-state.tsx`)**:
   - Exports: `EmptyState`, `EmptyStateIcon`, `EmptyStateTitle`, `EmptyStateDescription`, `EmptyStateActions`.
-  - Centered `rounded-[24px] border border-border-subtle bg-card` container with a `48px` circular `bg-secondary` emblem (`EmptyStateIcon`), calm title/description typography, and flexible action row (`EmptyStateActions`).
+  - Centered `rounded-hero border border-border-subtle bg-card` container with a `48px` circular `bg-secondary` emblem (`EmptyStateIcon`), calm title/description typography, and flexible action row (`EmptyStateActions`).
 
 ### 5. Compound `Toast` (`@rn-primitives/toast`) and `ToastProvider`
 
@@ -103,7 +103,7 @@ Every custom primitive and subcomponent in `src/ui/` MUST satisfy four rules:
 - **`FilterChips` (`src/ui/filter-chips.tsx`)**:
   - Exports: `FilterChips`, `FilterChipsItem`.
   - Wraps horizontal `ScrollView` (`showsHorizontalScrollIndicator={false}`) + RNR `ToggleGroup` (`type="single"`).
-  - Root `FilterChips` guards `onValueChange` via a pure helper (`guardSingleSelection`) so tapping the already-active item never emits an empty selection.
+  - Root `FilterChips` guards `onValueChange` via a pure helper (`guardSingleSelection` in `src/utils/toggle-selection.ts`) so tapping the already-active item never emits an empty selection.
   - `FilterChipsItem` uses a `min-h-[44px]` pressable wrapper with a vertically centered `h-8 rounded-full` visual pill inside so the hit area is `>= 44px` consistently across iOS, Android, and Web (where Radix `<button>` ignores RN `hitSlop`), and wraps children in `TextClassContext.Provider` (active: `bg-chip-active text-chip-active-foreground`; inactive: `bg-secondary text-muted-foreground`), allowing plain text, icons, or `<Badge>` counts as children.
 - **`SegmentedControl` (`src/ui/segmented-control.tsx`)**:
   - Exports: `SegmentedControl`, `SegmentedControlItem`.

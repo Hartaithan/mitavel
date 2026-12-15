@@ -173,9 +173,9 @@ Examples use the anonymized canonical scenario from `docs/product.md` (`Bank A` 
   - Card internal padding: `16px` (compact cards/rows) or `20px` (hero and chart cards).
   - Vertical gap between cards/sections: `12-16px` on Mobile, `16-20px` bento gap on Desktop Web.
 - **Border Radius**:
-  - Hero KPI Card: `24px` (`rounded-[24px]`)
-  - Primary Cards: `20px` (`rounded-[20px]`)
-  - Inset Wells / Sub-cards: `14px` (`rounded-[14px]`)
+  - Hero KPI Card: `24px` (`--token-radius-hero` -> `rounded-hero`)
+  - Primary Cards: `20px` (`--token-radius-card` -> `rounded-card`)
+  - Inset Wells / Sub-cards: `14px` (`--token-radius-inset` -> `rounded-inset`)
   - Inputs / Standard Buttons: `12px` (`rounded-xl`)
   - Filter Chips / Horizon Pills / Floating Nav Bar: `9999px` (`rounded-full`)
 - **Borders Over Heavy Shadows**: Prefer `1px` hairline borders (`--token-border` `#22293C` or `--token-border-subtle` `rgba(255, 255, 255, 0.07)`) for separation. Reserve soft elevation shadows strictly for floating bottom navigation and scrubber tooltips.

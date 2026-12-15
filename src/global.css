@@ -78,6 +78,11 @@
   --color-chart-gauge-start: var(--token-chart-gauge-start);
   --color-chart-gauge-end: var(--token-chart-gauge-end);
 
+  /* border radius */
+  --radius-inset: var(--token-radius-inset);
+  --radius-card: var(--token-radius-card);
+  --radius-hero: var(--token-radius-hero);
+
   /* inter per-weight font tokens */
   --font-sans: "Inter_400Regular";
   --font-sans-medium: "Inter_500Medium";
