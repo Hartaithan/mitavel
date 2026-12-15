@@ -23,8 +23,9 @@ To validate the entire application UX before writing Phase 3 UI screens, this ch
 
 ## Decisions
 
-### 1. Full-Viewport Shared Mockup Shell (`design/mockups/shared/kit.js`)
+### 1. Full-Viewport Shared Mockup Shell (`design/mockups/shared/`)
 
+- Split the shared zero-server (`file://`-compatible) `MitavelKit` bundle across focused modules merging onto `window.MitavelKit`: `icons.js` (SVG icons), `format.js` (currency/percent formatters + Fisher `computeEffectiveYield`), `scenario-horizons.js` (`1Y`/`18M`/`3Y`/`5Y` series), `scenario.js` (`CANONICAL_SCENARIO`), and `kit.js` (full-viewport responsive shell, navigation, floating preview overlay, working-draft bar, modal/sheet & toast helpers).
 - Rework `MitavelKit` so every screen mockup (`overview`, `portfolio`, `maturities`, `settings`) fills the full browser viewport (`min-h-screen w-full`) with zero device-frame wrappers and zero top preview header bar:
   - **Native responsive layout**: mobile vs desktop-web layout switches purely via CSS media queries (`lg:` / `1024px` desktop threshold matching `src/constants/breakpoints.ts`), so reviewers test any width naturally via browser resizing or DevTools.
   - **Floating preview overlay**: only minimal preview-state toggles (`Working Draft` dirty toggle, `Empty State` toggle) sit in a tiny fixed collapsible corner pill (`fixed bottom-20 right-4 lg:bottom-5 lg:right-5 z-50`) overlaid on top of the screen without taking layout space or cluttering the header.

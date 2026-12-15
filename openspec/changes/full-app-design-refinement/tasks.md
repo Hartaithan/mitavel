@@ -2,7 +2,7 @@
 
 ## 1. Full-Viewport Shared Mockup Shell
 
-- [ ] 1.1 Rework `design/mockups/shared/kit.js` into a full-viewport, chrome-free responsive shell (no device frame wrapper, no device switcher, no top preview header; native CSS responsive mobile/desktop-web breakpoints; floating compact overlay pill for `Working Draft` and `Empty State` toggles; cross-screen navigation links to `overview`, `portfolio`, `maturities`, `settings`; shared modal/sheet helpers; and enriched anonymized canonical data including invested vs earned totals, `monthlyAccrued` vs `monthlyPaid` series, official `6.8%` and personal `12.5%` inflation rates, cash-flow rules, maturity rollover deltas, and settings presets). Verify no broken scripts or token references.
+- [x] 1.1 Rework `design/mockups/shared/` (`icons.js`, `format.js`, `scenario-horizons.js`, `scenario.js`, `kit.js`) into a modular, full-viewport, chrome-free responsive shell (no device frame wrapper, no device switcher, no top preview header; native CSS responsive mobile/desktop-web breakpoints; floating compact overlay pill for `Working Draft` and `Empty State` toggles; cross-screen navigation links to `overview`, `portfolio`, `maturities`, `settings`; shared modal/sheet helpers; and enriched anonymized canonical data including invested vs earned totals, `monthlyAccrued` vs `monthlyPaid` series, official `6.8%` and personal `12.5%` inflation rates, cash-flow rules, maturity rollover deltas, and settings presets). Verify no broken scripts or token references.
 
 ## 2. Screen Mockups (Overview Redesign, Portfolio, Maturities & Settings)
 
