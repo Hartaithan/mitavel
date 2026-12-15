@@ -64,10 +64,16 @@ Each instrument in the portfolio has an explicit type and capability flags rathe
 
 ### Planned Transitions & Impact Analysis
 
-- Automatic visibility of upcoming deposit maturities and resulting income changes.
+- Automatic visibility of upcoming deposit maturities and resulting income changes, with direct deep-linking from Overview's Upcoming Maturities into the focused maturity event and before/after rollover delta comparison.
 - Instant delta calculation showing:
   - How much monthly and annual passive income drops when a deposit expires without replacement.
   - How much income changes when a planned successor deposit (typically at a different rate or term) is scheduled after maturity.
+
+### Projection Clarity & Yield Metrics
+
+- **Invested Capital vs Earned Interest**: Projections separate user-invested principal (`openingCapital + netContributions`, where `netContributions = contributions - withdrawals`) from earned interest (`interest.accrued` and `interest.paid`), ensuring personal contributions are never conflated with portfolio earnings.
+- **`Accrued` vs `Paid` Monthly Income**: Monthly income views expose an explicit `Accrued` / `Paid` toggle so `at_maturity` and `first_day_of_month` payout timing differences remain transparent.
+- **Effective Portfolio Yield (`Nominal -> After-Tax -> Real`)**: Active-balance-weighted nominal yield (`weightedAverageRate`, per currency and in display currency) feeds an exact Fisher effective yield readout (`(1 + baseRate) / (1 + inflationRate) - 1`) reflecting active tax and `Off` / `Official` / `Personal` inflation modifiers, including explicitly signed negative real yield when tax and inflation exceed nominal returns.
 
 ## 3. Canonical Reference Scenario
 
@@ -90,8 +96,8 @@ Calculation modes are designed as **composable view modifiers** (orthogonal togg
 
 - **Nominal (Pre-Tax)**: Gross compound projection with no tax or inflation deductions.
 - **After-Tax (Configurable Universal Tax Engine)**: Country-agnostic tax engine with optional country presets (e.g., central-bank-rate exemption + progressive brackets, flat withholding tax, tax-free) and full user customization of rates, exemption formulas, thresholds, brackets, and tax payment timing (withheld on payout vs annual calendar-year lump-sum settlement based on payout-date FX conversion to tax currency). Tax deductions respect instrument withdrawal constraints (`partialWithdrawalAllowed: false` on fixed-term deposits) by drawing from liquid/yielding sources or reporting uncovered tax obligations explicitly.
-- **Inflation-Adjusted (Official & Personal/Real Inflation)**: Expresses projected capital and passive income in today's purchasing power. Supports separate editable default rates for official inflation and personal/real inflation. In MVP, a single portfolio-level inflation rate measures purchasing power in the user's display/spending currency alongside manual static FX rates.
-- **Monthly Expenses Overlay**: User enters an average monthly living expense amount (optionally indexed by inflation) to display expense coverage percentage, net monthly surplus/shortfall, financial independence crossover date, and optional spend-from-yield drawdown behavior. Drawdowns pull only from available yield and liquid accounts (never violating `partialWithdrawalAllowed: false` on fixed-term deposits) and report any uncovered shortfall explicitly.
+- **Inflation-Adjusted (Official & Personal/Real Inflation)**: Expresses projected capital and passive income in today's purchasing power. Supports separate editable default rates for official inflation and personal/real inflation in Settings, and Overview exposes a direct 3-state `Off` / `Official` / `Personal` selector for one-click comparison of official vs personal/real purchasing power. In MVP, a single portfolio-level inflation rate measures purchasing power in the user's display/spending currency alongside manual static FX rates.
+- **Monthly Expenses Overlay**: User enters an average monthly living expense amount (optionally indexed by inflation) managed via Expense Coverage / Settings and toggleable as a reference line on the Monthly income projection to display expense coverage percentage, net monthly surplus/shortfall, financial independence crossover date, and optional spend-from-yield drawdown behavior. Drawdowns pull only from available yield and liquid accounts (never violating `partialWithdrawalAllowed: false` on fixed-term deposits) and report any uncovered shortfall explicitly.
 
 ### Additional Analysis Modes (Post-MVP)
 

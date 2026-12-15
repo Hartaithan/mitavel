@@ -167,7 +167,7 @@
     return `
       <div ${idAttr} role="dialog" aria-modal="true" class="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
         <div class="fixed inset-0 bg-black/70 backdrop-blur-sm" data-action="${closeAction}" data-backdrop="true"></div>
-        <div class="relative z-10 flex max-h-[88vh] w-full ${maxWidth} flex-col overflow-hidden rounded-t-[24px] sm:rounded-[24px] border border-border bg-card shadow-[0_24px_80px_rgba(0,0,0,0.75)]">
+        <div class="relative z-10 flex max-h-[88vh] w-full ${maxWidth} flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl border border-border bg-card shadow-[0_24px_80px_rgba(0,0,0,0.75)]">
           <div class="flex shrink-0 items-start justify-between gap-3 border-b border-border px-5 py-4">
             <div class="min-w-0">
               <h2 class="text-base font-semibold text-foreground">${options.title || ""}</h2>
@@ -225,7 +225,7 @@
         ${renderDesktopSidebar(activeTab, scenario)}
         <div class="relative flex-1 min-w-0 overflow-x-hidden">
           ${renderAmbientGlowSvg("ambient-glow-shell")}
-          <main class="relative z-10 mx-auto w-full max-w-[1200px] px-4 pt-5 pb-28 sm:px-6 lg:px-8 lg:py-8">${content}</main>
+          <main class="relative z-10 mx-auto w-full max-w-300 px-4 pt-5 pb-28 sm:px-6 lg:px-8 lg:py-8">${content}</main>
         </div>
         <div class="fixed inset-x-0 bottom-0 z-30 pointer-events-none bg-linear-to-t from-background via-background/85 to-transparent pt-6 lg:hidden">
           ${renderMobileBottomNav(activeTab)}

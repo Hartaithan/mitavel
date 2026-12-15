@@ -13,7 +13,7 @@
 
 ## 3. Design System & Product Documentation Sync
 
-- [ ] 3.1 Synchronize `design/DESIGN.md` (and `design/tokens.css` / `src/global.css` if any new semantic token emerged during mockup review) and `docs/product.md` to document all four screen mockups, form/sheet patterns, empty states, invested-vs-earned separation, 3-state inflation control, `Accrued` vs `Paid` monthly toggle, and effective yield readout. Verify with `npm run check` and `npm test`.
+- [x] 3.1 Synchronize `design/DESIGN.md` (and `design/tokens.css` / `src/global.css` if any new semantic token emerged during mockup review) and `docs/product.md` to document all four screen mockups, form/sheet patterns, empty states, invested-vs-earned separation, 3-state inflation control, `Accrued` vs `Paid` monthly toggle, and effective yield readout. Verify with `npm run check` and `npm test`.
 
 ## 4. Pure Engine Clarity Contract
 

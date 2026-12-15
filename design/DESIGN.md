@@ -102,7 +102,9 @@ The primary overview hero card presents the **current total portfolio value** (i
 - **Anatomy**:
   1. Top label (`13px`, `rgba(226, 236, 255, 0.84)`), e.g., `Total portfolio`, paired with an instrument count badge (`6 instruments`).
   2. Primary KPI integer (`36-40px`, `Inter_700Bold`, `#FFFFFF`, `tabular-nums`, e.g., `4,500,000`) paired with muted fractional decimals (`20px`, `Inter_600SemiBold`, `--token-hero-decimal: rgba(226, 236, 255, 0.76)`).
-  3. Explicit two-part current yield line directly below (`13px`, `Inter_500Medium`, `tabular-nums`): current monthly passive income (`+44,446 RUB / mo now`, reacting to active Core Modes) and weighted average annual yield (`11.85% avg yield`).
+  3. Explicit two-part current yield line directly below (`13px`, `Inter_500Medium`, `tabular-nums`, anchored to `calculationAnchorDate` and independent of horizon): current monthly passive income (`+44,446 RUB / mo now`, reacting to active Core Modes) paired with an adaptive effective yield readout using the exact Fisher equation chain (`nominal -> after-tax -> real`, explicitly signed when negative, e.g., `-1.73% real` in `--token-negative` or `+3.51% real` in `--token-positive`).
+     - Desktop (`>= 1024px`): full modifier chain (`11.85% nominal -> 10.55% after-tax -> +3.51% real`).
+     - Mobile (`390px`): prominent active effective rate + compact nominal reference (`from 11.85%`) with a tap-to-open yield breakdown popover displaying both the modifier chain and per-currency weighted rates (`RUB: 12.6% · USD: 4.5%`) when multiple currencies exist.
   4. 4-column quick-action row: `44px` circular buttons (`--token-hero-action: rgba(255, 255, 255, 0.11)` fill, `1px` `--token-hero-action-border: rgba(255, 255, 255, 0.16)` border, `20px` white outline icon) with `11px` centered label underneath (`Add Deposit`, `Cash Flow`, `Override`, `Rollover`).
 
 ### Frosted Glass Surfaces & Controls
@@ -214,17 +216,31 @@ All outline icons use `lucide-react-native` backed by `react-native-svg`:
 
 ### Chips & Composable Core Mode Toggles
 
-- **Horizon & Filter Chips**: Rounded-full pills (`32px` height). Inactive uses `--token-secondary` (`#1C2233`) with `--token-muted-foreground`; active uses `--token-chip-active` (`#F8FAFC`) with `--token-chip-active-foreground` (`#07090F`).
-- **Composable Core Mode Toggles** (`After-Tax`, `Inflation`, `Monthly Expenses`): Toggleable pills or compact switches that can be combined simultaneously. Each active or previewed toggle shows its signed live delta (`-4,889 RUB/mo`, `-470.7k real`, `81% covered`) in `tabular-nums`.
+- **Horizon & Filter Chips**: Single-row horizontally scrollable pill bars (`Portfolio` type filters, `Overview` horizon pills) with `32px` height and a subtle right-edge fade when overflowing (never 2-line wrapping, accommodating longer `ru` labels). Inactive uses `--token-secondary` (`#1C2233`) with `--token-muted-foreground`; active uses `--token-chip-active` (`#F8FAFC`) with `--token-chip-active-foreground` (`#07090F`).
+- **Overview Projection Modifiers Panel**: Single card directly below Hero containing a tactile `After-Tax` toggle switch with live monthly drag delta (`-4,889 RUB/mo`) and a 3-state `Inflation` segmented control (`Off` / `Official 6.8%` / `Personal 12.5%`) with live real-capital delta (`-470.7k real`), stacked cleanly in 2 rows so labels and signed `tabular-nums` deltas never clip at `390px`.
+- **Monthly Expenses Anchor**: `Monthly Expenses` target stays anchored in the `Expense Coverage` card (with an `Edit` link to `Settings`) and exposes an inline target reference-line toggle (`Target 55k`) on the `Monthly` projection chart.
 
 ### Working Draft Dirty Bar
 
 - Appears persistently at the top of the workspace (below header on Mobile, pinned in top utility bar on Desktop Web) whenever Working Draft differs from Saved Baseline.
 - Styled with `--token-warning-muted` background, `1px` `rgba(245, 176, 65, 0.28)` border, `--token-warning` indicator dot + explicit label (`Unsaved draft changes` / `Несохраненные изменения`), ghost `Revert` button, and primary (`--token-primary` `#2F62E8`) `Save baseline` button.
+- **Item-Level Draft Highlight**: Modified or newly created items (instruments, cash-flow rules, maturity rollovers) show a subtle warning border (`rgba(245, 176, 65, 0.28)`) + an `Edited` / `New` / `Draft` badge when Working Draft differs from Saved Baseline.
+
+### Form & Sheet Patterns
+
+- **Shared Sheet / Modal Container**: `--token-card` surface, `1px` `--token-border-subtle`, `rounded-[20px]`, rendered as a bottom sheet on Mobile (`< 1024px`) and centered dialog on Desktop Web (`>= 1024px`) with `Escape` and backdrop dismiss.
+- **Add / Edit Instrument**: Two-layer sheet optimized for `390px` ergonomics: always-visible **Primary fields** (kind, name, currency, balance, anchor date picker, annual rate, start/maturity dates) + collapsible **Payouts & Rules** section (payout schedule, accrual basis, interest routing, maturity action, capability switches) displaying a compact smart-defaults summary when collapsed.
+- **Force Balance Override**: Explicit reconciliation delta (`Calculated balance on anchor date -> Actual balance -> Difference (+/-)`) alongside balance input and anchor date picker.
+- **Add / Edit Cash Flow Rule**: Direction, cadence, amount, target replenishable instrument, and start/end dates.
+- **Plan Rollover / Maturity Action**: `Rollover into planned successor` (rate, term, optional opening addition), `Transfer principal` to a replenishable account, or `Withdraw / leave idle`.
 
 ### Empty, Error & Shortfall States
 
-- **Empty State**: Centered `--token-card` container with `24px` muted icon inside a `48px` `--token-secondary` circle, calm title + one-sentence explanation, and a single clear primary CTA (`Add first instrument` or `Load sample portfolio`).
+- **Empty State**: Centered `--token-card` container with `24px` muted icon inside a `48px` `--token-secondary` circle, calm title + one-sentence explanation, and clear recovery actions per screen:
+  - `Overview`: first-run onboarding with `Add first instrument` + `Import JSON backup`.
+  - `Portfolio`: separate empty states for instruments and cash-flow rules.
+  - `Maturities`: dedicated empty state when no fixed-term deposits exist.
+- **Urgent Action Banner**: Shown above the fold on `Overview` when `idleCapital > 0` or an unrolled deposit matures within `<= 30` days, linking directly to `Maturities`.
 - **Error / Shortfall Banner**: `--token-negative-muted` (or `--token-warning-muted` for partial coverage) banner with `AlertCircle` icon, explicit numeric shortfall (e.g., `Uncovered monthly expense shortfall: -12,400 RUB`), and single recovery action.
 
 ### CLI-Generated RNR Primitives Policy
@@ -247,6 +263,9 @@ All charts render via `react-native-svg` + `d3-shape` / `d3-scale`, resolve colo
 ### 2. Projection Area & Line Chart
 
 - **Purpose**: Plots portfolio capital or monthly passive income across the selected horizon (`1Y`, `18M`, `3Y`, `5Y`) and displays the projected end-of-horizon capital (`Projected in 18M: 5,007,400 RUB (+11.3%)`).
+- **Horizon Synchronization**: The horizon selector (`1Y` / `18M` / `3Y` / `5Y`) lives in `Projection` and synchronizes `Projection`, `Invested vs Earned` summary, `Monthly Income` bars (`Start / Peak / End`), and `Upcoming Maturities` preview, while Hero KPI and current `Expense Coverage` stay anchored to `calculationAnchorDate`.
+- **Invested Capital vs Earned Interest**: Separates `Invested capital` (`Opening + Net contributions`) from `Earned interest` so user contributions are never conflated into a single "Net gain" figure.
+- **`Accrued` vs `Paid` Monthly Toggle**: When switched to `Monthly` mode, an explicit `Accrued` / `Paid` toggle pill clarifies `at_maturity` and `first_day_of_month` payout timing.
 - **Idle-Principal Transparency**: Fixed-term deposits without a configured rollover stop accruing (`0%`) at maturity rather than auto-renewing. When deposits mature to idle before the selected horizon ends, the card displays a clear warning note (`--token-warning`) stating how much capital sits idle and which perpetual instruments continue compounding.
 - **Geometry**: Smooth `d3.curveMonotoneX` path (`2px` stroke in `--token-chart-nominal` `#5B8BFF`) with vertical linear-gradient area fill (`rgba(91, 139, 255, 0.24)` -> `0`). Subtle dashed `--token-chart-grid` horizontal gridlines and right-aligned Y-axis labels.
 - **Composable Mode Overlays**:
@@ -260,7 +279,7 @@ All charts render via `react-native-svg` + `d3-shape` / `d3-scale`, resolve colo
 - **Purpose**: Compares baseline vs modified monthly passive income across the selected forecast horizon (e.g., Start vs Peak monthly within horizon vs Horizon End).
 - **Geometry**: Rounded-top vertical bars (`rx=8`) rendered via `react-native-svg` (`<Svg>` + `<LinearGradient>` + `<Rect>`) with direct numeric values and signed `%` deltas rendered above each bar (`tabular-nums`).
 - **Colors**: Highlighted/primary bar uses vertical gradient `--token-chart-bar-primary-start` (`#4D7CF7`) -> `--token-chart-bar-primary-end` (`#1E3A8A`); comparison bars use `--token-chart-bar-muted-start` (`#252D42`) -> `--token-chart-bar-muted-end` (`#171C2B`).
-- **Footer**: 2-column recessed KPI wells (`--token-surface-inset` `#0D1018`, `rounded-[14px]`) summarizing horizon-scoped figures underneath (`Peak monthly (18M)` with peak month label and `Net gain (18M)`).
+- **Footer**: 2-column recessed KPI wells (`--token-surface-inset` `#0D1018`, `rounded-[14px]`) summarizing horizon-scoped figures underneath (`Peak monthly (18M)` with peak month label and `Earned interest (18M)` alongside `Invested capital`).
 
 ### 4. Instrument Micro-Sparklines, Allocation Bars & Health Strips
 
@@ -285,6 +304,14 @@ Mitavel uses **4 primary destinations**: `Overview`, `Portfolio`, `Maturities`, 
 - **Fixed Left Sidebar (`228px`)**: `--token-sidebar` (`#0A0D16`) with `1px` right border `--token-border` (`#22293C`). Top brand mark (`Mitavel`), 4 navigation items (`44px` height, `rounded-xl`, active uses `--token-secondary` + `--token-foreground` + cobalt left accent indicator), and bottom portfolio summary / display currency badge.
 - **Screen Titles & No Eyebrows**: Screen titles stand on their own without uppercase eyebrow/kicker labels above them; forecast date ranges sit cleanly below or beside the title as muted metadata.
 - **Workspace Bento Grid**: Centered `max-w-[1200px]` workspace with 2-column bento grid (`7 cols` left for Hero KPI, Composable Mode Toggles tightly grouped below Hero, Projection Chart, and Instruments; `5 cols` right for Expense Coverage Gauge, Comparative Income Bars, and Upcoming Maturities).
+
+### Screen Mockups & Per-Screen Architecture (`design/mockups/`)
+
+- **Shared Zero-Server Mockup Shell (`design/mockups/shared/`)**: Full-viewport static HTML/JS mockups (`theme.js`, `icons.js`, `format.js`, `scenario-horizons.js`, `scenario.js`, `kit.js`) consuming `design/tokens.css`, native responsive breakpoints (`< 1024px` floating bottom nav vs `>= 1024px` fixed `228px` sidebar), real cross-screen links, and a compact floating corner overlay pill for `Working Draft` and `Empty State` toggles (no artificial device frame or top preview header).
+- **`design/mockups/overview/index.html`**: Hero KPI + adaptive effective yield, urgent idle/maturity banner, 3-state inflation + after-tax modifiers, projection chart with invested-vs-earned and `Accrued`/`Paid` toggle, expense coverage, clickable upcoming maturities deep-linking to `../maturities/index.html?focus=<id>`, instruments summary, and onboarding empty state.
+- **`design/mockups/portfolio/index.html`**: Summary header strip, horizontally scrollable type filters (`All` / `Deposits` / `Savings` / `Planned`), search, instrument cards with capability/routing/draft badges, cash-flow rules list, and Add/Edit Instrument, Force Balance Override, and Add/Edit Cash Flow sheets.
+- **`design/mockups/maturities/index.html`**: Maturity risk summary, interactive before/after rollover delta comparison, chronological maturity timeline with `?focus=<id>` deep-link highlight and income drop-offs, item-level `Draft` badges, and Plan Rollover / Maturity Action sheet.
+- **`design/mockups/settings/index.html`**: General (language, display currency, manual FX rate), Calculation Modes (tax presets/brackets/timing, editable official and personal inflation rates, monthly expenses target/indexing/drawdown), and Data & Backup (JSON export/import preview, destructive reset).
 
 ---
 
