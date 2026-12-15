@@ -100,6 +100,10 @@ ${colorMappings}
       --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
     }
 
+    html {
+      scrollbar-gutter: stable;
+    }
+
     html,
     body {
       background-color: var(--token-background);

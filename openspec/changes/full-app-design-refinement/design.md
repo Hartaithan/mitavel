@@ -46,7 +46,7 @@ All four screens follow `design/DESIGN.md` ("Nocturnal Cobalt") and map cleanly 
     - Desktop: full chain (`11.85% nominal -> 10.55% after-tax -> +3.51% real`, or `-1.73% real` with explicit sign and semantic color).
     - Mobile (`390px`): prominent active effective rate + compact nominal reference (`from 11.85%`), with tap-to-open yield breakdown popover showing both the modifier chain and per-currency weighted rates (`RUB: 12.6% · USD: 4.5%`) when multiple currencies exist.
   - Urgent action banner (shown above the fold when `idleCapital > 0` or an unrolled deposit matures within `<= 30` days): concise warning linking directly to `Maturities`.
-  - Mode strip: `After-Tax` toggle, 3-state `Inflation` control (`Off` / `Official 6.8%` / `Personal 12.5%`), and `Expenses` toggle with live deltas.
+  - Projection modifiers panel (single card directly below Hero, zero duplication): tactile `After-Tax` toggle switch with live monthly drag delta + 3-state `Inflation` segmented control (`Off` / `Official 6.8%` / `Personal 12.5%`) with live real-capital delta. Monthly `Expenses` target stays anchored in its dedicated `Expense Coverage` card (with `Edit` link to `Settings`) and exposes an inline `Target 55k` reference-line toggle directly on the `Monthly` projection chart where it has a visible effect.
   - Horizon synchronization: the horizon selector (`1Y` / `18M` / `3Y` / `5Y`) lives in the `Projection` card and synchronizes `Projection`, `Invested vs Earned` summary, `Monthly Income` bars (`Start / Peak / End`), and `Upcoming Maturities` preview, while the Hero card and current `Expense Coverage` stay anchored to "now".
   - Projection card: separates `Invested capital` (`Opening + Net contributions`) from `Earned interest`, and when switched to `Monthly` shows an explicit `Accrued` / `Paid` toggle pill with distinct curves/bars.
   - Clicking a specific deposit in `Upcoming Maturities` deep-links to `../maturities/index.html?focus=<id>` to highlight that event and allow opening its `Plan Rollover` sheet in one click.
@@ -81,7 +81,7 @@ All four screens follow `design/DESIGN.md` ("Nocturnal Cobalt") and map cleanly 
 ### 3. Compact-Viewport Overflow & `ru` Expansion Rules (`390px`)
 
 - **Filter and horizon pill bars** (`Portfolio` type filters, `Overview` horizon pills): single-row horizontal scroll with subtle right-edge fade when overflowing (never awkward 2-line wrapping), accommodating longer Russian labels (`Все / Вклады / Накопительные / Планируемые`).
-- **Overview Mode strip** (`After-Tax`, 3-state `Inflation`, `Expenses`): 3-column grid with concise single-line truncated titles + compact delta line (paired with short `ru` dictionary keys such as `Налог`, `Инфляция`, `Расходы` documented in `design/DESIGN.md`) so cards remain equal-height and legible at `390px`.
+- **Overview Projection Modifiers panel** (`After-Tax` switch + 3-state `Inflation` segmented control): full-width single container stacked cleanly in 2 rows so labels and signed deltas never clip at `390px` (even with longer `ru` strings) and affordances are unmistakably interactive.
 - **Hero effective yield line**: adapts between full chain on desktop and active-rate + compact nominal reference with tap-to-expand breakdown popover on mobile (`390px`).
 
 ### 4. Pure Engine Clarity Contract (`src/features/projection-engine/`)

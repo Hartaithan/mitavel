@@ -18,6 +18,15 @@
     <script src="../shared/scenario-horizons.js"></script>
     <script src="../shared/scenario.js"></script>
     <script src="../shared/kit.js"></script>
+    <style>
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+    </style>
   </head>
   <body
     class="min-h-screen bg-background text-foreground selection:bg-primary selection:text-primary-foreground"
@@ -29,14 +38,31 @@
         const Kit = window.MitavelKit;
         const S = Kit.CANONICAL_SCENARIO;
 
+        const HORIZON_YEARS = {
+          "1Y": 1,
+          "18M": 1.5,
+          "3Y": 3,
+          "5Y": 5,
+        };
+
+        const HORIZON_MAX_DAYS = {
+          "1Y": 366,
+          "18M": 550,
+          "3Y": 1096,
+          "5Y": 1826,
+        };
+
         const state = {
-          viewport: "mobile",
           isDraftDirty: false,
+          isEmptyState: false,
+          previewExpanded: false,
+          yieldModalOpen: false,
           horizon: "18M",
           chartMetric: "capital",
+          monthlyBasis: "accrued",
           modes: {
             afterTax: false,
-            inflation: false,
+            inflationBasis: "off",
             expenses: true,
           },
           instrumentFilter: "all",
@@ -44,40 +70,95 @@
           toast: null,
         };
 
+        const getActiveInflationRate = () => {
+          if (state.modes.inflationBasis === "official") {
+            return S.officialInflationAnnualRate;
+          }
+          if (state.modes.inflationBasis === "personal") {
+            return S.personalInflationAnnualRate;
+          }
+          return 0;
+        };
+
+        const getInflationMeta = () => {
+          if (state.modes.inflationBasis === "official") {
+            return {
+              basis: "official",
+              shortLabel: "Official 6.8%",
+              ratePct: S.officialInflationAnnualRate * 100,
+              rate: S.officialInflationAnnualRate,
+            };
+          }
+          if (state.modes.inflationBasis === "personal") {
+            return {
+              basis: "personal",
+              shortLabel: "Personal 12.5%",
+              ratePct: S.personalInflationAnnualRate * 100,
+              rate: S.personalInflationAnnualRate,
+            };
+          }
+          return {
+            basis: "off",
+            shortLabel: "Off",
+            ratePct: 0,
+            rate: 0,
+          };
+        };
+
         const computeAdjustedPoint = (pt, idx, totalPts) => {
           const progress = totalPts > 1 ? idx / (totalPts - 1) : 1;
-          const years =
-            state.horizon === "1Y"
-              ? 1
-              : state.horizon === "18M"
-                ? 1.5
-                : state.horizon === "3Y"
-                  ? 3
-                  : 5;
+          const years = HORIZON_YEARS[state.horizon] || 1.5;
           const taxFactor = state.modes.afterTax ? 1 - S.taxDragRatio : 1;
-          const infFactor = state.modes.inflation
-            ? 1 / Math.pow(1 + S.inflationAnnualRate, years * progress)
-            : 1;
+          const activeInfRate = getActiveInflationRate();
+          const infFactor =
+            activeInfRate > 0
+              ? 1 / Math.pow(1 + activeInfRate, years * progress)
+              : 1;
 
-          const gain = pt.nominalCapital - S.currentTotalRub;
-          const afterTaxCapital = S.currentTotalRub + gain * taxFactor;
+          const invested = pt.investedCapital;
+          const earnedNominal = pt.earnedInterest;
+          const earnedAfterTax = earnedNominal * taxFactor;
+          const afterTaxCapital = invested + earnedAfterTax;
+          const preInflationCapital = state.modes.afterTax
+            ? afterTaxCapital
+            : pt.nominalCapital;
           const realCapital = pt.nominalCapital * infFactor;
-          const activeCapital =
-            (state.modes.afterTax ? afterTaxCapital : pt.nominalCapital) *
-            infFactor;
+          const activeCapital = preInflationCapital * infFactor;
+          const activeEarned =
+            (state.modes.afterTax ? earnedAfterTax : earnedNominal) * infFactor;
 
-          const monthlyAfterTax = pt.monthlyNominal * taxFactor;
-          const monthlyReal = pt.monthlyNominal * infFactor;
-          const activeMonthly = pt.monthlyNominal * taxFactor * infFactor;
+          const accruedAfterTax = pt.monthlyAccrued * taxFactor;
+          const accruedReal = pt.monthlyAccrued * infFactor;
+          const accruedActive = pt.monthlyAccrued * taxFactor * infFactor;
+
+          const paidAfterTax = pt.monthlyPaid * taxFactor;
+          const paidReal = pt.monthlyPaid * infFactor;
+          const paidActive = pt.monthlyPaid * taxFactor * infFactor;
+
+          const isPaid = state.monthlyBasis === "paid";
 
           return {
             ...pt,
+            investedCapital: Math.round(invested),
+            earnedNominal: Math.round(earnedNominal),
+            earnedAfterTax: Math.round(earnedAfterTax),
+            activeEarned: Math.round(activeEarned),
             afterTaxCapital: Math.round(afterTaxCapital),
             realCapital: Math.round(realCapital),
             activeCapital: Math.round(activeCapital),
-            monthlyAfterTax: Math.round(monthlyAfterTax),
-            monthlyReal: Math.round(monthlyReal),
-            activeMonthly: Math.round(activeMonthly),
+            monthlySelectedNominal: Math.round(
+              isPaid ? pt.monthlyPaid : pt.monthlyAccrued,
+            ),
+            monthlySelectedAfterTax: Math.round(
+              isPaid ? paidAfterTax : accruedAfterTax,
+            ),
+            monthlySelectedReal: Math.round(isPaid ? paidReal : accruedReal),
+            monthlySelectedActive: Math.round(
+              isPaid ? paidActive : accruedActive,
+            ),
+            monthlyGhostActive: Math.round(isPaid ? accruedActive : paidActive),
+            accruedActive: Math.round(accruedActive),
+            paidActive: Math.round(paidActive),
           };
         };
 
@@ -88,41 +169,171 @@
           );
           const first = points[0];
           const last = points[points.length - 1];
-          const heroCapital = last.activeCapital;
-          const gain = heroCapital - S.currentTotalRub;
-          const gainPct = (gain / S.currentTotalRub) * 100;
-          const currentMonthly = first.activeMonthly;
+          const taxFactor = state.modes.afterTax ? 1 - S.taxDragRatio : 1;
+          const currentMonthly = Math.round(S.baseMonthlyIncomeRub * taxFactor);
           const coveragePct = Math.round(
             (currentMonthly / S.monthlyExpensesRub) * 100,
           );
           const monthlySurplus = currentMonthly - S.monthlyExpensesRub;
 
+          const effectiveYield = Kit.computeEffectiveYield({
+            nominalAnnualRate: S.avgYieldPct / 100,
+            afterTaxEnabled: state.modes.afterTax,
+            taxDragRatio: S.taxDragRatio,
+            inflationBasis: state.modes.inflationBasis,
+            officialInflationRate: S.officialInflationAnnualRate,
+            personalInflationRate: S.personalInflationAnnualRate,
+          });
+
+          const maxDays = HORIZON_MAX_DAYS[state.horizon] || 550;
+          const horizonMaturities = S.maturities.filter(
+            (m) => m.daysUntil <= maxDays,
+          );
+          const unrolledMaturities = S.maturities.filter(
+            (m) => m.status === "action_needed",
+          );
+          const unrolledPrincipalRub = unrolledMaturities.reduce(
+            (sum, m) => sum + m.principalRub,
+            0,
+          );
+          const unrolledMonthlyRiskRub = unrolledMaturities.reduce(
+            (sum, m) => sum + Math.abs(m.leaveIdleDeltaMonthlyRub),
+            0,
+          );
+
+          const earnedPctOnInvested =
+            base.investedCapitalRub > 0
+              ? (last.activeEarned / base.investedCapitalRub) * 100
+              : 0;
+
           return {
             ...base,
             points,
-            heroCapital,
-            gain,
-            gainPct,
+            first,
+            last,
+            endCapital: last.activeCapital,
+            endEarned: last.activeEarned,
+            endInvested: base.investedCapitalRub,
+            realVsInvestedDelta: last.activeCapital - base.investedCapitalRub,
+            earnedPctOnInvested,
             currentMonthly,
             coveragePct,
             monthlySurplus,
+            effectiveYield,
+            horizonMaturities,
+            unrolledMaturities,
+            unrolledPrincipalRub,
+            unrolledMonthlyRiskRub,
           };
         };
 
-        const renderHeader = (isMobile, computed) => {
+        const renderHeader = (computed) => {
+          const subtitle = state.isEmptyState
+            ? "Simulator-first portfolio forecast"
+            : `Forecast · ${computed.rangeLabel}`;
+          const unrolledCount = computed.unrolledMaturities.length;
+
           return `
-            <div class="mb-4 flex items-start justify-between gap-3">
-              <div>
-                <h1 class="${isMobile ? "text-[22px]" : "text-[26px]"} font-bold leading-tight tracking-[-0.02em] text-foreground">Overview</h1>
-                <p class="mt-0.5 text-xs text-muted-foreground tabular-nums">Forecast · ${computed.rangeLabel}</p>
+            <header class="mb-4 flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <h1 class="text-[22px] lg:text-[26px] font-bold leading-tight tracking-[-0.02em] text-foreground">Overview</h1>
+                <p class="mt-0.5 text-xs text-muted-foreground tabular-nums truncate">${subtitle}</p>
               </div>
-              <div class="flex items-center gap-2">
-                <button type="button" data-action="quick-toast" data-label="Search instruments" class="glass-control flex h-9 w-9 items-center justify-center rounded-full text-foreground-secondary hover:text-foreground" aria-label="Search">
+              <div class="flex shrink-0 items-center gap-2">
+                <a href="../portfolio/index.html" class="glass-control flex h-9 w-9 items-center justify-center rounded-full text-foreground-secondary hover:text-foreground no-underline" aria-label="Search portfolio">
                   ${Kit.icon("search", { size: 17 })}
-                </button>
-                <button type="button" data-action="quick-toast" data-label="4 upcoming maturities" class="glass-control relative flex h-9 w-9 items-center justify-center rounded-full text-foreground-secondary hover:text-foreground" aria-label="Notifications">
+                </a>
+                <a href="../maturities/index.html" class="glass-control relative flex h-9 w-9 items-center justify-center rounded-full text-foreground-secondary hover:text-foreground no-underline" aria-label="Upcoming maturities">
                   ${Kit.icon("bell", { size: 17 })}
-                  <span class="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-warning"></span>
+                  ${!state.isEmptyState && unrolledCount > 0 ? '<span class="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-warning"></span>' : ""}
+                </a>
+              </div>
+            </header>
+          `;
+        };
+
+        const renderUrgentAlertBanner = (computed) => {
+          const hasIdle = S.idleCapitalRub > 0;
+          const unrolled = computed.unrolledMaturities;
+          if (!hasIdle && unrolled.length === 0) return "";
+
+          const nextUnrolled = unrolled[0];
+          const headline = hasIdle
+            ? `${Kit.formatRub(S.idleCapitalRub)} sitting idle at 0%`
+            : `${unrolled.length} deposits (${Kit.formatCompactRub(computed.unrolledPrincipalRub)} RUB) have no rollover plan`;
+          const detail = hasIdle
+            ? "Reassign matured principal to avoid passive income drop-off."
+            : `Next unrolled: ${nextUnrolled.bank} (${nextUnrolled.date}) · up to -${Kit.formatCompactRub(computed.unrolledMonthlyRiskRub)}/mo at risk`;
+
+          return `
+            <a href="../maturities/index.html" class="group flex items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5 no-underline transition hover:border-warning/50" style="background: var(--token-warning-muted); border-color: rgba(245, 176, 65, 0.28);">
+              <div class="flex min-w-0 items-start gap-2.5">
+                <span class="mt-0.5 shrink-0 text-warning">${Kit.icon("alertTriangle", { size: 16 })}</span>
+                <div class="min-w-0">
+                  <div class="text-xs font-semibold text-foreground truncate">${headline}</div>
+                  <div class="mt-0.5 text-[11px] text-foreground-secondary tabular-nums truncate">${detail}</div>
+                </div>
+              </div>
+              <span class="inline-flex shrink-0 items-center gap-0.5 rounded-lg bg-warning/15 px-2.5 py-1 text-[11px] font-semibold text-warning group-hover:bg-warning/25 transition">
+                <span>Plan</span>
+                ${Kit.icon("chevronRight", { size: 13 })}
+              </span>
+            </a>
+          `;
+        };
+
+        const renderEffectiveYieldLine = (computed) => {
+          const ey = computed.effectiveYield;
+          const nomPct = ey.nominalAnnualRate * 100;
+          const taxPct = ey.afterTaxAnnualRate * 100;
+          const realPct = ey.realAnnualRate * 100;
+          const infActive = state.modes.inflationBasis !== "off";
+          const taxActive = state.modes.afterTax;
+
+          let mobileActiveText = `${nomPct.toFixed(2)}% nominal`;
+          let mobileActiveClass = "text-white";
+          let mobileSubText = "RUB 12.6% · USD 4.5%";
+
+          if (infActive) {
+            mobileActiveText = `${Kit.formatSignedPct(realPct, 2)} real`;
+            mobileActiveClass = realPct < 0 ? "text-negative" : "text-positive";
+            mobileSubText = `from ${nomPct.toFixed(2)}%`;
+          } else if (taxActive) {
+            mobileActiveText = `${taxPct.toFixed(2)}% after-tax`;
+            mobileActiveClass = "text-positive";
+            mobileSubText = `from ${nomPct.toFixed(2)}%`;
+          }
+
+          const desktopSegments = [
+            `<span class="text-white/90">${nomPct.toFixed(2)}% nominal</span>`,
+          ];
+          if (taxActive) {
+            desktopSegments.push(
+              `<span class="text-white/45">-&gt;</span><span class="text-positive font-semibold">${taxPct.toFixed(2)}% after-tax</span>`,
+            );
+          }
+          if (infActive) {
+            const realColor = realPct < 0 ? "text-negative" : "text-positive";
+            desktopSegments.push(
+              `<span class="text-white/45">-&gt;</span><span class="${realColor} font-semibold">${Kit.formatSignedPct(realPct, 2)} real</span>`,
+            );
+          }
+
+          return `
+            <div class="mt-2.5">
+              <button type="button" data-action="open-yield-modal" class="inline-flex lg:hidden max-w-full items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-xs font-medium tabular-nums hover:bg-white/16 transition">
+                <span class="font-semibold ${mobileActiveClass}">${mobileActiveText}</span>
+                <span class="text-white/65 truncate">(${mobileSubText})</span>
+                <span class="text-white/70 shrink-0">${Kit.icon("info", { size: 13 })}</span>
+              </button>
+
+              <div class="hidden lg:flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums">
+                <div class="inline-flex flex-wrap items-center gap-1.5">
+                  ${desktopSegments.join("")}
+                </div>
+                <button type="button" data-action="open-yield-modal" class="inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-medium text-white/85 hover:bg-white/18 transition">
+                  <span>RUB ${S.weightedYieldByCurrency.rub.ratePct.toFixed(1)}% · USD ${S.weightedYieldByCurrency.usd.ratePct.toFixed(1)}%</span>
+                  ${Kit.icon("info", { size: 12 })}
                 </button>
               </div>
             </div>
@@ -133,7 +344,11 @@
           const parts = Kit.formatRubParts(S.currentTotalRub);
           const modeTags = [];
           if (state.modes.afterTax) modeTags.push("After-Tax");
-          if (state.modes.inflation) modeTags.push("Real");
+          if (state.modes.inflationBasis === "official") {
+            modeTags.push("Official Inf.");
+          } else if (state.modes.inflationBasis === "personal") {
+            modeTags.push("Personal Inf.");
+          }
           const modeLabel =
             modeTags.length > 0 ? ` (${modeTags.join(" + ")})` : "";
 
@@ -175,13 +390,14 @@
                   <span class="ml-0.5 text-sm font-semibold" style="color: rgba(226, 236, 255, 0.86)">RUB</span>
                 </div>
 
-                <div class="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] font-medium tabular-nums">
+                <div class="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] font-medium tabular-nums">
                   <span class="inline-flex items-center gap-1 text-white">
                     ${Kit.icon("arrowUpRight", { size: 15, className: "text-positive" })}
                     +${Kit.formatRub(computed.currentMonthly)} / mo now${modeLabel}
                   </span>
-                  <span style="color: rgba(226, 236, 255, 0.80)">· ${S.avgYieldPct.toFixed(2)}% avg yield</span>
                 </div>
+
+                ${renderEffectiveYieldLine(computed)}
 
                 <div class="mt-5 grid grid-cols-4 gap-2">
                   ${actions
@@ -202,64 +418,76 @@
           `;
         };
 
-        const renderModeToggles = (computed, isMobile) => {
+        const renderModeToggles = (computed) => {
+          const taxMonthlyDelta = -Math.round(
+            S.baseMonthlyIncomeRub * S.taxDragRatio,
+          );
+          const infMeta = getInflationMeta();
+          const years = HORIZON_YEARS[state.horizon] || 1.5;
+          const previewInfRate =
+            infMeta.rate > 0 ? infMeta.rate : S.officialInflationAnnualRate;
           const lastBase =
             S.horizons[state.horizon].series[
               S.horizons[state.horizon].series.length - 1
             ];
-          const taxMonthlyDelta = -Math.round(
-            S.baseMonthlyIncomeRub * S.taxDragRatio,
+          const previewRealCap = Math.round(
+            lastBase.nominalCapital / Math.pow(1 + previewInfRate, years),
           );
-          const lastComputed = computed.points[computed.points.length - 1];
-          const inflationDelta =
-            lastComputed.realCapital - lastBase.nominalCapital;
+          const inflationDelta = previewRealCap - lastBase.nominalCapital;
 
-          const items = [
-            {
-              key: "afterTax",
-              label: "After-Tax",
-              iconName: "percent",
-              delta: isMobile
-                ? `${Kit.formatCompactRub(taxMonthlyDelta)}/mo`
-                : `${Kit.formatRub(taxMonthlyDelta, { signed: true })}/mo`,
-              activeColor: "text-positive border-positive/40 bg-positive-muted",
-              deltaColor: "text-positive",
-            },
-            {
-              key: "inflation",
-              label: "Inflation",
-              iconName: "trendingDown",
-              delta: `${Kit.formatCompactRub(inflationDelta)} real`,
-              activeColor:
-                "border-chart-inflation/45 bg-chart-inflation/15 text-foreground",
-              deltaColor: "text-chart-inflation",
-            },
-            {
-              key: "expenses",
-              label: "Expenses",
-              iconName: "receipt",
-              delta: `${computed.coveragePct}% · ${Kit.formatCompactRub(computed.monthlySurplus)}`,
-              activeColor: "border-warning/45 bg-warning-muted text-foreground",
-              deltaColor: "text-warning",
-            },
+          const inflationActive = state.modes.inflationBasis !== "off";
+          const inflationOptions = [
+            { id: "off", label: "Off" },
+            { id: "official", label: "Official 6.8%" },
+            { id: "personal", label: "Personal 12.5%" },
           ];
 
           return `
-            <section aria-label="Composable calculation modes" class="grid grid-cols-3 gap-2">
-              ${items
-                .map((item) => {
-                  const active = state.modes[item.key];
-                  return `
-                    <button type="button" data-action="toggle-mode" data-mode="${item.key}" class="rounded-2xl border px-2.5 sm:px-3 py-2.5 text-left transition ${active ? item.activeColor : "card-surface hover:border-border"}">
-                      <div class="flex items-center justify-between gap-1">
-                        <span class="text-xs font-semibold text-foreground truncate">${item.label}</span>
-                        <span class="${active ? item.deltaColor : "text-muted-foreground"} shrink-0">${Kit.icon(item.iconName, { size: 14 })}</span>
-                      </div>
-                      <div class="mt-1 text-[11px] font-medium tabular-nums truncate ${active ? item.deltaColor : "text-muted-foreground"}">${item.delta}</div>
-                    </button>
-                  `;
-                })
-                .join("")}
+            <section aria-label="Projection modifiers" class="card-surface rounded-[20px] p-4 sm:p-5">
+              <button type="button" role="switch" aria-checked="${state.modes.afterTax ? "true" : "false"}" data-action="toggle-after-tax" class="group flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-1.5 py-1 text-left transition hover:bg-white/[0.03]">
+                <div class="flex min-w-0 items-center gap-2.5">
+                  <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition ${state.modes.afterTax ? "bg-positive-muted text-positive" : "bg-secondary text-muted-foreground group-hover:text-foreground"}">
+                    ${Kit.icon("percent", { size: 14 })}
+                  </span>
+                  <div class="min-w-0">
+                    <div class="text-xs font-semibold text-foreground">After-Tax</div>
+                    <div class="text-[11px] tabular-nums ${state.modes.afterTax ? "text-positive font-medium" : "text-muted-foreground"}">
+                      ${Kit.formatRub(taxMonthlyDelta, { signed: true })}/mo · -${Math.round(S.taxDragRatio * 100)}% drag
+                    </div>
+                  </div>
+                </div>
+                <span class="relative inline-flex h-6 w-10 shrink-0 items-center rounded-full border transition duration-150 ${state.modes.afterTax ? "border-positive/60 bg-positive" : "border-border bg-secondary group-hover:border-muted-foreground/50"}">
+                  <span class="inline-block h-4.5 w-4.5 rounded-full bg-white shadow-sm transition-transform duration-150 ${state.modes.afterTax ? "translate-x-[18px]" : "translate-x-[2px]"}"></span>
+                </span>
+              </button>
+
+              <div class="mt-3 border-t border-border/60 pt-3">
+                <div class="mb-2 flex items-center justify-between gap-2 px-1.5">
+                  <div class="flex items-center gap-2">
+                    <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg transition ${inflationActive ? "bg-chart-inflation/18 text-chart-inflation" : "bg-secondary text-muted-foreground"}">
+                      ${Kit.icon("trendingDown", { size: 13 })}
+                    </span>
+                    <span class="text-xs font-semibold text-foreground">Inflation</span>
+                  </div>
+                  <span class="text-[11px] tabular-nums ${inflationActive ? "font-semibold text-chart-inflation" : "text-muted-foreground"}">
+                    ${inflationActive ? `${Kit.formatCompactRub(inflationDelta)} real (${computed.label})` : "Nominal (no deflation)"}
+                  </span>
+                </div>
+                <div role="radiogroup" aria-label="Inflation basis" class="grid grid-cols-3 gap-1 rounded-xl border border-border/80 bg-surface-inset p-1">
+                  ${inflationOptions
+                    .map((opt) => {
+                      const active = state.modes.inflationBasis === opt.id;
+                      const activeCls =
+                        opt.id === "off"
+                          ? "bg-secondary text-foreground border border-border shadow-xs"
+                          : "bg-chart-inflation/22 text-foreground border border-chart-inflation/55 shadow-xs";
+                      return `
+                        <button type="button" role="radio" aria-checked="${active ? "true" : "false"}" data-action="set-inflation" data-value="${opt.id}" class="cursor-pointer rounded-lg px-2 py-1.5 text-[11px] font-semibold tabular-nums transition duration-150 ${active ? activeCls : "border border-transparent text-muted-foreground hover:bg-white/[0.04] hover:text-foreground"}">${opt.label}</button>
+                      `;
+                    })
+                    .join("")}
+                </div>
+              </div>
             </section>
           `;
         };
@@ -288,17 +516,24 @@
           const plotH = h - padT - padB;
           const pts = computed.points;
           const isCapital = state.chartMetric === "capital";
+          const isPaid = state.monthlyBasis === "paid";
+          const infActive = state.modes.inflationBasis !== "off";
 
           const allValues = [];
           pts.forEach((p) => {
             if (isCapital) {
-              allValues.push(p.nominalCapital);
+              allValues.push(p.nominalCapital, p.investedCapital);
               if (state.modes.afterTax) allValues.push(p.afterTaxCapital);
-              if (state.modes.inflation) allValues.push(p.realCapital);
+              if (infActive) allValues.push(p.activeCapital, p.realCapital);
             } else {
-              allValues.push(p.monthlyNominal);
-              if (state.modes.afterTax) allValues.push(p.monthlyAfterTax);
-              if (state.modes.inflation) allValues.push(p.monthlyReal);
+              allValues.push(
+                p.monthlySelectedNominal,
+                p.monthlySelectedActive,
+                p.monthlyGhostActive,
+              );
+              if (state.modes.afterTax)
+                allValues.push(p.monthlySelectedAfterTax);
+              if (infActive) allValues.push(p.monthlySelectedReal);
               if (state.modes.expenses) allValues.push(S.monthlyExpensesRub);
             }
           });
@@ -306,7 +541,7 @@
           const rawMin = Math.min(...allValues);
           const rawMax = Math.max(...allValues);
           const span = Math.max(rawMax - rawMin, 1);
-          const minVal = rawMin - span * 0.12;
+          const minVal = Math.max(0, rawMin - span * 0.12);
           const maxVal = rawMax + span * 0.12;
 
           const toX = (idx) =>
@@ -315,21 +550,29 @@
           const toY = (val) =>
             padT + plotH - ((val - minVal) / (maxVal - minVal)) * plotH;
 
-          const nominalCoords = pts.map((p, i) => ({
+          const primaryCoords = pts.map((p, i) => ({
             x: toX(i),
-            y: toY(isCapital ? p.nominalCapital : p.monthlyNominal),
+            y: toY(isCapital ? p.nominalCapital : p.monthlySelectedNominal),
+          }));
+          const investedCoords = pts.map((p, i) => ({
+            x: toX(i),
+            y: toY(p.investedCapital),
+          }));
+          const ghostMonthlyCoords = pts.map((p, i) => ({
+            x: toX(i),
+            y: toY(p.monthlyGhostActive),
           }));
           const afterTaxCoords = pts.map((p, i) => ({
             x: toX(i),
-            y: toY(isCapital ? p.afterTaxCapital : p.monthlyAfterTax),
+            y: toY(isCapital ? p.afterTaxCapital : p.monthlySelectedAfterTax),
           }));
           const realCoords = pts.map((p, i) => ({
             x: toX(i),
-            y: toY(isCapital ? p.realCapital : p.monthlyReal),
+            y: toY(isCapital ? p.activeCapital : p.monthlySelectedActive),
           }));
 
-          const mainPath = buildSmoothPath(nominalCoords);
-          const areaPath = `${mainPath} L ${nominalCoords[nominalCoords.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${nominalCoords[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
+          const mainPath = buildSmoothPath(primaryCoords);
+          const areaPath = `${mainPath} L ${primaryCoords[primaryCoords.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${primaryCoords[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
 
           const gridTicks = [0, 0.5, 1].map((t) => {
             const val = minVal + (maxVal - minVal) * t;
@@ -342,51 +585,106 @@
               ? state.scrubIndex
               : pts.length - 1;
           const activePt = pts[activeIdx];
-          const activeCoord = nominalCoords[activeIdx];
+          const activeCoord = primaryCoords[activeIdx];
 
           const horizons = ["1Y", "18M", "3Y", "5Y"];
+          const infMeta = getInflationMeta();
+          const realDeltaNegative = computed.realVsInvestedDelta < 0;
 
           return `
-            <section class="card-surface rounded-[20px] p-4 sm:p-5">
+            <section class="card-surface rounded-[20px] p-5">
               <div class="flex flex-wrap items-start justify-between gap-2.5">
-                <div>
+                <div class="min-w-0">
                   <h2 class="text-base font-semibold text-foreground">Projection</h2>
                   <p class="mt-0.5 text-xs text-muted-foreground tabular-nums">
-                    By ${computed.endLabel}: <span class="font-semibold text-foreground">${Kit.formatRub(computed.heroCapital)}</span>
-                    <span class="ml-1 font-medium text-positive">(+${Kit.formatCompactRub(computed.gain)} / +${computed.gainPct.toFixed(1)}%)</span>
+                    By ${computed.endLabel}: <span class="font-semibold text-foreground">${Kit.formatRub(computed.endCapital)}</span>
+                    ${
+                      infActive
+                        ? `<span class="ml-1 font-medium ${realDeltaNegative ? "text-negative" : "text-positive"}">(${Kit.formatRub(computed.realVsInvestedDelta, { signed: true })} vs invested)</span>`
+                        : `<span class="ml-1 font-medium text-positive">(+${Kit.formatCompactRub(computed.endEarned)} earned)</span>`
+                    }
                   </p>
                 </div>
-                <div class="flex items-center gap-1 rounded-full bg-surface-inset p-1 border border-border">
-                  <button type="button" data-action="set-metric" data-value="capital" class="rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${isCapital ? "chip-active" : "text-muted-foreground hover:text-foreground"}">Capital</button>
-                  <button type="button" data-action="set-metric" data-value="monthly" class="rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${!isCapital ? "chip-active" : "text-muted-foreground hover:text-foreground"}">Monthly</button>
+                <div class="flex shrink-0 items-center gap-1 rounded-full bg-surface-inset p-1 border border-border">
+                  <button type="button" data-action="set-metric" data-value="capital" class="cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${isCapital ? "chip-active" : "text-muted-foreground hover:text-foreground"}">Capital</button>
+                  <button type="button" data-action="set-metric" data-value="monthly" class="cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${!isCapital ? "chip-active" : "text-muted-foreground hover:text-foreground"}">Monthly</button>
                 </div>
               </div>
 
-              <div class="mt-3 flex items-center justify-between gap-2">
-                <div class="flex items-center gap-1.5">
+              <div class="mt-3.5 grid grid-cols-2 divide-x divide-border/60 rounded-2xl border border-border/60 bg-surface-inset/70">
+                <div class="px-3.5 py-2.5 min-w-0">
+                  <div class="text-[11px] text-muted-foreground">Invested capital</div>
+                  <div class="mt-0.5 text-sm font-bold text-foreground tabular-nums">${Kit.formatRub(computed.endInvested)}</div>
+                  <div class="mt-0.5 text-[10px] text-subtle-foreground tabular-nums truncate">Opening ${Kit.formatCompactRub(computed.openingCapitalRub)} + Net +${Kit.formatCompactRub(computed.netContributionsRub)}</div>
+                </div>
+                <div class="px-3.5 py-2.5 min-w-0">
+                  <div class="text-[11px] text-muted-foreground">Earned interest (${computed.label})</div>
+                  <div class="mt-0.5 text-sm font-bold text-positive tabular-nums">+${Kit.formatRub(computed.endEarned)}</div>
+                  <div class="mt-0.5 text-[10px] text-subtle-foreground tabular-nums truncate">+${computed.earnedPctOnInvested.toFixed(1)}% on invested${state.modes.afterTax ? " · after-tax" : ""}${infActive ? ` · ${infMeta.basis}` : ""}</div>
+                </div>
+              </div>
+
+              <div class="mt-3.5 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                   ${horizons
                     .map(
                       (hz) => `
-                      <button type="button" data-action="set-horizon" data-value="${hz}" class="rounded-full px-2.5 py-1 text-[11px] font-semibold tabular-nums transition ${state.horizon === hz ? "chip-active" : "chip-inactive"}">${hz}</button>
+                      <button type="button" data-action="set-horizon" data-value="${hz}" class="shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold tabular-nums transition ${state.horizon === hz ? "chip-active" : "chip-inactive"}">${hz}</button>
                     `,
                     )
                     .join("")}
                 </div>
-                <div class="flex flex-wrap items-center gap-2.5 text-[11px] text-muted-foreground">
-                  <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-chart-nominal"></span>Nominal</span>
-                  ${state.modes.afterTax ? '<span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-chart-after-tax"></span>Tax</span>' : ""}
-                  ${state.modes.inflation ? '<span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-chart-inflation"></span>Real</span>' : ""}
-                </div>
+
+                ${
+                  !isCapital
+                    ? `
+                      <div class="flex items-center gap-1 rounded-full bg-surface-inset p-0.5 border border-border">
+                        <button type="button" data-action="set-monthly-basis" data-value="accrued" class="cursor-pointer rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${!isPaid ? "chip-active" : "text-muted-foreground hover:text-foreground"}">Accrued</button>
+                        <button type="button" data-action="set-monthly-basis" data-value="paid" class="cursor-pointer rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${isPaid ? "chip-active" : "text-muted-foreground hover:text-foreground"}">Paid</button>
+                      </div>
+                    `
+                    : `
+                      <div class="flex flex-wrap items-center gap-2.5 text-[11px] text-muted-foreground">
+                        <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-chart-nominal"></span>Total</span>
+                        <span class="inline-flex items-center gap-1"><span class="h-0.5 w-2.5 bg-foreground-secondary/60"></span>Invested</span>
+                        ${state.modes.afterTax ? '<span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-chart-after-tax"></span>Tax</span>' : ""}
+                        ${infActive ? `<span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-chart-inflation"></span>Real (${infMeta.ratePct.toFixed(1)}%)</span>` : ""}
+                      </div>
+                    `
+                }
               </div>
 
-              <div class="relative mt-4">
-                <div class="mb-2 flex items-center justify-between gap-2 border-b border-border/50 pb-2 text-xs">
+              ${
+                !isCapital
+                  ? `
+                    <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                      <span>${isPaid ? "Paid: actual cash payouts (incl. maturity lump sums)" : "Accrued: smoothed monthly earned run-rate"}</span>
+                      <div class="flex items-center gap-2">
+                        <button type="button" data-action="toggle-expenses" class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium tabular-nums transition ${state.modes.expenses ? "border-warning/45 bg-warning-muted text-warning" : "border-border bg-secondary text-muted-foreground hover:text-foreground"}">
+                          <span class="h-1.5 w-1.5 rounded-full ${state.modes.expenses ? "bg-warning" : "bg-muted-foreground"}"></span>
+                          <span>Target ${Kit.formatCompactRub(S.monthlyExpensesRub)}</span>
+                        </button>
+                      </div>
+                    </div>
+                  `
+                  : ""
+              }
+
+              <div class="relative mt-3.5">
+                <div class="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-border/50 pb-2 text-xs">
                   <div class="min-w-0">
                     <span class="font-semibold text-foreground tabular-nums">${activePt.label}</span>
                     <span class="ml-1.5 text-muted-foreground truncate">· ${activePt.event}</span>
                   </div>
-                  <div class="shrink-0 font-semibold text-foreground tabular-nums">
-                    ${Kit.formatRub(isCapital ? activePt.activeCapital : activePt.activeMonthly)}
+                  <div class="flex shrink-0 items-center gap-2.5 tabular-nums">
+                    ${
+                      isCapital
+                        ? `<span class="text-[11px] text-muted-foreground">Inv ${Kit.formatCompactRub(activePt.investedCapital)} · <span class="text-positive">+${Kit.formatCompactRub(activePt.activeEarned)}</span></span>`
+                        : `<span class="text-[11px] text-muted-foreground">${isPaid ? "Accrued" : "Paid"} ${Kit.formatCompactRub(activePt.monthlyGhostActive)}</span>`
+                    }
+                    <span class="font-semibold text-foreground">
+                      ${Kit.formatRub(isCapital ? activePt.activeCapital : activePt.monthlySelectedActive)}
+                    </span>
                   </div>
                 </div>
 
@@ -414,6 +712,13 @@
                   }
 
                   <path d="${areaPath}" fill="url(#proj-area-fill)" />
+
+                  ${
+                    isCapital
+                      ? `<path d="${buildSmoothPath(investedCoords)}" fill="none" stroke="var(--token-foreground-secondary)" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="3 3" stroke-linecap="round" />`
+                      : `<path d="${buildSmoothPath(ghostMonthlyCoords)}" fill="none" stroke="var(--token-muted-foreground)" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="3 3" stroke-linecap="round" />`
+                  }
+
                   <path d="${mainPath}" fill="none" stroke="var(--token-chart-nominal)" stroke-width="2.25" stroke-linecap="round" />
 
                   ${
@@ -423,7 +728,7 @@
                   }
 
                   ${
-                    state.modes.inflation
+                    infActive
                       ? `<path d="${buildSmoothPath(realCoords)}" fill="none" stroke="var(--token-chart-inflation)" stroke-width="1.75" stroke-dasharray="4 3" stroke-linecap="round" />`
                       : ""
                   }
@@ -494,15 +799,18 @@
           const statusIsSurplus = computed.monthlySurplus >= 0;
 
           return `
-            <section class="card-surface rounded-[20px] p-4 sm:p-5">
-              <div class="flex items-center justify-between gap-2">
+            <section class="card-surface rounded-[20px] p-5">
+              <div class="flex items-start justify-between gap-2">
                 <div>
                   <h2 class="text-base font-semibold text-foreground">Expense Coverage</h2>
-                  <p class="text-[11px] text-muted-foreground">Manual target · ${Kit.formatRub(S.monthlyExpensesRub)}/mo</p>
+                  <p class="mt-0.5 text-[11px] text-muted-foreground tabular-nums">Target · ${Kit.formatRub(S.monthlyExpensesRub)}/mo</p>
                 </div>
-                <span class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${statusIsSurplus ? "bg-positive-muted text-positive" : "bg-warning-muted text-warning"}">
-                  ${statusIsSurplus ? "Covered" : "Shortfall"}
-                </span>
+                <div class="flex shrink-0 items-center gap-1.5">
+                  <span class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${statusIsSurplus ? "bg-positive-muted text-positive" : "bg-warning-muted text-warning"}">
+                    ${statusIsSurplus ? "Covered" : "Shortfall"}
+                  </span>
+                  <a href="../settings/index.html" class="inline-flex h-6 items-center rounded-full border border-border bg-secondary px-2 text-[11px] font-medium text-muted-foreground hover:text-foreground no-underline transition">Edit</a>
+                </div>
               </div>
 
               <div class="mt-2 flex flex-col items-center">
@@ -526,7 +834,7 @@
 
                 <div class="mt-3 w-full space-y-1.5 border-t border-border/60 pt-3 text-xs tabular-nums">
                   <div class="flex items-center justify-between">
-                    <span class="text-muted-foreground">Passive income (now)</span>
+                    <span class="text-muted-foreground">Passive income (now${state.modes.afterTax ? ", after-tax" : ""})</span>
                     <span class="font-semibold text-foreground">${Kit.formatRub(computed.currentMonthly)}/mo</span>
                   </div>
                   <div class="flex items-center justify-between">
@@ -541,40 +849,63 @@
 
         const renderIncomeBars = (computed) => {
           const pts = computed.points;
-          const startMonthly = pts[0].activeMonthly;
-          const peakMonthly = Math.max(...pts.map((p) => p.activeMonthly));
-          const endMonthly = pts[pts.length - 1].activeMonthly;
+          const isPaid = state.monthlyBasis === "paid";
+          const startMonthly = pts[0].monthlySelectedActive;
+          const peakMonthly = Math.max(
+            ...pts.map((p) => p.monthlySelectedActive),
+          );
+          const endMonthly = pts[pts.length - 1].monthlySelectedActive;
+          const avgMonthly = Math.round(
+            pts.reduce((sum, p) => sum + p.monthlySelectedActive, 0) /
+              pts.length,
+          );
+
+          const peakDeltaPct =
+            startMonthly > 0
+              ? ((peakMonthly - startMonthly) / startMonthly) * 100
+              : 0;
+          const endDeltaPct =
+            startMonthly > 0
+              ? ((endMonthly - startMonthly) / startMonthly) * 100
+              : 0;
+          const hasSharpDrop = endDeltaPct <= -25;
 
           const bars = [
             {
-              label: "Oct 26",
+              role: "Now",
+              sub: "Oct 26",
               value: startMonthly,
-              delta: "Start",
-              highlight: true,
+              delta: "Baseline",
+              variant: "primary",
             },
             {
-              label: `Peak (${computed.peakLabel})`,
+              role: "Peak",
+              sub: computed.peakLabel,
               value: peakMonthly,
-              delta: `+${(((peakMonthly - startMonthly) / startMonthly) * 100).toFixed(1)}%`,
-              highlight: false,
+              delta: Kit.formatSignedPct(peakDeltaPct, 1),
+              variant: "muted",
             },
             {
-              label: computed.endLabel,
+              role: `End (${computed.label})`,
+              sub: computed.endLabel,
               value: endMonthly,
-              delta: `${(((endMonthly - startMonthly) / startMonthly) * 100).toFixed(1)}%`,
-              highlight: false,
+              delta: Kit.formatSignedPct(endDeltaPct, 1),
+              variant: hasSharpDrop ? "drop" : "muted",
             },
           ];
           const maxBar = Math.max(...bars.map((b) => b.value), 1);
 
           return `
-            <section class="card-surface rounded-[20px] p-4 sm:p-5">
-              <div class="flex items-center justify-between gap-2">
-                <h2 class="text-base font-semibold text-foreground">Monthly Income</h2>
-                <span class="text-xs font-medium text-muted-foreground tabular-nums">${computed.label} forecast</span>
+            <section class="card-surface rounded-[20px] p-5">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h2 class="text-base font-semibold text-foreground">Monthly Income</h2>
+                  <p class="mt-0.5 text-[11px] text-muted-foreground tabular-nums">Start vs Peak vs Horizon end · ${isPaid ? "Paid" : "Accrued"}</p>
+                </div>
+                <span class="rounded-full border border-border bg-surface-inset px-2.5 py-0.5 text-[11px] font-semibold text-foreground-secondary tabular-nums">${computed.label}</span>
               </div>
 
-              <svg viewBox="0 0 300 144" class="mt-3 w-full" role="img" aria-label="Comparative monthly income bars">
+              <svg viewBox="0 0 300 156" class="mt-3 w-full" role="img" aria-label="Monthly income milestones across selected horizon">
                 <defs>
                   <linearGradient id="bar-grad-primary" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stop-color="var(--token-chart-bar-primary-start)" />
@@ -584,74 +915,119 @@
                     <stop offset="0%" stop-color="var(--token-chart-bar-muted-start)" />
                     <stop offset="100%" stop-color="var(--token-chart-bar-muted-end)" />
                   </linearGradient>
+                  <linearGradient id="bar-grad-drop" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="var(--token-negative)" stop-opacity="0.72" />
+                    <stop offset="100%" stop-color="var(--token-negative)" stop-opacity="0.16" />
+                  </linearGradient>
                 </defs>
+                <line x1="16" y1="118" x2="284" y2="118" stroke="var(--token-border)" stroke-width="1" />
                 ${bars
                   .map((b, idx) => {
-                    const colCenter = 50 + idx * 100;
+                    const colCenter = 52 + idx * 98;
                     const barW = 54;
                     const barH = Math.max(
-                      26,
+                      8,
                       Math.round((b.value / maxBar) * 76),
                     );
                     const barX = colCenter - barW / 2;
                     const barY = 118 - barH;
-                    const deltaColor = b.delta.startsWith("-")
-                      ? "var(--token-negative)"
-                      : "var(--token-positive)";
+                    const gradId =
+                      b.variant === "primary"
+                        ? "bar-grad-primary"
+                        : b.variant === "drop"
+                          ? "bar-grad-drop"
+                          : "bar-grad-muted";
+                    const deltaColor =
+                      b.delta === "Baseline"
+                        ? "var(--token-muted-foreground)"
+                        : b.delta.startsWith("-")
+                          ? "var(--token-negative)"
+                          : "var(--token-positive)";
                     return `
                       <text x="${colCenter}" y="${barY - 18}" text-anchor="middle" fill="${deltaColor}" font-size="10.5" font-weight="600" class="tabular-nums">${b.delta}</text>
                       <text x="${colCenter}" y="${barY - 5}" text-anchor="middle" fill="var(--token-foreground)" font-size="11.5" font-weight="600" class="tabular-nums">${Kit.formatCompactRub(b.value)}</text>
-                      <rect x="${barX}" y="${barY}" width="${barW}" height="${barH}" rx="8" fill="url(#${b.highlight ? "bar-grad-primary" : "bar-grad-muted"})" />
-                      <text x="${colCenter}" y="136" text-anchor="middle" fill="var(--token-muted-foreground)" font-size="10.5">${b.label}</text>
+                      <rect x="${barX}" y="${barY}" width="${barW}" height="${barH}" rx="6" fill="url(#${gradId})" />
+                      <text x="${colCenter}" y="134" text-anchor="middle" fill="var(--token-foreground-secondary)" font-size="10.5" font-weight="600">${b.role}</text>
+                      <text x="${colCenter}" y="148" text-anchor="middle" fill="var(--token-subtle-foreground)" font-size="10" class="tabular-nums">${b.sub}</text>
                     `;
                   })
                   .join("")}
               </svg>
 
-              <div class="mt-3 grid grid-cols-2 gap-2.5">
-                <div class="inset-well rounded-[14px] p-3">
-                  <div class="text-[11px] text-muted-foreground">Peak monthly (${computed.label})</div>
-                  <div class="mt-0.5 text-sm font-bold text-foreground tabular-nums">${Kit.formatRub(peakMonthly)}</div>
-                  <div class="mt-0.5 text-[10px] text-subtle-foreground">${computed.peakLabel}</div>
+              ${
+                hasSharpDrop
+                  ? `
+                    <div class="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-negative/25 bg-negative-muted/70 px-3 py-2 text-[11px]">
+                      <span class="text-foreground-secondary">Drops by ${computed.endLabel}: deposits mature to 0% idle</span>
+                      <a href="../maturities/index.html" class="shrink-0 font-semibold text-negative hover:underline no-underline">Plan</a>
+                    </div>
+                  `
+                  : ""
+              }
+
+              <div class="mt-3 grid grid-cols-2 divide-x divide-border/60 rounded-2xl border border-border/60 bg-surface-inset/70">
+                <div class="px-3.5 py-2.5">
+                  <div class="text-[11px] text-muted-foreground">Avg monthly (${computed.label})</div>
+                  <div class="mt-0.5 text-sm font-bold text-foreground tabular-nums">${Kit.formatRub(avgMonthly)}</div>
+                  <div class="mt-0.5 text-[10px] text-subtle-foreground">${isPaid ? "paid cash flow" : "accrued run-rate"}</div>
                 </div>
-                <div class="inset-well rounded-[14px] p-3">
-                  <div class="text-[11px] text-muted-foreground">Net gain (${computed.label})</div>
-                  <div class="mt-0.5 text-sm font-bold text-positive tabular-nums">+${Kit.formatRub(computed.gain)}</div>
-                  <div class="mt-0.5 text-[10px] text-subtle-foreground">vs Oct 2026 start</div>
+                <div class="px-3.5 py-2.5">
+                  <div class="text-[11px] text-muted-foreground">Peak (${computed.peakLabel})</div>
+                  <div class="mt-0.5 text-sm font-bold text-positive tabular-nums">${Kit.formatRub(peakMonthly)}</div>
+                  <div class="mt-0.5 text-[10px] text-subtle-foreground tabular-nums">${Kit.formatSignedPct(peakDeltaPct, 1)} vs start</div>
                 </div>
               </div>
             </section>
           `;
         };
 
-        const renderMaturities = () => {
+        const renderMaturities = (computed) => {
+          const items = computed.horizonMaturities;
           return `
-            <section class="card-surface rounded-[20px] p-4 sm:p-5">
-              <div class="mb-3 flex items-center justify-between">
-                <h2 class="text-base font-semibold text-foreground">Upcoming Maturities</h2>
-                <button type="button" data-action="quick-toast" data-label="Open Maturities view" class="inline-flex items-center gap-0.5 text-xs font-medium text-muted-foreground hover:text-foreground">
+            <section class="card-surface rounded-[20px] p-5">
+              <div class="mb-3 flex items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-base font-semibold text-foreground">Upcoming Maturities</h2>
+                  <p class="text-[11px] text-muted-foreground tabular-nums">${items.length} within ${computed.label} horizon · tap to plan</p>
+                </div>
+                <a href="../maturities/index.html" class="inline-flex shrink-0 items-center gap-0.5 text-xs font-medium text-muted-foreground hover:text-foreground no-underline">
                   <span>See all</span>
                   ${Kit.icon("chevronRight", { size: 14 })}
-                </button>
+                </a>
               </div>
               <div class="divide-y divide-border/60">
-                ${S.maturities
+                ${items
                   .map((m) => {
                     const isWarn = m.severity === "warning";
+                    const isNeg = m.severity === "negative";
+                    const dotCls = isNeg
+                      ? "bg-negative"
+                      : isWarn
+                        ? "bg-warning"
+                        : "bg-muted-foreground";
+                    const deltaCls = isNeg
+                      ? "text-negative"
+                      : isWarn
+                        ? "text-warning"
+                        : "text-muted-foreground";
                     return `
-                      <div class="flex items-center justify-between gap-3 py-3 first:pt-1 last:pb-1">
+                      <a href="../maturities/index.html?focus=${m.id}" class="-mx-2 flex items-center justify-between gap-3 rounded-xl px-2 py-3 first:pt-2 last:pb-2 no-underline transition hover:bg-secondary/60">
                         <div class="min-w-0">
                           <div class="flex items-center gap-2">
-                            <span class="h-2 w-2 shrink-0 rounded-full ${isWarn ? "bg-warning" : "bg-negative"}"></span>
+                            <span class="h-2 w-2 shrink-0 rounded-full ${dotCls}"></span>
                             <span class="text-sm font-semibold text-foreground truncate">${m.bank}</span>
+                            ${state.isDraftDirty && m.draftModified ? '<span class="shrink-0 rounded-full bg-warning-muted px-1.5 py-0.5 text-[10px] font-semibold text-warning">Draft</span>' : ""}
                           </div>
                           <div class="mt-0.5 text-xs text-muted-foreground tabular-nums truncate">${m.date} · ${m.action}</div>
                         </div>
-                        <div class="shrink-0 text-right tabular-nums">
-                          <div class="text-xs font-semibold text-foreground">${m.principal}</div>
-                          <div class="mt-0.5 text-[11px] font-semibold ${isWarn ? "text-warning" : "text-negative"}">${Kit.formatRub(m.deltaMonthlyRub)}/mo</div>
+                        <div class="flex shrink-0 items-center gap-2">
+                          <div class="text-right tabular-nums">
+                            <div class="text-xs font-semibold text-foreground">${m.principal}</div>
+                            <div class="mt-0.5 text-[11px] font-semibold ${deltaCls}">${Kit.formatRub(m.deltaMonthlyRub)}/mo</div>
+                          </div>
+                          <span class="text-subtle-foreground">${Kit.icon("chevronRight", { size: 14 })}</span>
                         </div>
-                      </div>
+                      </a>
                     `;
                   })
                   .join("")}
@@ -696,14 +1072,20 @@
           );
 
           return `
-            <section class="card-surface rounded-[20px] p-4 sm:p-5">
+            <section class="card-surface rounded-[20px] p-5">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 class="text-base font-semibold text-foreground">Instruments (${S.instruments.length})</h2>
-                <div class="flex items-center gap-1.5">
+                <div class="flex items-center gap-2">
+                  <h2 class="text-base font-semibold text-foreground">Instruments (${S.instruments.length})</h2>
+                  <a href="../portfolio/index.html" class="inline-flex items-center gap-0.5 text-xs font-medium text-muted-foreground hover:text-foreground no-underline">
+                    <span>Manage</span>
+                    ${Kit.icon("chevronRight", { size: 13 })}
+                  </a>
+                </div>
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                   ${filters
                     .map(
                       (f) => `
-                      <button type="button" data-action="set-filter" data-value="${f.id}" class="rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${state.instrumentFilter === f.id ? "chip-active" : "chip-inactive"}">${f.label}</button>
+                      <button type="button" data-action="set-filter" data-value="${f.id}" class="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${state.instrumentFilter === f.id ? "chip-active" : "chip-inactive"}">${f.label}</button>
                     `,
                     )
                     .join("")}
@@ -713,15 +1095,19 @@
               <div class="mt-3 divide-y divide-border/60">
                 ${visible
                   .map((inst) => {
+                    const showDraft = state.isDraftDirty && inst.draftStatus;
                     return `
-                      <div class="py-3 first:pt-1 last:pb-1">
+                      <div class="py-3 first:pt-1 last:pb-1 ${showDraft ? "rounded-xl bg-warning-muted/40 px-2.5 -mx-2.5 my-1 border border-warning/25" : ""}">
                         <div class="flex items-center justify-between gap-2.5">
                           <div class="flex min-w-0 items-center gap-3">
                             <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-secondary text-foreground-secondary">
                               ${Kit.icon(inst.icon, { size: 16 })}
                             </div>
                             <div class="min-w-0">
-                              <div class="text-sm font-semibold text-foreground truncate">${inst.name}</div>
+                              <div class="flex items-center gap-1.5">
+                                <span class="text-sm font-semibold text-foreground truncate">${inst.name}</span>
+                                ${showDraft ? `<span class="shrink-0 rounded-full bg-warning-muted px-1.5 py-0.5 text-[10px] font-semibold text-warning capitalize">${inst.draftStatus}</span>` : ""}
+                              </div>
                               <div class="text-xs text-muted-foreground tabular-nums truncate">${inst.ratePct.toFixed(1)}% p.a. · ${inst.maturityDate}</div>
                             </div>
                           </div>
@@ -750,74 +1136,184 @@
           `;
         };
 
-        const renderToast = () => {
-          if (!state.toast) return "";
+        const renderYieldBreakdownModal = (computed) => {
+          if (!state.yieldModalOpen) return "";
+          const ey = computed.effectiveYield;
+          const nomPct = ey.nominalAnnualRate * 100;
+          const taxPct = ey.afterTaxAnnualRate * 100;
+          const realPct = ey.realAnnualRate * 100;
+          const infMeta = getInflationMeta();
+          const rub = S.weightedYieldByCurrency.rub;
+          const usd = S.weightedYieldByCurrency.usd;
+
+          const body = `
+            <div class="space-y-4">
+              <div class="space-y-2">
+                <div class="text-xs font-semibold text-muted-foreground">Effective Yield Chain</div>
+                <div class="space-y-1.5 rounded-2xl inset-well p-3.5 text-xs tabular-nums">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-muted-foreground">Weighted nominal yield</span>
+                    <span class="font-semibold text-foreground">${nomPct.toFixed(2)}% p.a.</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-muted-foreground">After-tax (${state.modes.afterTax ? `-${Math.round(S.taxDragRatio * 100)}% drag` : "off"})</span>
+                    <span class="font-semibold ${state.modes.afterTax ? "text-positive" : "text-muted-foreground"}">${taxPct.toFixed(2)}% p.a.</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2 border-t border-border/60 pt-2">
+                    <span class="text-foreground font-medium">Real yield (${infMeta.shortLabel})</span>
+                    <span class="text-sm font-bold ${state.modes.inflationBasis === "off" ? "text-foreground" : realPct < 0 ? "text-negative" : "text-positive"}">${state.modes.inflationBasis === "off" ? `${realPct.toFixed(2)}%` : Kit.formatSignedPct(realPct, 2)} p.a.</span>
+                  </div>
+                </div>
+                <p class="text-[11px] leading-relaxed text-muted-foreground">
+                  Computed with the exact Fisher equation: (1 + effective) / (1 + inflation) - 1. Switch between Off, Official (6.8%), and Personal (12.5%) inflation to compare purchasing power.
+                </p>
+              </div>
+
+              <div class="space-y-2">
+                <div class="text-xs font-semibold text-muted-foreground">Multi-Currency Breakdown (FX: 1 USD = ${S.fxUsdToRub} RUB)</div>
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between gap-3 rounded-2xl border border-border/70 bg-secondary/40 px-3.5 py-2.5 text-xs tabular-nums">
+                    <div>
+                      <div class="font-semibold text-foreground">RUB instruments (${rub.sharePct.toFixed(0)}%)</div>
+                      <div class="text-[11px] text-muted-foreground">${rub.totalLabel}</div>
+                    </div>
+                    <div class="text-right">
+                      <div class="font-bold text-foreground">${rub.ratePct.toFixed(1)}% p.a.</div>
+                      <div class="text-[10px] text-muted-foreground">weighted nominal</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-between gap-3 rounded-2xl border border-border/70 bg-secondary/40 px-3.5 py-2.5 text-xs tabular-nums">
+                    <div>
+                      <div class="font-semibold text-foreground">USD instruments (${usd.sharePct.toFixed(0)}%)</div>
+                      <div class="text-[11px] text-muted-foreground">${usd.nativeLabel} · ${usd.totalLabel}</div>
+                    </div>
+                    <div class="text-right">
+                      <div class="font-bold text-foreground">${usd.ratePct.toFixed(1)}% p.a.</div>
+                      <div class="text-[10px] text-muted-foreground">weighted nominal</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+
+          return Kit.renderSheetModal({
+            id: "yield-breakdown-modal",
+            title: "Effective Portfolio Yield",
+            subtitle: "Active-balance-weighted rate under selected modes",
+            body,
+            closeAction: "close-modal",
+            maxWidth: "sm:max-w-md",
+          });
+        };
+
+        const renderEmptyState = () => {
+          const highlights = [
+            {
+              iconName: "percent",
+              title: "Tax & Real Inflation",
+              desc: "Compare nominal, after-tax, official (6.8%), and personal (12.5%) real yield side by side.",
+            },
+            {
+              iconName: "calendarClock",
+              title: "Maturity Drop-Off Alerts",
+              desc: "Spot deposits maturing to 0% idle cash early and plan rollovers with before/after deltas.",
+            },
+            {
+              iconName: "receipt",
+              title: "Expense Coverage",
+              desc: "Track how much of your monthly living target is covered by passive income today and ahead.",
+            },
+          ];
+
           return `
-            <div class="fixed bottom-5 right-5 z-50 glass-tooltip flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium text-foreground">
-              <span class="h-2 w-2 rounded-full bg-positive"></span>
-              <span>${state.toast}</span>
+            <div class="mx-auto max-w-2xl space-y-5 pt-2 sm:pt-6">
+              <section class="card-surface rounded-[24px] p-6 sm:p-8 text-center">
+                <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-border bg-secondary text-ring">
+                  ${Kit.icon("sparkles", { size: 22 })}
+                </div>
+                <h2 class="mt-4 text-xl font-bold tracking-[-0.02em] text-foreground">Start projecting your passive income</h2>
+                <p class="mx-auto mt-2 max-w-md text-xs sm:text-sm leading-relaxed text-muted-foreground">
+                  Add your term deposits and savings accounts to simulate compound growth, maturity rollovers, taxes, and real purchasing power - all stored locally on your device.
+                </p>
+                <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-2.5">
+                  <button type="button" data-action="load-sample" class="inline-flex h-11 w-full sm:w-auto cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:opacity-90 transition">
+                    ${Kit.icon("sparkles", { size: 16 })}
+                    <span>Load sample portfolio</span>
+                  </button>
+                  <a href="../portfolio/index.html" class="inline-flex h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-border bg-secondary px-5 text-sm font-semibold text-foreground hover:border-ring/50 no-underline transition">
+                    ${Kit.icon("plus", { size: 16 })}
+                    <span>Add first instrument</span>
+                  </a>
+                </div>
+              </section>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                ${highlights
+                  .map(
+                    (h) => `
+                    <div class="card-surface rounded-[20px] p-4">
+                      <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-secondary text-foreground-secondary">
+                        ${Kit.icon(h.iconName, { size: 16 })}
+                      </div>
+                      <h3 class="mt-3 text-xs font-semibold text-foreground">${h.title}</h3>
+                      <p class="mt-1 text-[11px] leading-relaxed text-muted-foreground">${h.desc}</p>
+                    </div>
+                  `,
+                  )
+                  .join("")}
+              </div>
             </div>
           `;
         };
 
         const render = () => {
           const computed = getComputedHorizon();
-          const isMobile = state.viewport === "mobile";
-          const draftBlock = state.isDraftDirty
-            ? `<div class="mb-3.5">${Kit.renderWorkingDraftBar({ compact: isMobile })}</div>`
-            : "";
+          const draftBlock =
+            state.isDraftDirty && !state.isEmptyState
+              ? `<div class="mb-4 lg:mb-5">${Kit.renderWorkingDraftBar({ compact: false })}</div>`
+              : "";
 
-          const bodyContent = isMobile
+          const bodyContent = state.isEmptyState
             ? `
-              ${renderHeader(true, computed)}
-              ${draftBlock}
-              <div class="space-y-5">
-                <div class="space-y-3">
-                  ${renderHeroCard(computed)}
-                  ${renderModeToggles(computed, true)}
-                </div>
-                ${renderProjectionChart(computed)}
-                ${renderExpenseGauge(computed)}
-                ${renderIncomeBars(computed)}
-                ${renderMaturities()}
-                ${renderInstruments()}
-              </div>
+              ${renderHeader(computed)}
+              ${renderEmptyState()}
             `
             : `
-              ${renderHeader(false, computed)}
+              ${renderHeader(computed)}
               ${draftBlock}
-              <div class="grid grid-cols-12 gap-6 items-start">
-                <div class="col-span-7 space-y-6">
-                  <div class="space-y-3">
-                    ${renderHeroCard(computed)}
-                    ${renderModeToggles(computed, false)}
-                  </div>
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
+                <div class="lg:col-span-7 space-y-4 lg:space-y-5">
+                  ${renderHeroCard(computed)}
+                  ${renderModeToggles(computed)}
+                  ${renderUrgentAlertBanner(computed)}
                   ${renderProjectionChart(computed)}
-                  ${renderInstruments()}
+                  <div class="hidden lg:block">
+                    ${renderInstruments()}
+                  </div>
                 </div>
-                <div class="col-span-5 space-y-6">
+                <div class="lg:col-span-5 space-y-4 lg:space-y-5">
                   ${renderExpenseGauge(computed)}
                   ${renderIncomeBars(computed)}
-                  ${renderMaturities()}
+                  ${renderMaturities(computed)}
+                  <div class="lg:hidden">
+                    ${renderInstruments()}
+                  </div>
                 </div>
               </div>
             `;
 
           const root = document.getElementById("app");
-          root.innerHTML = `
-            ${Kit.renderPreviewToolbar({
-              screenTitle: "Overview",
-              viewport: state.viewport,
-              isDraftDirty: state.isDraftDirty,
-            })}
-            ${Kit.renderViewportShell({
-              viewport: state.viewport,
-              activeTab: "overview",
-              scenario: S,
-              content: bodyContent,
-            })}
-            ${renderToast()}
-          `;
+          root.innerHTML = Kit.renderAppShell({
+            activeTab: "overview",
+            scenario: S,
+            content: bodyContent,
+            isDraftDirty: state.isDraftDirty,
+            isEmptyState: state.isEmptyState,
+            previewExpanded: state.previewExpanded,
+            modal: renderYieldBreakdownModal(computed),
+            toast: state.toast,
+          });
         };
 
         let toastTimer = null;
@@ -831,24 +1327,44 @@
           }, 2200);
         };
 
+        Kit.bindModalDismiss(() => {
+          if (state.yieldModalOpen) {
+            state.yieldModalOpen = false;
+            render();
+          }
+        });
+
         document.addEventListener("click", (event) => {
           const target = event.target.closest("[data-action]");
           if (!target) return;
           const action = target.getAttribute("data-action");
           const value = target.getAttribute("data-value");
 
-          if (action === "set-viewport") {
-            state.viewport = value;
+          if (action === "toggle-preview-overlay") {
+            state.previewExpanded = !state.previewExpanded;
             render();
           } else if (action === "toggle-draft") {
             state.isDraftDirty = !state.isDraftDirty;
             render();
+          } else if (action === "toggle-empty") {
+            state.isEmptyState = !state.isEmptyState;
+            state.yieldModalOpen = false;
+            render();
+          } else if (action === "load-sample") {
+            state.isEmptyState = false;
+            showToast("Sample portfolio loaded");
           } else if (action === "revert-draft") {
             state.isDraftDirty = false;
             showToast("Reverted to saved baseline");
           } else if (action === "save-draft") {
             state.isDraftDirty = false;
             showToast("Baseline saved");
+          } else if (action === "open-yield-modal") {
+            state.yieldModalOpen = true;
+            render();
+          } else if (action === "close-modal") {
+            state.yieldModalOpen = false;
+            render();
           } else if (action === "set-horizon") {
             state.horizon = value;
             state.scrubIndex = null;
@@ -856,9 +1372,17 @@
           } else if (action === "set-metric") {
             state.chartMetric = value;
             render();
-          } else if (action === "toggle-mode") {
-            const modeKey = target.getAttribute("data-mode");
-            state.modes[modeKey] = !state.modes[modeKey];
+          } else if (action === "set-monthly-basis") {
+            state.monthlyBasis = value;
+            render();
+          } else if (action === "toggle-after-tax") {
+            state.modes.afterTax = !state.modes.afterTax;
+            render();
+          } else if (action === "set-inflation") {
+            state.modes.inflationBasis = value;
+            render();
+          } else if (action === "toggle-expenses") {
+            state.modes.expenses = !state.modes.expenses;
             render();
           } else if (action === "set-filter") {
             state.instrumentFilter = value;
