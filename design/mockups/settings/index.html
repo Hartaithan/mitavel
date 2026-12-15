@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mitavel - Settings Mockup (Nocturnal Cobalt)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../../tokens.css" />
+    <script src="../shared/theme.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="../shared/icons.js"></script>
+    <script src="../shared/format.js"></script>
+    <script src="../shared/scenario-horizons.js"></script>
+    <script src="../shared/scenario.js"></script>
+    <script src="../shared/kit.js"></script>
+  </head>
+  <body
+    class="min-h-screen bg-background text-foreground selection:bg-primary selection:text-primary-foreground"
+  >
+    <div id="app"></div>
+
+    <script>
+      (() => {
+        const Kit = window.MitavelKit;
+        const S = Kit.CANONICAL_SCENARIO;
+        const P = S.settingsPresets;
+
+        const SAMPLE_BACKUP_JSON = JSON.stringify(
+          {
+            schemaVersion: P.backupSummary.schemaVersion,
+            exportedAt: "2026-10-01T09:15:00Z",
+            displayCurrency: P.displayCurrency,
+            fxRates: { USD_RUB: P.fxUsdToRub },
+            instruments: S.instruments.map((i) => ({
+              id: i.id,
+              name: i.name,
+              kind: i.kind,
+              currency: i.currency,
+              balance: i.nativeBalance,
+              annualRatePct: i.ratePct,
+            })),
+            cashFlows: S.cashFlows.map((c) => ({
+              id: c.id,
+              title: c.title,
+              amountRub: c.amountRub,
+              frequency: c.frequency,
+            })),
+          },
+          null,
+          2,
+        );
+
+        const state = {
+          isDraftDirty: false,
+          isEmptyState: false,
+          previewExpanded: false,
+          language: P.language,
+          displayCurrency: P.displayCurrency,
+          fxUsdToRub: P.fxUsdToRub,
+          taxPresetId: P.tax.activePresetId,
+          taxTiming: P.tax.timing,
+          officialInflationPct: P.inflation.officialRatePct,
+          personalInflationPct: P.inflation.personalRatePct,
+          monthlyExpensesRub: P.expenses.monthlyTargetRub,
+          indexExpensesWithInflation: P.expenses.indexWithInflation,
+          spendFromYield: P.expenses.spendFromYield,
+          lastExportedAt: P.backupSummary.lastExportedAt,
+          modal: null,
+          importText: SAMPLE_BACKUP_JSON,
+          toast: null,
+        };
+
+        const getActiveTaxPreset = () =>
+          P.tax.presets.find((pr) => pr.id === state.taxPresetId) ||
+          P.tax.presets[0];
+
+        const getScenarioSnapshot = () => ({
+          ...S,
+          displayCurrency: state.displayCurrency,
+          fxUsdToRub: Number(state.fxUsdToRub) || S.fxUsdToRub,
+        });
+
+        const renderHeader = () => {
+          return `
+            <header class="mb-5 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <h1 class="text-[22px] lg:text-[26px] font-bold leading-tight tracking-[-0.02em] text-foreground">Settings</h1>
+                <p class="mt-1 text-xs text-muted-foreground">Currency, calculation modes, and backup</p>
+              </div>
+              <a href="../overview/index.html" class="inline-flex h-10 sm:h-9 shrink-0 items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 text-xs font-semibold text-foreground hover:border-ring/50 no-underline transition">
+                ${Kit.icon("layoutGrid", { size: 14 })}
+                <span>Overview</span>
+              </a>
+            </header>
+          `;
+        };
+
+        const renderSwitch = (action, checked, label, desc) => {
+          return `
+            <button type="button" role="switch" aria-checked="${checked ? "true" : "false"}" data-action="${action}" class="group flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-2 py-2 text-left transition hover:bg-white/[0.03]">
+              <div class="min-w-0">
+                <div class="text-xs font-semibold text-foreground">${label}</div>
+                <div class="mt-0.5 text-[11px] text-muted-foreground leading-snug">${desc}</div>
+              </div>
+              <span class="relative inline-flex h-6 w-10 shrink-0 items-center rounded-full border transition duration-150 ${checked ? "border-primary/70 bg-primary" : "border-border bg-secondary group-hover:border-muted-foreground/50"}">
+                <span class="inline-block h-4.5 w-4.5 rounded-full bg-white shadow-sm transition-transform duration-150 ${checked ? "translate-x-[18px]" : "translate-x-[2px]"}"></span>
+              </span>
+            </button>
+          `;
+        };
+
+        const renderGeneralCard = () => {
+          const fx = Math.max(1, Number(state.fxUsdToRub) || 90);
+          const usdPreviewRub = Math.round(5000 * fx);
+
+          return `
+            <section class="card-surface rounded-[20px] p-5 space-y-5">
+              <div class="flex items-center gap-2.5">
+                <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-secondary text-ring">
+                  ${Kit.icon("globe", { size: 16 })}
+                </span>
+                <div>
+                  <h2 class="text-base font-semibold text-foreground">General</h2>
+                  <p class="text-xs text-muted-foreground">Interface language, display currency, and manual FX</p>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-semibold text-muted-foreground mb-1.5">Language</label>
+                <div class="grid grid-cols-2 gap-1.5 rounded-xl border border-border bg-surface-inset p-1">
+                  ${P.languages
+                    .map(
+                      (lang) => `
+                      <button type="button" data-action="set-language" data-value="${lang.id}" class="cursor-pointer rounded-lg py-2 text-xs font-semibold transition ${state.language === lang.id ? "bg-secondary text-foreground border border-border" : "text-muted-foreground hover:text-foreground"}">
+                        ${lang.nativeLabel}
+                      </button>
+                    `,
+                    )
+                    .join("")}
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-semibold text-muted-foreground mb-1.5">Display currency</label>
+                <div class="grid grid-cols-2 gap-1.5 rounded-xl border border-border bg-surface-inset p-1">
+                  ${P.currencies
+                    .map(
+                      (cur) => `
+                      <button type="button" data-action="set-currency" data-value="${cur.id}" class="cursor-pointer rounded-lg py-2 text-xs font-semibold transition ${state.displayCurrency === cur.id ? "bg-secondary text-foreground border border-border" : "text-muted-foreground hover:text-foreground"}">${cur.label}</button>
+                    `,
+                    )
+                    .join("")}
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <label class="text-[11px] font-semibold text-muted-foreground">Manual FX rate (1 USD to RUB)</label>
+                  <span class="text-[11px] text-muted-foreground tabular-nums">$5,000 = ${Kit.formatRub(usdPreviewRub)}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <div class="relative flex-1">
+                    <input
+                      type="number"
+                      step="0.5"
+                      data-settings-field="fxUsdToRub"
+                      value="${state.fxUsdToRub}"
+                      class="h-10 w-full rounded-xl border border-border bg-surface-inset px-3 pr-14 text-sm font-bold tabular-nums text-foreground focus:border-ring focus:outline-none"
+                    />
+                    <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted-foreground">RUB</span>
+                  </div>
+                  <button type="button" data-action="bump-fx" data-delta="-1" class="h-11 sm:h-10 w-11 sm:w-10 cursor-pointer rounded-xl border border-border bg-secondary text-sm font-semibold text-foreground-secondary hover:text-foreground transition">-1</button>
+                  <button type="button" data-action="bump-fx" data-delta="1" class="h-11 sm:h-10 w-11 sm:w-10 cursor-pointer rounded-xl border border-border bg-secondary text-sm font-semibold text-foreground-secondary hover:text-foreground transition">+1</button>
+                </div>
+                <p class="mt-1.5 text-[11px] text-muted-foreground">Updates converted portfolio totals only. Native USD instrument balances remain untouched.</p>
+              </div>
+            </section>
+          `;
+        };
+
+        const renderTaxCard = () => {
+          const activePreset = getActiveTaxPreset();
+          return `
+            <section class="card-surface rounded-[20px] p-5 space-y-4">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-positive-muted text-positive">
+                    ${Kit.icon("percent", { size: 16 })}
+                  </span>
+                  <div>
+                    <h2 class="text-base font-semibold text-foreground">Tax Engine</h2>
+                    <p class="text-xs text-muted-foreground">Applied when After-Tax mode is enabled on Overview</p>
+                  </div>
+                </div>
+                <span class="shrink-0 rounded-full bg-positive-muted px-2.5 py-0.5 text-[11px] font-semibold text-positive tabular-nums">
+                  ~${Math.round(activePreset.effectiveDragRatio * 100)}% drag
+                </span>
+              </div>
+
+              <div class="space-y-2">
+                <label class="block text-[11px] font-semibold text-muted-foreground">Tax preset & brackets</label>
+                ${P.tax.presets
+                  .map((pr) => {
+                    const active = pr.id === state.taxPresetId;
+                    return `
+                      <button type="button" data-action="set-tax-preset" data-value="${pr.id}" class="flex w-full cursor-pointer items-start justify-between gap-3 rounded-2xl border p-3 text-left transition ${active ? "border-positive/50 bg-positive-muted/15" : "border-border bg-surface-inset hover:border-muted-foreground/50"}">
+                        <div class="min-w-0">
+                          <div class="text-xs font-semibold text-foreground">${pr.label}</div>
+                          <div class="mt-0.5 text-[11px] text-muted-foreground">${pr.summary}</div>
+                        </div>
+                        <span class="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full border ${active ? "border-positive bg-positive text-background" : "border-border"}">
+                          ${active ? Kit.icon("check", { size: 11, strokeWidth: 2.5 }) : ""}
+                        </span>
+                      </button>
+                    `;
+                  })
+                  .join("")}
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-semibold text-muted-foreground mb-1.5">Tax payment timing</label>
+                <div class="grid grid-cols-2 gap-1.5 rounded-xl border border-border bg-surface-inset p-1">
+                  ${[
+                    { id: "at_payout", label: "At payout" },
+                    { id: "annual_settlement", label: "Annual (Dec)" },
+                  ]
+                    .map(
+                      (opt) => `
+                      <button type="button" data-action="set-tax-timing" data-value="${opt.id}" class="cursor-pointer rounded-lg px-2 py-2 text-xs font-semibold whitespace-nowrap transition ${state.taxTiming === opt.id ? "bg-secondary text-foreground border border-border" : "text-muted-foreground hover:text-foreground"}">${opt.label}</button>
+                    `,
+                    )
+                    .join("")}
+                </div>
+              </div>
+            </section>
+          `;
+        };
+
+        const renderInflationAndExpensesCard = () => {
+          const activeTax = getActiveTaxPreset();
+          const offRate =
+            Math.max(0, Number(state.officialInflationPct) || 0) / 100;
+          const perRate =
+            Math.max(0, Number(state.personalInflationPct) || 0) / 100;
+
+          const eyOfficial = Kit.computeEffectiveYield({
+            nominalAnnualRate: S.avgYieldPct / 100,
+            afterTaxEnabled: true,
+            taxDragRatio: activeTax.effectiveDragRatio,
+            inflationBasis: "official",
+            officialInflationRate: offRate,
+            personalInflationRate: perRate,
+          });
+          const eyPersonal = Kit.computeEffectiveYield({
+            nominalAnnualRate: S.avgYieldPct / 100,
+            afterTaxEnabled: true,
+            taxDragRatio: activeTax.effectiveDragRatio,
+            inflationBasis: "personal",
+            officialInflationRate: offRate,
+            personalInflationRate: perRate,
+          });
+
+          const offRealPct = eyOfficial.realAnnualRate * 100;
+          const perRealPct = eyPersonal.realAnnualRate * 100;
+
+          const targetExp = Math.max(
+            1,
+            Number(state.monthlyExpensesRub) || 55000,
+          );
+          const covPct = Math.round((S.baseMonthlyIncomeRub / targetExp) * 100);
+
+          return `
+            <section class="card-surface rounded-[20px] p-5 space-y-5">
+              <div class="space-y-4">
+                <div class="flex items-center gap-2.5">
+                  <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-chart-inflation/18 text-chart-inflation">
+                    ${Kit.icon("trendingDown", { size: 16 })}
+                  </span>
+                  <div>
+                    <h2 class="text-base font-semibold text-foreground">Inflation Rates</h2>
+                    <p class="text-xs text-muted-foreground">Powers the 3-state Off / Official / Personal selector on Overview</p>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Official inflation (% / yr)</label>
+                    <input type="number" step="0.1" data-settings-field="officialInflationPct" value="${state.officialInflationPct}" class="h-10 w-full rounded-xl border border-border bg-surface-inset px-3 text-sm font-bold tabular-nums text-foreground focus:border-ring focus:outline-none" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Personal / real (% / yr)</label>
+                    <input type="number" step="0.1" data-settings-field="personalInflationPct" value="${state.personalInflationPct}" class="h-10 w-full rounded-xl border border-border bg-surface-inset px-3 text-sm font-bold tabular-nums text-foreground focus:border-ring focus:outline-none" />
+                  </div>
+                </div>
+
+                <div class="rounded-2xl inset-well p-3.5 text-xs tabular-nums space-y-2">
+                  <div class="flex items-center justify-between gap-3">
+                    <span class="text-muted-foreground">Official real (${Number(state.officialInflationPct || 0).toFixed(1)}%)</span>
+                    <span class="shrink-0 whitespace-nowrap font-bold ${offRealPct < 0 ? "text-negative" : "text-positive"}">${Kit.formatSignedPct(offRealPct, 2)} p.a.</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-3">
+                    <span class="text-muted-foreground">Personal real (${Number(state.personalInflationPct || 0).toFixed(1)}%)</span>
+                    <span class="shrink-0 whitespace-nowrap font-bold ${perRealPct < 0 ? "text-negative" : "text-positive"}">${Kit.formatSignedPct(perRealPct, 2)} p.a.</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="border-t border-border/60 pt-5 space-y-3.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2.5">
+                    <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-warning-muted text-warning">
+                      ${Kit.icon("receipt", { size: 16 })}
+                    </span>
+                    <div>
+                      <h2 class="text-base font-semibold text-foreground">Monthly Expenses</h2>
+                      <p class="text-xs text-muted-foreground">Living cost benchmark for Expense Coverage gauge</p>
+                    </div>
+                  </div>
+                  <span class="shrink-0 rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-semibold text-foreground tabular-nums">${covPct}% covered</span>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Monthly target (${state.displayCurrency})</label>
+                  <input type="number" step="1000" data-settings-field="monthlyExpensesRub" value="${state.monthlyExpensesRub}" class="h-10 w-full rounded-xl border border-border bg-surface-inset px-3 text-sm font-bold tabular-nums text-foreground focus:border-ring focus:outline-none" />
+                </div>
+
+                <div class="space-y-1">
+                  ${renderSwitch(
+                    "toggle-index-expenses",
+                    state.indexExpensesWithInflation,
+                    "Index target with active inflation",
+                    "Grows monthly expense target over the horizon when Official or Personal inflation is enabled.",
+                  )}
+                  ${renderSwitch(
+                    "toggle-spend-from-yield",
+                    state.spendFromYield,
+                    "Spend from yield (drawdown mode)",
+                    "Deducts monthly expenses from earned interest instead of compounding 100% of payouts.",
+                  )}
+                </div>
+              </div>
+            </section>
+          `;
+        };
+
+        const renderDataBackupCard = () => {
+          const instCount = state.isEmptyState
+            ? 0
+            : P.backupSummary.instrumentsCount;
+          const cfCount = state.isEmptyState
+            ? 0
+            : P.backupSummary.cashFlowsCount;
+
+          return `
+            <section class="card-surface rounded-[20px] p-5 space-y-4">
+              <div class="flex items-center gap-2.5">
+                <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-secondary text-foreground-secondary">
+                  ${Kit.icon("shieldCheck", { size: 16 })}
+                </span>
+                <div>
+                  <h2 class="text-base font-semibold text-foreground">Data & Backup</h2>
+                  <p class="text-xs text-muted-foreground">100% local-first storage with versioned JSON snapshots</p>
+                </div>
+              </div>
+
+              <div class="rounded-2xl inset-well p-3.5 text-xs tabular-nums space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-muted-foreground">Stored locally</span>
+                  <span class="font-semibold text-foreground">${instCount} instruments · ${cfCount} cash-flow rules</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-muted-foreground">Schema version</span>
+                  <span class="font-semibold text-foreground-secondary">v${P.backupSummary.schemaVersion} (validated)</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-muted-foreground">Last JSON export</span>
+                  <span class="text-foreground-secondary">${state.lastExportedAt}</span>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button type="button" data-action="open-export-modal" class="flex h-11 sm:h-10 cursor-pointer items-center justify-center gap-2 rounded-xl border border-border bg-secondary px-3.5 text-xs font-semibold text-foreground hover:border-ring/50 transition">
+                  ${Kit.icon("download", { size: 15 })}
+                  <span>Export JSON backup</span>
+                </button>
+                <button type="button" data-action="open-import-modal" class="flex h-11 sm:h-10 cursor-pointer items-center justify-center gap-2 rounded-xl border border-border bg-secondary px-3.5 text-xs font-semibold text-foreground hover:border-ring/50 transition">
+                  ${Kit.icon("upload", { size: 15 })}
+                  <span>Import JSON backup</span>
+                </button>
+              </div>
+
+              <div class="border-t border-border/60 pt-4">
+                <button type="button" data-action="open-reset-modal" class="flex h-11 sm:h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-destructive/40 bg-negative-muted/40 px-3.5 text-xs font-semibold text-negative hover:bg-negative-muted/70 transition">
+                  ${Kit.icon("trash", { size: 15 })}
+                  <span>Reset portfolio</span>
+                </button>
+              </div>
+            </section>
+          `;
+        };
+
+        const renderModal = () => {
+          if (!state.modal) return "";
+
+          if (state.modal === "export") {
+            const body = `
+              <div class="space-y-3">
+                <p class="text-xs text-muted-foreground">Full versioned snapshot of instruments, cash flows, and calculation settings. No account or cloud sync required.</p>
+                <pre class="mockup-scroll max-h-64 overflow-auto rounded-2xl border border-border bg-surface-inset p-3.5 text-[11px] leading-relaxed text-foreground-secondary tabular-nums">${SAMPLE_BACKUP_JSON}</pre>
+              </div>
+            `;
+            const footer = `
+              <div class="grid grid-cols-2 sm:flex items-center justify-end gap-2.5">
+                <button type="button" data-action="close-modal" class="h-11 sm:h-9 cursor-pointer rounded-xl border border-border bg-secondary px-4 text-xs font-semibold text-foreground-secondary hover:text-foreground transition">Close</button>
+                <button type="button" data-action="confirm-export" class="inline-flex h-11 sm:h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground hover:opacity-90 transition">
+                  ${Kit.icon("download", { size: 14 })}
+                  <span>Download .json</span>
+                </button>
+              </div>
+            `;
+            return Kit.renderSheetModal({
+              id: "export-backup-modal",
+              title: "Export JSON Backup",
+              subtitle: `Schema v${P.backupSummary.schemaVersion} · mitavel-backup-2026-10-01.json`,
+              body,
+              footer,
+              closeAction: "close-modal",
+              maxWidth: "sm:max-w-lg",
+            });
+          }
+
+          if (state.modal === "import") {
+            let parsed = null;
+            let parseError = null;
+            try {
+              parsed = JSON.parse(state.importText);
+              if (!parsed || !Array.isArray(parsed.instruments)) {
+                parseError = "Missing required instruments array.";
+              }
+            } catch (_err) {
+              parseError = "Invalid JSON syntax.";
+            }
+
+            const body = `
+              <div class="space-y-3.5">
+                <p class="text-xs text-muted-foreground">Paste a Mitavel JSON backup below to validate schema integrity before replacing your local portfolio.</p>
+                <textarea id="import-json-textarea" rows="8" class="mockup-scroll w-full rounded-2xl border border-border bg-surface-inset p-3 text-[11px] font-mono text-foreground focus:border-ring focus:outline-none">${state.importText}</textarea>
+                ${
+                  parseError
+                    ? `<div class="rounded-xl border border-negative/40 bg-negative-muted/30 px-3 py-2 text-xs font-medium text-negative">${parseError}</div>`
+                    : `<div class="rounded-2xl border border-positive/35 bg-positive-muted/15 p-3.5 text-xs space-y-1 tabular-nums">
+                        <div class="flex items-center gap-1.5 font-semibold text-positive">
+                          ${Kit.icon("check", { size: 14 })}
+                          <span>Valid Mitavel backup (Schema v${parsed.schemaVersion || 3})</span>
+                        </div>
+                        <div class="text-foreground-secondary">${parsed.instruments.length} instruments · ${(parsed.cashFlows || []).length} cash-flow rules · Display ${parsed.displayCurrency || "RUB"}</div>
+                      </div>`
+                }
+              </div>
+            `;
+            const footer = `
+              <div class="grid grid-cols-2 sm:flex items-center justify-end gap-2.5">
+                <button type="button" data-action="close-modal" class="h-11 sm:h-9 cursor-pointer rounded-xl border border-border bg-secondary px-4 text-xs font-semibold text-foreground-secondary hover:text-foreground transition">Cancel</button>
+                <button type="button" data-action="confirm-import" ${parseError ? "disabled" : ""} class="h-11 sm:h-9 cursor-pointer rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground transition ${parseError ? "opacity-40 cursor-not-allowed" : "hover:opacity-90"}">Replace portfolio</button>
+              </div>
+            `;
+            return Kit.renderSheetModal({
+              id: "import-backup-modal",
+              title: "Import JSON Backup",
+              subtitle:
+                "Zod schema validation runs before any state is overwritten",
+              body,
+              footer,
+              closeAction: "close-modal",
+              maxWidth: "sm:max-w-lg",
+            });
+          }
+
+          if (state.modal === "reset") {
+            const body = `
+              <div class="space-y-3">
+                <div class="flex items-start gap-3 rounded-2xl border border-negative/35 bg-negative-muted/25 p-3.5">
+                  <span class="mt-0.5 shrink-0 text-negative">${Kit.icon("alertTriangle", { size: 18 })}</span>
+                  <div class="text-xs leading-relaxed text-foreground-secondary">
+                    This permanently clears all <span class="font-semibold text-foreground">6 instruments</span>, <span class="font-semibold text-foreground">3 cash-flow rules</span>, and any unsaved Working Draft from local storage. Export a JSON backup first if you want a recovery point.
+                  </div>
+                </div>
+              </div>
+            `;
+            const footer = `
+              <div class="grid grid-cols-2 sm:flex items-center justify-end gap-2.5">
+                <button type="button" data-action="close-modal" class="h-11 sm:h-9 cursor-pointer rounded-xl border border-border bg-secondary px-4 text-xs font-semibold text-foreground-secondary hover:text-foreground transition">Cancel</button>
+                <button type="button" data-action="confirm-reset" class="h-11 sm:h-9 cursor-pointer rounded-xl bg-destructive px-4 text-xs font-semibold text-destructive-foreground hover:opacity-90 transition">Reset everything</button>
+              </div>
+            `;
+            return Kit.renderSheetModal({
+              id: "reset-portfolio-modal",
+              title: "Reset Portfolio?",
+              subtitle:
+                "Destructive local action - cannot be undone without a backup",
+              body,
+              footer,
+              closeAction: "close-modal",
+              maxWidth: "sm:max-w-md",
+            });
+          }
+
+          return "";
+        };
+
+        const render = () => {
+          const draftBlock = state.isDraftDirty
+            ? `<div class="mb-4 lg:mb-5">${Kit.renderWorkingDraftBar({ compact: false })}</div>`
+            : "";
+
+          const bodyContent = `
+            ${renderHeader()}
+            ${draftBlock}
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+              <div class="lg:col-span-6 space-y-5 lg:space-y-6">
+                ${renderGeneralCard()}
+                <div class="hidden lg:block">
+                  ${renderDataBackupCard()}
+                </div>
+              </div>
+              <div class="lg:col-span-6 space-y-5 lg:space-y-6">
+                ${renderTaxCard()}
+                ${renderInflationAndExpensesCard()}
+                <div class="lg:hidden">
+                  ${renderDataBackupCard()}
+                </div>
+              </div>
+            </div>
+          `;
+
+          const root = document.getElementById("app");
+          root.innerHTML = Kit.renderAppShell({
+            activeTab: "settings",
+            scenario: getScenarioSnapshot(),
+            content: bodyContent,
+            isDraftDirty: state.isDraftDirty,
+            isEmptyState: state.isEmptyState,
+            previewExpanded: state.previewExpanded,
+            modal: renderModal(),
+            toast: state.toast,
+          });
+        };
+
+        let toastTimer = null;
+        const showToast = (msg) => {
+          state.toast = msg;
+          render();
+          if (toastTimer) clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => {
+            state.toast = null;
+            render();
+          }, 2200);
+        };
+
+        Kit.bindModalDismiss(() => {
+          if (state.modal) {
+            state.modal = null;
+            render();
+          }
+        });
+
+        document.addEventListener("input", (event) => {
+          const target = event.target;
+          if (target.id === "import-json-textarea") {
+            state.importText = target.value;
+            const pos = target.selectionStart;
+            render();
+            const reArea = document.getElementById("import-json-textarea");
+            if (reArea) {
+              reArea.focus();
+              reArea.setSelectionRange(pos, pos);
+            }
+            return;
+          }
+          const field = target.getAttribute("data-settings-field");
+          if (field) {
+            state[field] = target.value;
+            const activeVal = target.value;
+            render();
+            const reInput = document.querySelector(
+              `[data-settings-field="${field}"]`,
+            );
+            if (reInput) {
+              reInput.focus();
+              reInput.value = activeVal;
+            }
+          }
+        });
+
+        document.addEventListener("click", (event) => {
+          const target = event.target.closest("[data-action]");
+          if (!target) return;
+          const action = target.getAttribute("data-action");
+          const value = target.getAttribute("data-value");
+
+          if (action === "toggle-preview-overlay") {
+            state.previewExpanded = !state.previewExpanded;
+            render();
+          } else if (action === "toggle-draft") {
+            state.isDraftDirty = !state.isDraftDirty;
+            render();
+          } else if (action === "toggle-empty") {
+            state.isEmptyState = !state.isEmptyState;
+            render();
+          } else if (action === "revert-draft") {
+            state.isDraftDirty = false;
+            showToast("Reverted to saved baseline");
+          } else if (action === "save-draft") {
+            state.isDraftDirty = false;
+            showToast("Baseline saved");
+          } else if (action === "set-language") {
+            state.language = value;
+            showToast(
+              value === "ru"
+                ? "Language preference set to Russian (ru)"
+                : "Language preference set to English (en)",
+            );
+          } else if (action === "set-currency") {
+            state.displayCurrency = value;
+            showToast(`Display currency switched to ${value}`);
+          } else if (action === "bump-fx") {
+            const delta = Number(target.getAttribute("data-delta")) || 0;
+            state.fxUsdToRub = Math.max(
+              1,
+              (Number(state.fxUsdToRub) || 90) + delta,
+            );
+            render();
+          } else if (action === "set-tax-preset") {
+            state.taxPresetId = value;
+            showToast("Tax preset updated");
+          } else if (action === "set-tax-timing") {
+            state.taxTiming = value;
+            render();
+          } else if (action === "toggle-index-expenses") {
+            state.indexExpensesWithInflation =
+              !state.indexExpensesWithInflation;
+            render();
+          } else if (action === "toggle-spend-from-yield") {
+            state.spendFromYield = !state.spendFromYield;
+            render();
+          } else if (action === "open-export-modal") {
+            state.modal = "export";
+            render();
+          } else if (action === "open-import-modal") {
+            state.modal = "import";
+            render();
+          } else if (action === "open-reset-modal") {
+            state.modal = "reset";
+            render();
+          } else if (action === "close-modal") {
+            state.modal = null;
+            render();
+          } else if (action === "confirm-export") {
+            state.lastExportedAt = "2026-10-01 15:40";
+            state.modal = null;
+            showToast("JSON backup exported");
+          } else if (action === "confirm-import") {
+            state.isEmptyState = false;
+            state.modal = null;
+            showToast("Backup validated and imported");
+          } else if (action === "confirm-reset") {
+            state.isEmptyState = true;
+            state.isDraftDirty = false;
+            state.modal = null;
+            showToast("Portfolio reset to empty state");
+          }
+        });
+
+        render();
+      })();
+    </script>
+  </body>
+</html>

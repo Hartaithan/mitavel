@@ -50,7 +50,7 @@ All four screens follow `design/DESIGN.md` ("Nocturnal Cobalt") and map cleanly 
   - Horizon synchronization: the horizon selector (`1Y` / `18M` / `3Y` / `5Y`) lives in the `Projection` card and synchronizes `Projection`, `Invested vs Earned` summary, `Monthly Income` bars (`Start / Peak / End`), and `Upcoming Maturities` preview, while the Hero card and current `Expense Coverage` stay anchored to "now".
   - Projection card: separates `Invested capital` (`Opening + Net contributions`) from `Earned interest`, and when switched to `Monthly` shows an explicit `Accrued` / `Paid` toggle pill with distinct curves/bars.
   - Clicking a specific deposit in `Upcoming Maturities` deep-links to `../maturities/index.html?focus=<id>` to highlight that event and allow opening its `Plan Rollover` sheet in one click.
-  - First-run Empty State / Onboarding preview (`Load sample portfolio` + `Add first instrument`).
+  - First-run Empty State / Onboarding preview (`Add first instrument` + `Import JSON backup`).
 
 - **`design/mockups/portfolio/index.html`** _(new)_:
   - Summary header strip (active capital, idle capital, weighted nominal yield with per-currency breakdown, instrument & rule counts).
@@ -76,7 +76,7 @@ All four screens follow `design/DESIGN.md` ("Nocturnal Cobalt") and map cleanly 
     - **Tax Engine**: Country preset selector (`Central-bank exemption + progressive`, `Flat withholding`, `Tax-free`), custom rate/exemption/bracket summary, and payment timing (`Withheld on payout` vs `Annual calendar-year lump sum`).
     - **Inflation**: Editable **Official Inflation** (`6.8%`) and **Personal / Real Inflation** (`12.5%`) annual rates with explanation of how they map to Overview's 3-state selector.
     - **Monthly Expenses**: Editable target monthly amount (`55,000 RUB`), inflation-indexing toggle, and spend-from-yield drawdown toggle.
-  - **Data & Backup**: Export JSON backup, Import JSON backup (with validation preview), Load Sample Portfolio, and Reset Portfolio (destructive confirmation).
+  - **Data & Backup**: Export JSON backup, Import JSON backup (with validation preview), and Reset Portfolio (destructive confirmation).
 
 ### 3. Compact-Viewport Overflow & `ru` Expansion Rules (`390px`)
 

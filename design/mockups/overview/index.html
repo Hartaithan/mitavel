@@ -234,16 +234,16 @@
           const unrolledCount = computed.unrolledMaturities.length;
 
           return `
-            <header class="mb-4 flex items-start justify-between gap-3">
+            <header class="mb-5 flex items-center justify-between gap-3">
               <div class="min-w-0">
                 <h1 class="text-[22px] lg:text-[26px] font-bold leading-tight tracking-[-0.02em] text-foreground">Overview</h1>
-                <p class="mt-0.5 text-xs text-muted-foreground tabular-nums truncate">${subtitle}</p>
+                <p class="mt-1 text-xs text-muted-foreground tabular-nums truncate">${subtitle}</p>
               </div>
               <div class="flex shrink-0 items-center gap-2">
-                <a href="../portfolio/index.html" class="glass-control flex h-9 w-9 items-center justify-center rounded-full text-foreground-secondary hover:text-foreground no-underline" aria-label="Search portfolio">
+                <a href="../portfolio/index.html" class="glass-control flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center rounded-full text-foreground-secondary hover:text-foreground no-underline" aria-label="Search portfolio">
                   ${Kit.icon("search", { size: 17 })}
                 </a>
-                <a href="../maturities/index.html" class="glass-control relative flex h-9 w-9 items-center justify-center rounded-full text-foreground-secondary hover:text-foreground no-underline" aria-label="Upcoming maturities">
+                <a href="../maturities/index.html" class="glass-control relative flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center rounded-full text-foreground-secondary hover:text-foreground no-underline" aria-label="Upcoming maturities">
                   ${Kit.icon("bell", { size: 17 })}
                   ${!state.isEmptyState && unrolledCount > 0 ? '<span class="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-warning"></span>' : ""}
                 </a>
@@ -260,21 +260,21 @@
           const nextUnrolled = unrolled[0];
           const headline = hasIdle
             ? `${Kit.formatRub(S.idleCapitalRub)} sitting idle at 0%`
-            : `${unrolled.length} deposits (${Kit.formatCompactRub(computed.unrolledPrincipalRub)} RUB) have no rollover plan`;
+            : `${unrolled.length} deposits need a rollover plan`;
           const detail = hasIdle
             ? "Reassign matured principal to avoid passive income drop-off."
-            : `Next unrolled: ${nextUnrolled.bank} (${nextUnrolled.date}) · up to -${Kit.formatCompactRub(computed.unrolledMonthlyRiskRub)}/mo at risk`;
+            : `${Kit.formatCompactRub(computed.unrolledPrincipalRub)} RUB maturing · up to -${Kit.formatCompactRub(computed.unrolledMonthlyRiskRub)}/mo at risk`;
 
           return `
-            <a href="../maturities/index.html" class="group flex items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5 no-underline transition hover:border-warning/50" style="background: var(--token-warning-muted); border-color: rgba(245, 176, 65, 0.28);">
+            <a href="../maturities/index.html" class="group flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 no-underline transition hover:border-warning/50" style="background: var(--token-warning-muted); border-color: rgba(245, 176, 65, 0.28);">
               <div class="flex min-w-0 items-start gap-2.5">
                 <span class="mt-0.5 shrink-0 text-warning">${Kit.icon("alertTriangle", { size: 16 })}</span>
                 <div class="min-w-0">
-                  <div class="text-xs font-semibold text-foreground truncate">${headline}</div>
-                  <div class="mt-0.5 text-[11px] text-foreground-secondary tabular-nums truncate">${detail}</div>
+                  <div class="text-xs font-semibold text-foreground">${headline}</div>
+                  <div class="mt-0.5 text-[11px] text-foreground-secondary tabular-nums leading-snug">${detail}</div>
                 </div>
               </div>
-              <span class="inline-flex shrink-0 items-center gap-0.5 rounded-lg bg-warning/15 px-2.5 py-1 text-[11px] font-semibold text-warning group-hover:bg-warning/25 transition">
+              <span class="inline-flex h-8 shrink-0 items-center gap-0.5 rounded-xl bg-warning/15 px-3 text-xs font-semibold text-warning group-hover:bg-warning/25 transition">
                 <span>Plan</span>
                 ${Kit.icon("chevronRight", { size: 13 })}
               </span>
@@ -437,9 +437,24 @@
 
           const inflationActive = state.modes.inflationBasis !== "off";
           const inflationOptions = [
-            { id: "off", label: "Off" },
-            { id: "official", label: "Official 6.8%" },
-            { id: "personal", label: "Personal 12.5%" },
+            {
+              id: "off",
+              label: "Off",
+              mobileSub: "Nominal",
+              desktopLabel: "Off",
+            },
+            {
+              id: "official",
+              label: "Official",
+              mobileSub: "6.8%",
+              desktopLabel: "Official 6.8%",
+            },
+            {
+              id: "personal",
+              label: "Personal",
+              mobileSub: "12.5%",
+              desktopLabel: "Personal 12.5%",
+            },
           ];
 
           return `
@@ -482,7 +497,13 @@
                           ? "bg-secondary text-foreground border border-border shadow-xs"
                           : "bg-chart-inflation/22 text-foreground border border-chart-inflation/55 shadow-xs";
                       return `
-                        <button type="button" role="radio" aria-checked="${active ? "true" : "false"}" data-action="set-inflation" data-value="${opt.id}" class="cursor-pointer rounded-lg px-2 py-1.5 text-[11px] font-semibold tabular-nums transition duration-150 ${active ? activeCls : "border border-transparent text-muted-foreground hover:bg-white/[0.04] hover:text-foreground"}">${opt.label}</button>
+                        <button type="button" role="radio" aria-checked="${active ? "true" : "false"}" data-action="set-inflation" data-value="${opt.id}" class="flex cursor-pointer items-center justify-center rounded-lg px-2 py-2 sm:py-1.5 text-center text-[11px] font-semibold tabular-nums transition duration-150 ${active ? activeCls : "border border-transparent text-muted-foreground hover:bg-white/[0.04] hover:text-foreground"}">
+                          <span class="hidden sm:inline whitespace-nowrap">${opt.desktopLabel}</span>
+                          <span class="block sm:hidden">
+                            <span class="block text-xs font-semibold leading-tight">${opt.label}</span>
+                            <span class="mt-0.5 block text-[10px] font-medium leading-tight ${active ? "text-foreground-secondary" : "text-subtle-foreground"}">${opt.mobileSub}</span>
+                          </span>
+                        </button>
                       `;
                     })
                     .join("")}
@@ -605,7 +626,7 @@
                     }
                   </p>
                 </div>
-                <div class="flex shrink-0 items-center gap-1 rounded-full bg-surface-inset p-1 border border-border">
+                <div class="ml-auto flex shrink-0 items-center gap-1 rounded-full bg-surface-inset p-1 border border-border">
                   <button type="button" data-action="set-metric" data-value="capital" class="cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${isCapital ? "chip-active" : "text-muted-foreground hover:text-foreground"}">Capital</button>
                   <button type="button" data-action="set-metric" data-value="monthly" class="cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${!isCapital ? "chip-active" : "text-muted-foreground hover:text-foreground"}">Monthly</button>
                 </div>
@@ -638,7 +659,7 @@
                 ${
                   !isCapital
                     ? `
-                      <div class="flex items-center gap-1 rounded-full bg-surface-inset p-0.5 border border-border">
+                      <div class="ml-auto flex items-center gap-1 rounded-full bg-surface-inset p-0.5 border border-border">
                         <button type="button" data-action="set-monthly-basis" data-value="accrued" class="cursor-pointer rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${!isPaid ? "chip-active" : "text-muted-foreground hover:text-foreground"}">Accrued</button>
                         <button type="button" data-action="set-monthly-basis" data-value="paid" class="cursor-pointer rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${isPaid ? "chip-active" : "text-muted-foreground hover:text-foreground"}">Paid</button>
                       </div>
@@ -1010,6 +1031,10 @@
                       : isWarn
                         ? "text-warning"
                         : "text-muted-foreground";
+                    const shortAction =
+                      m.status === "planned_rollover"
+                        ? "Rollover 10.5%"
+                        : "Leaves idle";
                     return `
                       <a href="../maturities/index.html?focus=${m.id}" class="-mx-2 flex items-center justify-between gap-3 rounded-xl px-2 py-3 first:pt-2 last:pb-2 no-underline transition hover:bg-secondary/60">
                         <div class="min-w-0">
@@ -1018,7 +1043,7 @@
                             <span class="text-sm font-semibold text-foreground truncate">${m.bank}</span>
                             ${state.isDraftDirty && m.draftModified ? '<span class="shrink-0 rounded-full bg-warning-muted px-1.5 py-0.5 text-[10px] font-semibold text-warning">Draft</span>' : ""}
                           </div>
-                          <div class="mt-0.5 text-xs text-muted-foreground tabular-nums truncate">${m.date} · ${m.action}</div>
+                          <div class="mt-0.5 text-xs text-muted-foreground tabular-nums">${m.date} · ${shortAction}</div>
                         </div>
                         <div class="flex shrink-0 items-center gap-2">
                           <div class="text-right tabular-nums">
@@ -1081,11 +1106,11 @@
                     ${Kit.icon("chevronRight", { size: 13 })}
                   </a>
                 </div>
-                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                <div class="ml-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                   ${filters
                     .map(
                       (f) => `
-                      <button type="button" data-action="set-filter" data-value="${f.id}" class="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${state.instrumentFilter === f.id ? "chip-active" : "chip-inactive"}">${f.label}</button>
+                      <button type="button" data-action="set-filter" data-value="${f.id}" class="shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${state.instrumentFilter === f.id ? "chip-active" : "chip-inactive"}">${f.label}</button>
                     `,
                     )
                     .join("")}
@@ -1237,13 +1262,13 @@
                   Add your term deposits and savings accounts to simulate compound growth, maturity rollovers, taxes, and real purchasing power - all stored locally on your device.
                 </p>
                 <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-2.5">
-                  <button type="button" data-action="load-sample" class="inline-flex h-11 w-full sm:w-auto cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:opacity-90 transition">
-                    ${Kit.icon("sparkles", { size: 16 })}
-                    <span>Load sample portfolio</span>
-                  </button>
-                  <a href="../portfolio/index.html" class="inline-flex h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-border bg-secondary px-5 text-sm font-semibold text-foreground hover:border-ring/50 no-underline transition">
+                  <a href="../portfolio/index.html" class="inline-flex h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:opacity-90 no-underline transition">
                     ${Kit.icon("plus", { size: 16 })}
                     <span>Add first instrument</span>
+                  </a>
+                  <a href="../settings/index.html" class="inline-flex h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-border bg-secondary px-5 text-sm font-semibold text-foreground hover:border-ring/50 no-underline transition">
+                    ${Kit.icon("upload", { size: 16 })}
+                    <span>Import JSON backup</span>
                   </a>
                 </div>
               </section>
@@ -1282,8 +1307,8 @@
             : `
               ${renderHeader(computed)}
               ${draftBlock}
-              <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
-                <div class="lg:col-span-7 space-y-4 lg:space-y-5">
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+                <div class="lg:col-span-7 space-y-5 lg:space-y-6">
                   ${renderHeroCard(computed)}
                   ${renderModeToggles(computed)}
                   ${renderUrgentAlertBanner(computed)}
@@ -1292,7 +1317,7 @@
                     ${renderInstruments()}
                   </div>
                 </div>
-                <div class="lg:col-span-5 space-y-4 lg:space-y-5">
+                <div class="lg:col-span-5 space-y-5 lg:space-y-6">
                   ${renderExpenseGauge(computed)}
                   ${renderIncomeBars(computed)}
                   ${renderMaturities(computed)}
@@ -1350,9 +1375,6 @@
             state.isEmptyState = !state.isEmptyState;
             state.yieldModalOpen = false;
             render();
-          } else if (action === "load-sample") {
-            state.isEmptyState = false;
-            showToast("Sample portfolio loaded");
           } else if (action === "revert-draft") {
             state.isDraftDirty = false;
             showToast("Reverted to saved baseline");

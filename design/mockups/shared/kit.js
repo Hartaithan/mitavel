@@ -30,18 +30,18 @@
   const renderWorkingDraftBar = (opts) => {
     const compact = Boolean(opts && opts.compact);
     return `
-      <div class="rounded-2xl border px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5" style="background: var(--token-warning-muted); border-color: rgba(245, 176, 65, 0.28);">
-        <div class="flex items-center gap-2 min-w-0">
+      <div class="rounded-2xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3" style="background: var(--token-warning-muted); border-color: rgba(245, 176, 65, 0.28);">
+        <div class="flex items-center gap-2.5 min-w-0">
           <span class="h-2 w-2 shrink-0 rounded-full bg-warning"></span>
           <span class="text-warning shrink-0">${icon("alertTriangle", { size: 15 })}</span>
           <span class="text-xs font-medium text-foreground truncate">${compact ? "Unsaved draft changes" : "Unsaved draft changes · Live projection active"}</span>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <button type="button" data-action="revert-draft" class="flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-foreground-secondary hover:bg-white/10 transition">
+        <div class="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto shrink-0">
+          <button type="button" data-action="revert-draft" class="flex h-9 sm:h-8 cursor-pointer items-center justify-center gap-1.5 rounded-xl sm:rounded-lg border border-white/10 sm:border-transparent px-3 py-1 text-xs font-medium text-foreground-secondary hover:bg-white/10 transition">
             ${icon("rotateCcw", { size: 13 })}
             <span>Revert</span>
           </button>
-          <button type="button" data-action="save-draft" class="flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground hover:opacity-90 transition">
+          <button type="button" data-action="save-draft" class="flex h-9 sm:h-8 cursor-pointer items-center justify-center gap-1.5 rounded-xl sm:rounded-lg bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground hover:opacity-90 transition">
             ${icon("save", { size: 13 })}
             <span>Save baseline</span>
           </button>
@@ -225,7 +225,7 @@
         ${renderDesktopSidebar(activeTab, scenario)}
         <div class="relative flex-1 min-w-0 overflow-x-hidden">
           ${renderAmbientGlowSvg("ambient-glow-shell")}
-          <main class="relative z-10 mx-auto w-full max-w-[1200px] px-4 pt-4 pb-28 sm:px-6 lg:px-7 lg:py-7">${content}</main>
+          <main class="relative z-10 mx-auto w-full max-w-[1200px] px-4 pt-5 pb-28 sm:px-6 lg:px-8 lg:py-8">${content}</main>
         </div>
         <div class="fixed inset-x-0 bottom-0 z-30 pointer-events-none bg-linear-to-t from-background via-background/85 to-transparent pt-6 lg:hidden">
           ${renderMobileBottomNav(activeTab)}

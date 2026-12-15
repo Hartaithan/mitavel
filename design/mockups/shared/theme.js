@@ -135,14 +135,32 @@ ${colorMappings}
       background: rgba(255, 255, 255, 0.18);
     }
 
-    button:focus-visible {
+    button:focus-visible,
+    a:focus-visible {
       outline: 2px solid var(--token-ring);
       outline-offset: 2px;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+      button:active:not(:disabled) {
+        transform: none;
+      }
     }
 
     .card-surface {
       background: var(--token-card);
       border: 1px solid var(--token-border-subtle);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
     }
 
     .inset-well {

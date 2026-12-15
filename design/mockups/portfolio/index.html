@@ -1,0 +1,1274 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mitavel - Portfolio Mockup (Nocturnal Cobalt)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../../tokens.css" />
+    <script src="../shared/theme.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="../shared/icons.js"></script>
+    <script src="../shared/format.js"></script>
+    <script src="../shared/scenario-horizons.js"></script>
+    <script src="../shared/scenario.js"></script>
+    <script src="../shared/kit.js"></script>
+    <style>
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+      .scroll-fade-right {
+        mask-image: linear-gradient(to right, black 88%, transparent 100%);
+        -webkit-mask-image: linear-gradient(
+          to right,
+          black 88%,
+          transparent 100%
+        );
+      }
+    </style>
+  </head>
+  <body
+    class="min-h-screen bg-background text-foreground selection:bg-primary selection:text-primary-foreground"
+  >
+    <div id="app"></div>
+
+    <script>
+      (() => {
+        const Kit = window.MitavelKit;
+        const S = Kit.CANONICAL_SCENARIO;
+
+        const clone = (obj) => JSON.parse(JSON.stringify(obj));
+
+        const state = {
+          isDraftDirty: false,
+          isEmptyState: false,
+          previewExpanded: false,
+          filter: "all",
+          searchQuery: "",
+          instruments: clone(S.instruments),
+          plannedInstruments: clone(S.plannedInstruments),
+          cashFlows: clone(S.cashFlows),
+          modal: null,
+          toast: null,
+        };
+
+        const getAllInstruments = () => [
+          ...state.instruments,
+          ...state.plannedInstruments,
+        ];
+
+        const getReplenishableInstruments = () =>
+          state.instruments.filter(
+            (inst) => inst.capabilities && inst.capabilities.replenishable,
+          );
+
+        const computePortfolioSummary = () => {
+          const active = state.instruments;
+          const totalRub = active.reduce((sum, i) => sum + i.balanceRub, 0);
+          const weightedNom =
+            totalRub > 0
+              ? active.reduce((sum, i) => sum + i.balanceRub * i.ratePct, 0) /
+                totalRub
+              : 0;
+          const rubInsts = active.filter((i) => i.currency === "RUB");
+          const usdInsts = active.filter((i) => i.currency === "USD");
+          const rubTotal = rubInsts.reduce((s, i) => s + i.balanceRub, 0);
+          const usdTotal = usdInsts.reduce((s, i) => s + i.balanceRub, 0);
+          const rubRate =
+            rubTotal > 0
+              ? rubInsts.reduce((s, i) => s + i.balanceRub * i.ratePct, 0) /
+                rubTotal
+              : 0;
+          const usdRate =
+            usdTotal > 0
+              ? usdInsts.reduce((s, i) => s + i.balanceRub * i.ratePct, 0) /
+                usdTotal
+              : 0;
+          const monthlyRunRate = active.reduce(
+            (sum, i) => sum + i.monthlyYieldRub,
+            0,
+          );
+
+          return {
+            totalRub,
+            idleRub: S.idleCapitalRub,
+            weightedNom,
+            rubRate,
+            usdRate,
+            monthlyRunRate,
+            activeCount: active.length,
+            plannedCount: state.plannedInstruments.length,
+            cashFlowCount: state.cashFlows.length,
+          };
+        };
+
+        const formatNativeBalance = (currency, nativeBalance) => {
+          if (currency === "USD") {
+            return Kit.formatUsd(nativeBalance, { decimals: 2 });
+          }
+          return Kit.formatRub(nativeBalance, { decimals: 0 });
+        };
+
+        const computeMonthlyYieldRub = (currency, nativeBalance, ratePct) => {
+          const balRub =
+            currency === "USD" ? nativeBalance * S.fxUsdToRub : nativeBalance;
+          return Math.round((balRub * (ratePct / 100)) / 12);
+        };
+
+        const renderHeader = (summary) => {
+          return `
+            <header class="mb-5 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <h1 class="text-[22px] lg:text-[26px] font-bold leading-tight tracking-[-0.02em] text-foreground">Portfolio</h1>
+                <p class="mt-1 text-xs text-muted-foreground tabular-nums truncate">
+                  ${
+                    state.isEmptyState
+                      ? "No instruments added yet"
+                      : `${summary.activeCount} active · ${summary.plannedCount} planned · ${summary.cashFlowCount} rules`
+                  }
+                </p>
+              </div>
+              <div class="flex shrink-0 items-center gap-2">
+                <button type="button" data-action="open-add-cashflow" class="hidden sm:inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 text-xs font-semibold text-foreground hover:border-ring/50 transition">
+                  ${Kit.icon("arrowLeftRight", { size: 14 })}
+                  <span>Add Cash Flow</span>
+                </button>
+                <button type="button" data-action="open-add-instrument" class="inline-flex h-10 sm:h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-semibold text-primary-foreground hover:opacity-90 transition">
+                  ${Kit.icon("plus", { size: 15 })}
+                  <span>Add</span>
+                  <span class="hidden sm:inline">Instrument</span>
+                </button>
+              </div>
+            </header>
+          `;
+        };
+
+        const renderSummaryStrip = (summary) => {
+          return `
+            <section aria-label="Portfolio summary" class="grid grid-cols-2 lg:grid-cols-12 gap-3 lg:gap-4">
+              <div class="col-span-2 lg:col-span-5 card-surface rounded-[20px] p-4 sm:p-5 flex flex-col justify-between">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-medium text-muted-foreground">Active capital</span>
+                  <span class="rounded-full bg-positive-muted px-2.5 py-0.5 text-[11px] font-semibold text-positive tabular-nums">
+                    +${Kit.formatRub(summary.monthlyRunRate)}/mo
+                  </span>
+                </div>
+                <div class="mt-2 text-2xl sm:text-[26px] font-bold tracking-[-0.02em] text-foreground tabular-nums">${Kit.formatRub(summary.totalRub)}</div>
+                <div class="mt-1.5 text-[11px] text-muted-foreground tabular-nums">
+                  ${summary.activeCount} active instruments · ${summary.plannedCount} planned rollover
+                </div>
+              </div>
+
+              <div class="col-span-1 lg:col-span-4 card-surface rounded-[20px] p-4 sm:p-5 flex flex-col justify-between">
+                <div class="text-xs font-medium text-muted-foreground">Weighted nominal yield</div>
+                <div class="mt-2 text-xl sm:text-2xl font-bold tracking-[-0.02em] text-foreground tabular-nums">
+                  ${summary.weightedNom.toFixed(2)}%<span class="ml-1 text-xs font-medium text-muted-foreground">p.a.</span>
+                </div>
+                <div class="mt-1.5 text-[11px] text-muted-foreground tabular-nums truncate">RUB ${summary.rubRate.toFixed(1)}% · USD ${summary.usdRate.toFixed(1)}%</div>
+              </div>
+
+              <div class="col-span-1 lg:col-span-3 card-surface rounded-[20px] p-4 sm:p-5 flex flex-col justify-between">
+                <div class="text-xs font-medium text-muted-foreground">Idle capital (0%)</div>
+                <div class="mt-2 text-xl sm:text-2xl font-bold tracking-[-0.02em] tabular-nums ${summary.idleRub > 0 ? "text-warning" : "text-foreground"}">${Kit.formatRub(summary.idleRub)}</div>
+                <div class="mt-1.5 text-[11px] text-muted-foreground truncate">${summary.idleRub > 0 ? "Needs allocation" : "100% deployed"}</div>
+              </div>
+            </section>
+          `;
+        };
+
+        const renderFilterBar = () => {
+          const counts = {
+            all: getAllInstruments().length,
+            deposit: state.instruments.filter((i) => i.kind === "deposit")
+              .length,
+            savings: state.instruments.filter((i) => i.kind === "savings")
+              .length,
+            planned: state.plannedInstruments.length,
+          };
+
+          const filters = [
+            { id: "all", label: `All (${counts.all})` },
+            { id: "deposit", label: `Deposits (${counts.deposit})` },
+            { id: "savings", label: `Savings (${counts.savings})` },
+            { id: "planned", label: `Planned (${counts.planned})` },
+          ];
+
+          return `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                ${filters
+                  .map(
+                    (f) => `
+                    <button type="button" data-action="set-filter" data-value="${f.id}" class="shrink-0 cursor-pointer rounded-full px-2.5 py-1.5 text-xs font-semibold tabular-nums transition ${state.filter === f.id ? "chip-active" : "chip-inactive"}">${f.label}</button>
+                  `,
+                  )
+                  .join("")}
+              </div>
+
+              <div class="relative w-full sm:w-64 shrink-0">
+                <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
+                  ${Kit.icon("search", { size: 15 })}
+                </span>
+                <input
+                  id="portfolio-search-input"
+                  type="search"
+                  value="${state.searchQuery.replace(/"/g, "&quot;")}"
+                  placeholder="Search bank, currency, routing..."
+                  class="h-9 w-full rounded-xl border border-border bg-surface-inset pl-9 pr-3 text-xs text-foreground placeholder:text-subtle-foreground focus:border-ring focus:outline-none"
+                />
+              </div>
+            </div>
+          `;
+        };
+
+        const getFilteredInstruments = () => {
+          let list = getAllInstruments();
+          if (state.filter === "deposit") {
+            list = list.filter((i) => i.kind === "deposit");
+          } else if (state.filter === "savings") {
+            list = list.filter((i) => i.kind === "savings");
+          } else if (state.filter === "planned") {
+            list = list.filter((i) => i.kind === "planned");
+          }
+
+          const q = state.searchQuery.trim().toLowerCase();
+          if (q) {
+            list = list.filter(
+              (i) =>
+                i.name.toLowerCase().includes(q) ||
+                i.currency.toLowerCase().includes(q) ||
+                i.routingLabel.toLowerCase().includes(q) ||
+                i.kindLabel.toLowerCase().includes(q),
+            );
+          }
+          return list;
+        };
+
+        const renderMicroSparkline = (values, trendColor) => {
+          const pts =
+            Array.isArray(values) && values.length > 1
+              ? values
+              : [36, 37, 38, 39, 40, 41, 42, 43];
+          const w = 44;
+          const h = 18;
+          const min = Math.min(...pts);
+          const max = Math.max(...pts);
+          const span = Math.max(max - min, 1);
+          const points = pts
+            .map((v, i) => {
+              const x = (i / (pts.length - 1)) * (w - 2) + 1;
+              const y = h - 2 - ((v - min) / span) * (h - 4);
+              return `${x.toFixed(1)},${y.toFixed(1)}`;
+            })
+            .join(" ");
+          const stroke =
+            trendColor === "positive"
+              ? "var(--token-positive)"
+              : trendColor === "negative"
+                ? "var(--token-negative)"
+                : "var(--token-chart-nominal)";
+          return `<svg viewBox="0 0 ${w} ${h}" class="h-4.5 w-11 shrink-0" aria-hidden="true"><polyline fill="none" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" points="${points}" /></svg>`;
+        };
+
+        const renderInstrumentCard = (inst) => {
+          const isPlanned = inst.kind === "planned";
+          const isSavings = inst.kind === "savings";
+          const showDraft = state.isDraftDirty && inst.draftStatus;
+          const draftLabel = inst.draftStatus === "new" ? "New" : "Edited";
+
+          const caps = [];
+          if (inst.capabilities && inst.capabilities.replenishable) {
+            caps.push("Replenishable");
+          }
+          if (inst.capabilities && inst.capabilities.partialWithdrawal) {
+            caps.push("Partial withdrawal");
+          }
+
+          return `
+            <article class="card-surface rounded-[20px] p-4 sm:p-5 transition ${showDraft ? "border-warning/45 bg-warning-muted/15" : "hover:border-border"}">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex min-w-0 items-center gap-3">
+                  <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border ${isPlanned ? "border-primary/40 bg-primary/15 text-ring" : "border-border bg-secondary text-foreground-secondary"}">
+                    ${Kit.icon(inst.icon || "landmark", { size: 18 })}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <h3 class="text-sm sm:text-[15px] font-semibold text-foreground truncate">${inst.name}</h3>
+                      <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold ${isPlanned ? "bg-primary/20 text-ring" : isSavings ? "bg-positive-muted text-positive" : "bg-secondary text-foreground-secondary"}">
+                        ${isPlanned ? "Planned" : isSavings ? "Savings" : "Deposit"}
+                      </span>
+                      ${
+                        showDraft
+                          ? `<span class="rounded-full border border-warning/35 bg-warning-muted px-2 py-0.5 text-[10px] font-semibold text-warning">${draftLabel}</span>`
+                          : ""
+                      }
+                    </div>
+                    <div class="mt-0.5 text-xs text-muted-foreground tabular-nums">
+                      <span class="font-semibold text-foreground-secondary">${inst.ratePct.toFixed(1)}% p.a.</span>
+                      <span class="mx-1.5 text-subtle-foreground">·</span>
+                      <span>${isSavings ? "Perpetual" : isPlanned ? `Starts ${inst.startDate}` : `Matures ${inst.maturityDate}`}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between sm:justify-end gap-3.5 shrink-0 tabular-nums">
+                  <div class="sm:order-2 sm:text-right">
+                    <div class="text-base font-bold leading-tight text-foreground">${inst.balanceLabel}</div>
+                    ${
+                      inst.currency !== "RUB"
+                        ? `<div class="mt-0.5 text-[11px] text-muted-foreground">${Kit.formatRub(inst.balanceRub)} at FX ${S.fxUsdToRub}</div>`
+                        : ""
+                    }
+                    <div class="hidden sm:block mt-0.5 text-xs font-semibold text-positive">+${Kit.formatRub(inst.monthlyYieldRub)}/mo</div>
+                  </div>
+                  <div class="flex items-center gap-2.5 sm:order-1">
+                    ${renderMicroSparkline(inst.sparkline, inst.trendColor)}
+                    <div class="sm:hidden text-xs font-semibold text-positive">+${Kit.formatRub(inst.monthlyYieldRub)}/mo</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-4 pt-4 sm:mt-5 sm:pt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-border/50">
+                <div class="space-y-1 text-xs min-w-0">
+                  <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-foreground-secondary">
+                    <span class="inline-flex items-center gap-1 font-medium text-foreground">
+                      ${Kit.icon("arrowRight", { size: 12, className: "text-ring" })}
+                      <span>${inst.routingLabel}</span>
+                    </span>
+                    <span class="text-subtle-foreground">·</span>
+                    <span class="text-muted-foreground">${inst.payoutScheduleLabel} (${inst.accrualBasisLabel})</span>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <span class="text-subtle-foreground tabular-nums">Anchor ${inst.balanceAnchorDate}</span>
+                    ${caps
+                      .map(
+                        (c) =>
+                          `<span class="rounded-full bg-positive-muted/80 px-2 py-0.5 text-[10px] font-semibold text-positive">${c}</span>`,
+                      )
+                      .join("")}
+                  </div>
+                </div>
+
+                <div class="${isPlanned ? "flex justify-end w-full sm:w-auto" : "grid grid-cols-2 sm:flex w-full sm:w-auto"} shrink-0 items-center gap-2.5">
+                  ${
+                    !isPlanned
+                      ? `<button type="button" data-action="open-override" data-id="${inst.id}" class="inline-flex h-10 sm:h-8 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-border bg-secondary px-3 text-xs sm:text-[11px] font-semibold text-foreground-secondary hover:border-ring/50 hover:text-foreground transition">
+                          ${Kit.icon("sliders", { size: 13 })}
+                          <span>Override</span>
+                        </button>`
+                      : ""
+                  }
+                  <button type="button" data-action="open-edit-instrument" data-id="${inst.id}" class="inline-flex h-10 sm:h-8 ${isPlanned ? "w-full sm:w-auto" : ""} cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-border bg-secondary px-3 text-xs sm:text-[11px] font-semibold text-foreground-secondary hover:border-ring/50 hover:text-foreground transition">
+                    ${Kit.icon("pencil", { size: 13 })}
+                    <span>Edit</span>
+                  </button>
+                </div>
+              </div>
+            </article>
+          `;
+        };
+
+        const renderCashFlowsSection = () => {
+          return `
+            <section class="card-surface rounded-[20px] p-4 sm:p-5">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <h2 class="text-base font-semibold text-foreground">Cash Flow Rules (${state.cashFlows.length})</h2>
+                  <p class="mt-0.5 text-xs text-muted-foreground">Recurring contributions and one-off adjustments</p>
+                </div>
+                <button type="button" data-action="open-add-cashflow" class="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 text-xs font-semibold text-foreground hover:border-ring/50 transition">
+                  ${Kit.icon("plus", { size: 14 })}
+                  <span>Add</span>
+                  <span class="hidden sm:inline">Cash Flow</span>
+                </button>
+              </div>
+
+              <div class="mt-3 divide-y divide-border/60">
+                ${state.cashFlows
+                  .map((cf) => {
+                    const isInflow = cf.direction === "inflow";
+                    const showDraft = state.isDraftDirty && cf.draftStatus;
+                    return `
+                      <div class="py-3.5 first:pt-2 last:pb-1 ${showDraft ? "rounded-xl bg-warning-muted/20 px-3 -mx-3 my-1 border border-warning/35" : ""}">
+                        <div class="flex items-start justify-between gap-3">
+                          <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                              <span class="inline-flex shrink-0 ${isInflow ? "text-positive" : "text-negative"}">
+                                ${Kit.icon(isInflow ? "arrowUpRight" : "arrowDownRight", { size: 15 })}
+                              </span>
+                              <span class="text-sm font-semibold text-foreground">${cf.title}</span>
+                              ${
+                                showDraft
+                                  ? `<span class="rounded-full bg-warning-muted px-1.5 py-0.5 text-[10px] font-semibold text-warning capitalize">${cf.draftStatus}</span>`
+                                  : ""
+                              }
+                            </div>
+                            <div class="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground tabular-nums">
+                              <span>${cf.frequency === "monthly" ? "Monthly" : cf.date}</span>
+                              <span class="text-subtle-foreground">·</span>
+                              <span class="text-foreground-secondary">${cf.targetLabel}</span>
+                            </div>
+                          </div>
+
+                          <div class="shrink-0 text-right tabular-nums">
+                            <div class="text-sm font-bold ${isInflow ? "text-positive" : "text-negative"}">
+                              ${Kit.formatRub(cf.amountRub, { signed: true })}
+                            </div>
+                            <button type="button" data-action="open-edit-cashflow" data-id="${cf.id}" class="mt-1.5 inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-border bg-secondary px-2.5 text-[11px] font-semibold text-foreground-secondary hover:border-ring/50 hover:text-foreground transition">
+                              ${Kit.icon("pencil", { size: 11 })}
+                              <span>Edit</span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    `;
+                  })
+                  .join("")}
+              </div>
+            </section>
+          `;
+        };
+
+        const renderMiniCalendar = (selectedDate, targetField) => {
+          const days = Array.from({ length: 31 }, (_, i) => i + 1);
+          const selectedDay =
+            Number((selectedDate || "2026-10-01").slice(8, 10)) || 1;
+          const prefix = (selectedDate || "2026-10-01").slice(0, 8);
+          return `
+            <div class="mt-2 rounded-2xl border border-border bg-surface-inset p-3">
+              <div class="mb-2 flex items-center justify-between text-xs">
+                <span class="font-semibold text-foreground tabular-nums">${prefix.slice(0, 7)} (Calendar Picker)</span>
+                <span class="text-[10px] text-muted-foreground">Timezone-free ISO</span>
+              </div>
+              <div class="grid grid-cols-7 gap-1 text-center text-[10px] text-subtle-foreground mb-1">
+                <span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span>
+              </div>
+              <div class="grid grid-cols-7 gap-1 text-center tabular-nums">
+                ${days
+                  .map((d) => {
+                    const dd = String(d).padStart(2, "0");
+                    const iso = `${prefix}${dd}`;
+                    const isSel = d === selectedDay;
+                    return `
+                      <button type="button" data-action="pick-calendar-date" data-field="${targetField}" data-date="${iso}" class="h-7 cursor-pointer rounded-lg text-[11px] font-medium transition ${isSel ? "bg-primary text-primary-foreground font-semibold" : "text-foreground-secondary hover:bg-secondary"}">${d}</button>
+                    `;
+                  })
+                  .join("")}
+              </div>
+            </div>
+          `;
+        };
+
+        const renderInstrumentModal = () => {
+          const m = state.modal;
+          if (!m || m.type !== "instrument") return "";
+          const f = m.form;
+          const isEdit = Boolean(m.editingId);
+          const isSavings = f.kind === "savings";
+
+          const rulesSummary = `${f.payoutScheduleLabel} · ${f.accrualBasisLabel} · ${f.routingLabel} · ${f.replenishable ? "Replenishable" : "Fixed principal"}`;
+
+          const body = `
+            <div class="space-y-4">
+              <div>
+                <label class="block text-[11px] font-semibold text-muted-foreground mb-1.5">Instrument type</label>
+                <div class="grid grid-cols-3 gap-1.5 rounded-xl border border-border bg-surface-inset p-1">
+                  ${[
+                    { id: "deposit", label: "Term Deposit" },
+                    { id: "savings", label: "Savings" },
+                    { id: "planned", label: "Planned" },
+                  ]
+                    .map(
+                      (k) => `
+                      <button type="button" data-action="inst-field-btn" data-field="kind" data-value="${k.id}" class="cursor-pointer rounded-lg py-1.5 text-xs font-semibold transition ${f.kind === k.id ? "bg-secondary text-foreground border border-border" : "text-muted-foreground hover:text-foreground"}">${k.label}</button>
+                    `,
+                    )
+                    .join("")}
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="sm:col-span-2">
+                  <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Name</label>
+                  <input type="text" data-inst-field="name" value="${f.name.replace(/"/g, "&quot;")}" placeholder="e.g. Bank A Deposit" class="h-10 w-full rounded-xl border border-border bg-surface-inset px-3 text-xs text-foreground focus:border-ring focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Currency</label>
+                  <div class="grid grid-cols-2 gap-1 rounded-xl border border-border bg-surface-inset p-1 h-10">
+                    ${["RUB", "USD"]
+                      .map(
+                        (cur) => `
+                        <button type="button" data-action="inst-field-btn" data-field="currency" data-value="${cur}" class="cursor-pointer rounded-lg text-xs font-semibold transition ${f.currency === cur ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground"}">${cur}</button>
+                      `,
+                      )
+                      .join("")}
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Balance (${f.currency})</label>
+                  <input type="number" data-inst-field="nativeBalance" value="${f.nativeBalance}" class="h-10 w-full rounded-xl border border-border bg-surface-inset px-3 text-xs font-semibold tabular-nums text-foreground focus:border-ring focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Annual rate (%)</label>
+                  <input type="number" step="0.1" data-inst-field="ratePct" value="${f.ratePct}" class="h-10 w-full rounded-xl border border-border bg-surface-inset px-3 text-xs font-semibold tabular-nums text-foreground focus:border-ring focus:outline-none" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Balance anchor date</label>
+                <div class="flex items-center gap-2">
+                  <input type="text" data-inst-field="balanceAnchorDate" value="${f.balanceAnchorDate}" class="h-10 flex-1 rounded-xl border border-border bg-surface-inset px-3 text-xs tabular-nums text-foreground focus:border-ring focus:outline-none" />
+                  <button type="button" data-action="toggle-modal-calendar" class="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 text-xs font-semibold text-foreground-secondary hover:text-foreground transition">
+                    ${Kit.icon("calendar", { size: 14 })}
+                    <span>${m.showCalendar ? "Hide" : "Pick"}</span>
+                  </button>
+                </div>
+                ${m.showCalendar ? renderMiniCalendar(f.balanceAnchorDate, "balanceAnchorDate") : ""}
+              </div>
+
+              ${
+                !isSavings
+                  ? `
+                    <div class="grid grid-cols-2 gap-3">
+                      <div>
+                        <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Start date</label>
+                        <input type="text" data-inst-field="startDate" value="${f.startDate}" class="h-10 w-full rounded-xl border border-border bg-surface-inset px-3 text-xs tabular-nums text-foreground focus:border-ring focus:outline-none" />
+                      </div>
+                      <div>
+                        <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Maturity date</label>
+                        <input type="text" data-inst-field="maturityIsoDate" value="${f.maturityIsoDate || "2027-06-30"}" class="h-10 w-full rounded-xl border border-border bg-surface-inset px-3 text-xs tabular-nums text-foreground focus:border-ring focus:outline-none" />
+                      </div>
+                    </div>
+                  `
+                  : `<div class="rounded-xl border border-border/60 bg-surface-inset/70 px-3 py-2 text-[11px] text-muted-foreground">Savings accounts are perpetual with no fixed maturity date.</div>`
+              }
+
+              <div class="rounded-2xl border border-border bg-surface-inset/70 overflow-hidden">
+                <button type="button" data-action="toggle-rules-section" class="flex w-full cursor-pointer items-center justify-between gap-3 px-3.5 py-3 text-left hover:bg-white/[0.03] transition">
+                  <div class="min-w-0">
+                    <div class="text-xs font-semibold text-foreground">Payouts & Rules</div>
+                    <div class="mt-0.5 text-[11px] text-muted-foreground truncate">${rulesSummary}</div>
+                  </div>
+                  <span class="shrink-0 text-muted-foreground">
+                    ${Kit.icon(m.rulesExpanded ? "chevronUp" : "chevronDown", { size: 16 })}
+                  </span>
+                </button>
+
+                ${
+                  m.rulesExpanded
+                    ? `
+                      <div class="space-y-3 border-t border-border/70 px-3.5 py-3.5">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Payout schedule</label>
+                            <select data-inst-field="payoutScheduleLabel" class="h-9 w-full rounded-xl border border-border bg-card px-2.5 text-xs text-foreground focus:border-ring focus:outline-none">
+                              ${[
+                                "Monthly payout",
+                                "Monthly capitalization",
+                                "At maturity",
+                                "Quarterly payout",
+                              ]
+                                .map(
+                                  (opt) =>
+                                    `<option value="${opt}" ${f.payoutScheduleLabel === opt ? "selected" : ""}>${opt}</option>`,
+                                )
+                                .join("")}
+                            </select>
+                          </div>
+                          <div>
+                            <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Accrual basis</label>
+                            <select data-inst-field="accrualBasisLabel" class="h-9 w-full rounded-xl border border-border bg-card px-2.5 text-xs text-foreground focus:border-ring focus:outline-none">
+                              ${["ACT/365", "ACT/366", "Daily minimum balance"]
+                                .map(
+                                  (opt) =>
+                                    `<option value="${opt}" ${f.accrualBasisLabel === opt ? "selected" : ""}>${opt}</option>`,
+                                )
+                                .join("")}
+                            </select>
+                          </div>
+                        </div>
+
+                        <div>
+                          <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Interest routing</label>
+                          <select data-inst-field="routingLabel" class="h-9 w-full rounded-xl border border-border bg-card px-2.5 text-xs text-foreground focus:border-ring focus:outline-none">
+                            ${[
+                              "Interest -> Bank E",
+                              "Self-compounding hub",
+                              "Self-compounding",
+                              "Withdraw to idle cash",
+                            ]
+                              .map(
+                                (opt) =>
+                                  `<option value="${opt}" ${f.routingLabel === opt ? "selected" : ""}>${opt}</option>`,
+                              )
+                              .join("")}
+                          </select>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-3 pt-1">
+                          <button type="button" data-action="toggle-inst-bool" data-field="replenishable" class="inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-medium transition ${f.replenishable ? "border-positive/45 bg-positive-muted text-positive" : "border-border bg-secondary text-muted-foreground"}">
+                            <span>Replenishable</span>
+                            <span class="text-[10px] font-bold">${f.replenishable ? "ON" : "OFF"}</span>
+                          </button>
+                          <button type="button" data-action="toggle-inst-bool" data-field="partialWithdrawal" class="inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-medium transition ${f.partialWithdrawal ? "border-positive/45 bg-positive-muted text-positive" : "border-border bg-secondary text-muted-foreground"}">
+                            <span>Partial withdrawal</span>
+                            <span class="text-[10px] font-bold">${f.partialWithdrawal ? "ON" : "OFF"}</span>
+                          </button>
+                        </div>
+                      </div>
+                    `
+                    : ""
+                }
+              </div>
+            </div>
+          `;
+
+          const footer = `
+            <div class="grid grid-cols-2 sm:flex items-center justify-end gap-2.5">
+              <button type="button" data-action="close-modal" class="h-11 sm:h-9 cursor-pointer rounded-xl border border-border bg-secondary px-4 text-xs font-semibold text-foreground-secondary hover:text-foreground transition">Cancel</button>
+              <button type="button" data-action="save-instrument" class="h-11 sm:h-9 cursor-pointer rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground hover:opacity-90 transition">${isEdit ? "Apply to draft" : "Add to draft"}</button>
+            </div>
+          `;
+
+          return Kit.renderSheetModal({
+            id: "instrument-sheet-modal",
+            title: isEdit ? `Edit ${f.name}` : "Add Instrument",
+            subtitle:
+              "Changes update the live Working Draft projection immediately",
+            body,
+            footer,
+            closeAction: "close-modal",
+            maxWidth: "sm:max-w-lg",
+          });
+        };
+
+        const renderOverrideModal = () => {
+          const m = state.modal;
+          if (!m || m.type !== "override") return "";
+          const inst = state.instruments.find((i) => i.id === m.instrumentId);
+          if (!inst) return "";
+
+          const calculated = inst.nativeBalance;
+          const actual = Number(m.actualBalance);
+          const validActual = Number.isFinite(actual) ? actual : calculated;
+          const delta = validActual - calculated;
+          const deltaColor =
+            delta > 0
+              ? "text-positive"
+              : delta < 0
+                ? "text-negative"
+                : "text-muted-foreground";
+
+          const fmtAmt = (val, signed) =>
+            inst.currency === "USD"
+              ? Kit.formatUsd(val, { decimals: 2, signed })
+              : Kit.formatRub(val, { decimals: 0, signed });
+
+          const body = `
+            <div class="space-y-4">
+              <div class="rounded-2xl inset-well p-4 space-y-2.5 text-xs tabular-nums">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-muted-foreground">Calculated on ${m.anchorDate}</span>
+                  <span class="font-semibold text-foreground-secondary">${fmtAmt(calculated, false)}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-muted-foreground">Actual bank balance</span>
+                  <span class="font-bold text-foreground">${fmtAmt(validActual, false)}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 border-t border-border/60 pt-2.5">
+                  <span class="font-semibold text-foreground">Reconciliation delta</span>
+                  <span class="text-sm font-bold ${deltaColor}">${fmtAmt(delta, true)}</span>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Actual balance (${inst.currency})</label>
+                <input type="number" data-override-field="actualBalance" value="${m.actualBalance}" class="h-10 w-full rounded-xl border border-border bg-surface-inset px-3 text-sm font-bold tabular-nums text-foreground focus:border-ring focus:outline-none" />
+                <p class="mt-1 text-[11px] text-muted-foreground">Replaces the simulated roll-forward balance from the selected date forward without adding a manual transaction ledger.</p>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-semibold text-muted-foreground mb-1">New balance anchor date</label>
+                <div class="flex items-center gap-2">
+                  <input type="text" data-override-field="anchorDate" value="${m.anchorDate}" class="h-10 flex-1 rounded-xl border border-border bg-surface-inset px-3 text-xs tabular-nums text-foreground focus:border-ring focus:outline-none" />
+                  <button type="button" data-action="toggle-modal-calendar" class="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 text-xs font-semibold text-foreground-secondary hover:text-foreground transition">
+                    ${Kit.icon("calendar", { size: 14 })}
+                    <span>${m.showCalendar ? "Hide" : "Pick"}</span>
+                  </button>
+                </div>
+                ${m.showCalendar ? renderMiniCalendar(m.anchorDate, "overrideAnchorDate") : ""}
+              </div>
+            </div>
+          `;
+
+          const footer = `
+            <div class="grid grid-cols-2 sm:flex items-center justify-end gap-2.5">
+              <button type="button" data-action="close-modal" class="h-11 sm:h-9 cursor-pointer rounded-xl border border-border bg-secondary px-4 text-xs font-semibold text-foreground-secondary hover:text-foreground transition">Cancel</button>
+              <button type="button" data-action="save-override" class="h-11 sm:h-9 cursor-pointer rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground hover:opacity-90 transition">Apply override</button>
+            </div>
+          `;
+
+          return Kit.renderSheetModal({
+            id: "override-sheet-modal",
+            title: "Force Balance Override",
+            subtitle: `${inst.name} · ${inst.ratePct.toFixed(1)}% p.a.`,
+            body,
+            footer,
+            closeAction: "close-modal",
+            maxWidth: "sm:max-w-md",
+          });
+        };
+
+        const renderCashFlowModal = () => {
+          const m = state.modal;
+          if (!m || m.type !== "cashflow") return "";
+          const f = m.form;
+          const isEdit = Boolean(m.editingId);
+          const targets = getReplenishableInstruments();
+
+          const body = `
+            <div class="space-y-4">
+              <div>
+                <label class="block text-[11px] font-semibold text-muted-foreground mb-1.5">Direction</label>
+                <div class="grid grid-cols-2 gap-1.5 rounded-xl border border-border bg-surface-inset p-1">
+                  <button type="button" data-action="cf-field-btn" data-field="direction" data-value="inflow" class="cursor-pointer rounded-lg py-1.5 text-xs font-semibold transition ${f.direction === "inflow" ? "bg-positive-muted text-positive border border-positive/40" : "text-muted-foreground hover:text-foreground"}">Contribution (+)</button>
+                  <button type="button" data-action="cf-field-btn" data-field="direction" data-value="outflow" class="cursor-pointer rounded-lg py-1.5 text-xs font-semibold transition ${f.direction === "outflow" ? "bg-negative-muted text-negative border border-negative/40" : "text-muted-foreground hover:text-foreground"}">Withdrawal (-)</button>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Rule label</label>
+                <input type="text" data-cf-field="title" value="${f.title.replace(/"/g, "&quot;")}" placeholder="e.g. Monthly savings transfer" class="h-10 w-full rounded-xl border border-border bg-surface-inset px-3 text-xs text-foreground focus:border-ring focus:outline-none" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Cadence</label>
+                  <div class="grid grid-cols-2 gap-1 rounded-xl border border-border bg-surface-inset p-1 h-10">
+                    <button type="button" data-action="cf-field-btn" data-field="frequency" data-value="monthly" class="cursor-pointer rounded-lg text-xs font-semibold transition ${f.frequency === "monthly" ? "bg-secondary text-foreground" : "text-muted-foreground"}">Monthly</button>
+                    <button type="button" data-action="cf-field-btn" data-field="frequency" data-value="one_off" class="cursor-pointer rounded-lg text-xs font-semibold transition ${f.frequency === "one_off" ? "bg-secondary text-foreground" : "text-muted-foreground"}">One-off</button>
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Amount (RUB)</label>
+                  <input type="number" data-cf-field="amountAbs" value="${f.amountAbs}" class="h-10 w-full rounded-xl border border-border bg-surface-inset px-3 text-xs font-semibold tabular-nums text-foreground focus:border-ring focus:outline-none" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Target replenishable instrument</label>
+                <select data-cf-field="targetInstrumentId" class="h-10 w-full rounded-xl border border-border bg-surface-inset px-3 text-xs text-foreground focus:border-ring focus:outline-none">
+                  ${targets
+                    .map(
+                      (t) =>
+                        `<option value="${t.id}" ${f.targetInstrumentId === t.id ? "selected" : ""}>${t.name} (${t.ratePct.toFixed(1)}% · Replenishable)</option>`,
+                    )
+                    .join("")}
+                </select>
+                <p class="mt-1 text-[11px] text-muted-foreground">Only instruments with the Replenishable capability can receive cash-flow rules.</p>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-semibold text-muted-foreground mb-1">${f.frequency === "monthly" ? "Start date" : "Execution date"}</label>
+                <input type="text" data-cf-field="date" value="${f.date}" class="h-10 w-full rounded-xl border border-border bg-surface-inset px-3 text-xs tabular-nums text-foreground focus:border-ring focus:outline-none" />
+              </div>
+            </div>
+          `;
+
+          const footer = `
+            <div class="grid grid-cols-2 sm:flex items-center justify-end gap-2.5">
+              <button type="button" data-action="close-modal" class="h-11 sm:h-9 cursor-pointer rounded-xl border border-border bg-secondary px-4 text-xs font-semibold text-foreground-secondary hover:text-foreground transition">Cancel</button>
+              <button type="button" data-action="save-cashflow" class="h-11 sm:h-9 cursor-pointer rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground hover:opacity-90 transition">${isEdit ? "Update rule" : "Add rule"}</button>
+            </div>
+          `;
+
+          return Kit.renderSheetModal({
+            id: "cashflow-sheet-modal",
+            title: isEdit ? "Edit Cash Flow Rule" : "Add Cash Flow Rule",
+            subtitle: "Simulated automatically on every projection tick",
+            body,
+            footer,
+            closeAction: "close-modal",
+            maxWidth: "sm:max-w-md",
+          });
+        };
+
+        const renderEmptyState = () => {
+          return `
+            <div class="mx-auto max-w-xl pt-4 sm:pt-8">
+              <section class="card-surface rounded-[24px] p-6 sm:p-8 text-center">
+                <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-border bg-secondary text-ring">
+                  ${Kit.icon("wallet", { size: 22 })}
+                </div>
+                <h2 class="mt-4 text-xl font-bold tracking-[-0.02em] text-foreground">Your portfolio is empty</h2>
+                <p class="mx-auto mt-2 max-w-md text-xs sm:text-sm leading-relaxed text-muted-foreground">
+                  Add your first term deposit or savings account to start simulating compound growth, balance overrides, and recurring cash flows.
+                </p>
+                <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-2.5">
+                  <button type="button" data-action="open-add-instrument" class="inline-flex h-11 w-full sm:w-auto cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:opacity-90 transition">
+                    ${Kit.icon("plus", { size: 16 })}
+                    <span>Add first instrument</span>
+                  </button>
+                  <a href="../settings/index.html" class="inline-flex h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-border bg-secondary px-5 text-sm font-semibold text-foreground hover:border-ring/50 no-underline transition">
+                    ${Kit.icon("upload", { size: 16 })}
+                    <span>Import JSON backup</span>
+                  </a>
+                </div>
+              </section>
+            </div>
+          `;
+        };
+
+        const renderModal = () => {
+          if (!state.modal) return "";
+          if (state.modal.type === "instrument") return renderInstrumentModal();
+          if (state.modal.type === "override") return renderOverrideModal();
+          if (state.modal.type === "cashflow") return renderCashFlowModal();
+          return "";
+        };
+
+        const render = (opts) => {
+          const summary = computePortfolioSummary();
+          const draftBlock =
+            state.isDraftDirty && !state.isEmptyState
+              ? `<div class="mb-4 lg:mb-5">${Kit.renderWorkingDraftBar({ compact: false })}</div>`
+              : "";
+
+          const filtered = getFilteredInstruments();
+          const listHtml =
+            filtered.length > 0
+              ? `<div class="space-y-3">${filtered.map(renderInstrumentCard).join("")}</div>`
+              : `<div class="card-surface rounded-[20px] p-8 text-center text-xs text-muted-foreground">No instruments match the current filter or search query.</div>`;
+
+          const bodyContent = state.isEmptyState
+            ? `
+              ${renderHeader(summary)}
+              ${renderEmptyState()}
+            `
+            : `
+              ${renderHeader(summary)}
+              ${draftBlock}
+              <div class="space-y-5 lg:space-y-6">
+                ${renderSummaryStrip(summary)}
+                ${renderFilterBar()}
+                ${listHtml}
+                ${renderCashFlowsSection()}
+              </div>
+            `;
+
+          const root = document.getElementById("app");
+          root.innerHTML = Kit.renderAppShell({
+            activeTab: "portfolio",
+            scenario: S,
+            content: bodyContent,
+            isDraftDirty: state.isDraftDirty,
+            isEmptyState: state.isEmptyState,
+            previewExpanded: state.previewExpanded,
+            modal: renderModal(),
+            toast: state.toast,
+          });
+
+          if (opts && opts.restoreSearchFocus) {
+            const input = document.getElementById("portfolio-search-input");
+            if (input) {
+              input.focus();
+              const len = input.value.length;
+              input.setSelectionRange(len, len);
+            }
+          }
+        };
+
+        let toastTimer = null;
+        const showToast = (msg) => {
+          state.toast = msg;
+          render();
+          if (toastTimer) clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => {
+            state.toast = null;
+            render();
+          }, 2200);
+        };
+
+        Kit.bindModalDismiss(() => {
+          if (state.modal) {
+            state.modal = null;
+            render();
+          }
+        });
+
+        document.addEventListener("input", (event) => {
+          const target = event.target;
+          if (target.id === "portfolio-search-input") {
+            state.searchQuery = target.value;
+            render({ restoreSearchFocus: true });
+            return;
+          }
+          if (state.modal && state.modal.type === "instrument") {
+            const field = target.getAttribute("data-inst-field");
+            if (field) {
+              state.modal.form[field] = target.value;
+            }
+          } else if (state.modal && state.modal.type === "override") {
+            const field = target.getAttribute("data-override-field");
+            if (field) {
+              state.modal[field] = target.value;
+              const activeVal = target.value;
+              const selStart = target.selectionStart;
+              render();
+              const reInput = document.querySelector(
+                `[data-override-field="${field}"]`,
+              );
+              if (reInput) {
+                reInput.focus();
+                if (typeof selStart === "number") {
+                  try {
+                    reInput.setSelectionRange(selStart, selStart);
+                  } catch (_err) {
+                    // number inputs may not support selection range
+                  }
+                }
+                reInput.value = activeVal;
+              }
+            }
+          } else if (state.modal && state.modal.type === "cashflow") {
+            const field = target.getAttribute("data-cf-field");
+            if (field) {
+              state.modal.form[field] = target.value;
+            }
+          }
+        });
+
+        document.addEventListener("change", (event) => {
+          const target = event.target;
+          if (state.modal && state.modal.type === "instrument") {
+            const field = target.getAttribute("data-inst-field");
+            if (field) {
+              state.modal.form[field] = target.value;
+              render();
+            }
+          } else if (state.modal && state.modal.type === "cashflow") {
+            const field = target.getAttribute("data-cf-field");
+            if (field) {
+              state.modal.form[field] = target.value;
+              render();
+            }
+          }
+        });
+
+        document.addEventListener("click", (event) => {
+          const target = event.target.closest("[data-action]");
+          if (!target) return;
+          const action = target.getAttribute("data-action");
+          const value = target.getAttribute("data-value");
+          const id = target.getAttribute("data-id");
+
+          if (action === "toggle-preview-overlay") {
+            state.previewExpanded = !state.previewExpanded;
+            render();
+          } else if (action === "toggle-draft") {
+            state.isDraftDirty = !state.isDraftDirty;
+            render();
+          } else if (action === "toggle-empty") {
+            state.isEmptyState = !state.isEmptyState;
+            state.modal = null;
+            render();
+          } else if (action === "revert-draft") {
+            state.instruments = clone(S.instruments);
+            state.plannedInstruments = clone(S.plannedInstruments);
+            state.cashFlows = clone(S.cashFlows);
+            state.isDraftDirty = false;
+            showToast("Reverted to saved baseline");
+          } else if (action === "save-draft") {
+            state.instruments.forEach((i) => {
+              i.draftStatus = null;
+            });
+            state.plannedInstruments.forEach((i) => {
+              i.draftStatus = null;
+            });
+            state.cashFlows.forEach((c) => {
+              c.draftStatus = null;
+            });
+            state.isDraftDirty = false;
+            showToast("Baseline saved");
+          } else if (action === "set-filter") {
+            state.filter = value;
+            render();
+          } else if (action === "close-modal") {
+            state.modal = null;
+            render();
+          } else if (action === "open-add-instrument") {
+            state.modal = {
+              type: "instrument",
+              editingId: null,
+              rulesExpanded: false,
+              showCalendar: false,
+              form: {
+                kind: "deposit",
+                name: "",
+                currency: "RUB",
+                nativeBalance: 500000,
+                ratePct: 12.0,
+                balanceAnchorDate: S.anchorDate,
+                startDate: S.anchorDate,
+                maturityIsoDate: "2027-10-01",
+                payoutScheduleLabel: "Monthly payout",
+                accrualBasisLabel: "ACT/365",
+                routingLabel: "Interest -> Bank E",
+                replenishable: false,
+                partialWithdrawal: false,
+              },
+            };
+            render();
+          } else if (action === "open-edit-instrument") {
+            const inst = getAllInstruments().find((i) => i.id === id);
+            if (!inst) return;
+            state.modal = {
+              type: "instrument",
+              editingId: inst.id,
+              rulesExpanded: false,
+              showCalendar: false,
+              form: {
+                kind: inst.kind,
+                name: inst.name,
+                currency: inst.currency,
+                nativeBalance: inst.nativeBalance,
+                ratePct: inst.ratePct,
+                balanceAnchorDate: inst.balanceAnchorDate,
+                startDate: inst.startDate,
+                maturityIsoDate: inst.maturityIsoDate || "",
+                payoutScheduleLabel: inst.payoutScheduleLabel,
+                accrualBasisLabel: inst.accrualBasisLabel,
+                routingLabel: inst.routingLabel,
+                replenishable: Boolean(
+                  inst.capabilities && inst.capabilities.replenishable,
+                ),
+                partialWithdrawal: Boolean(
+                  inst.capabilities && inst.capabilities.partialWithdrawal,
+                ),
+              },
+            };
+            render();
+          } else if (action === "inst-field-btn" && state.modal) {
+            const field = target.getAttribute("data-field");
+            state.modal.form[field] = value;
+            if (field === "kind" && value === "savings") {
+              state.modal.form.replenishable = true;
+              state.modal.form.partialWithdrawal = true;
+              state.modal.form.payoutScheduleLabel = "Monthly capitalization";
+              state.modal.form.routingLabel = "Self-compounding hub";
+            }
+            render();
+          } else if (action === "toggle-inst-bool" && state.modal) {
+            const field = target.getAttribute("data-field");
+            state.modal.form[field] = !state.modal.form[field];
+            render();
+          } else if (action === "toggle-rules-section" && state.modal) {
+            state.modal.rulesExpanded = !state.modal.rulesExpanded;
+            render();
+          } else if (action === "toggle-modal-calendar" && state.modal) {
+            state.modal.showCalendar = !state.modal.showCalendar;
+            render();
+          } else if (action === "pick-calendar-date" && state.modal) {
+            const field = target.getAttribute("data-field");
+            const picked = target.getAttribute("data-date");
+            if (field === "overrideAnchorDate") {
+              state.modal.anchorDate = picked;
+            } else if (state.modal.form) {
+              state.modal.form[field] = picked;
+            }
+            state.modal.showCalendar = false;
+            render();
+          } else if (action === "save-instrument" && state.modal) {
+            const f = state.modal.form;
+            const bal = Math.max(0, Number(f.nativeBalance) || 0);
+            const rate = Math.max(0, Number(f.ratePct) || 0);
+            const balRub = f.currency === "USD" ? bal * S.fxUsdToRub : bal;
+            const payload = {
+              id: state.modal.editingId || `inst-${Date.now()}`,
+              code: (f.name || "NI").slice(0, 2).toUpperCase(),
+              name: f.name.trim() || "New Instrument",
+              kind: f.kind,
+              kindLabel:
+                f.kind === "savings"
+                  ? "Perpetual · Daily"
+                  : f.kind === "planned"
+                    ? "Planned Rollover"
+                    : "Term Deposit",
+              currency: f.currency,
+              nativeBalance: bal,
+              balanceRub: balRub,
+              balanceLabel: formatNativeBalance(f.currency, bal),
+              balanceAnchorDate: f.balanceAnchorDate || S.anchorDate,
+              startDate: f.startDate || S.anchorDate,
+              maturityIsoDate:
+                f.kind === "savings" ? null : f.maturityIsoDate || "2027-10-01",
+              maturityDate:
+                f.kind === "savings"
+                  ? "Perpetual"
+                  : f.maturityIsoDate || "2027-10-01",
+              ratePct: rate,
+              routingLabel: f.routingLabel,
+              payoutScheduleLabel: f.payoutScheduleLabel,
+              accrualBasisLabel: f.accrualBasisLabel,
+              capabilities: {
+                replenishable: f.replenishable,
+                partialWithdrawal: f.partialWithdrawal,
+              },
+              monthlyYieldRub: computeMonthlyYieldRub(f.currency, bal, rate),
+              draftStatus: state.modal.editingId ? "edited" : "new",
+              icon:
+                f.kind === "savings"
+                  ? "piggyBank"
+                  : f.kind === "planned"
+                    ? "refreshCw"
+                    : f.currency === "USD"
+                      ? "dollarSign"
+                      : "landmark",
+            };
+
+            if (state.modal.editingId) {
+              const idxA = state.instruments.findIndex(
+                (i) => i.id === state.modal.editingId,
+              );
+              const idxP = state.plannedInstruments.findIndex(
+                (i) => i.id === state.modal.editingId,
+              );
+              if (idxA >= 0) state.instruments[idxA] = payload;
+              else if (idxP >= 0) state.plannedInstruments[idxP] = payload;
+            } else if (payload.kind === "planned") {
+              state.plannedInstruments.push(payload);
+            } else {
+              state.instruments.push(payload);
+            }
+
+            state.isEmptyState = false;
+            state.isDraftDirty = true;
+            state.modal = null;
+            showToast(`${payload.name} saved to Working Draft`);
+          } else if (action === "open-override") {
+            const inst = state.instruments.find((i) => i.id === id);
+            if (!inst) return;
+            state.modal = {
+              type: "override",
+              instrumentId: inst.id,
+              actualBalance:
+                inst.nativeBalance + (inst.currency === "USD" ? 120 : 12500),
+              anchorDate: inst.balanceAnchorDate,
+              showCalendar: false,
+            };
+            render();
+          } else if (action === "save-override" && state.modal) {
+            const inst = state.instruments.find(
+              (i) => i.id === state.modal.instrumentId,
+            );
+            if (inst) {
+              const nextBal = Math.max(
+                0,
+                Number(state.modal.actualBalance) || 0,
+              );
+              inst.nativeBalance = nextBal;
+              inst.balanceRub =
+                inst.currency === "USD" ? nextBal * S.fxUsdToRub : nextBal;
+              inst.balanceLabel = formatNativeBalance(inst.currency, nextBal);
+              inst.balanceAnchorDate = state.modal.anchorDate || S.anchorDate;
+              inst.monthlyYieldRub = computeMonthlyYieldRub(
+                inst.currency,
+                nextBal,
+                inst.ratePct,
+              );
+              inst.draftStatus = "edited";
+              state.isDraftDirty = true;
+            }
+            state.modal = null;
+            showToast("Balance override applied to Working Draft");
+          } else if (action === "open-add-cashflow") {
+            const targets = getReplenishableInstruments();
+            const firstTarget = targets[0] || state.instruments[0];
+            state.modal = {
+              type: "cashflow",
+              editingId: null,
+              form: {
+                direction: "inflow",
+                title: "",
+                frequency: "monthly",
+                amountAbs: 25000,
+                targetInstrumentId: firstTarget ? firstTarget.id : "bank-e",
+                date: S.anchorDate,
+              },
+            };
+            render();
+          } else if (action === "open-edit-cashflow") {
+            const cf = state.cashFlows.find((c) => c.id === id);
+            if (!cf) return;
+            state.modal = {
+              type: "cashflow",
+              editingId: cf.id,
+              form: {
+                direction: cf.direction,
+                title: cf.title,
+                frequency: cf.frequency,
+                amountAbs: Math.abs(cf.amountRub),
+                targetInstrumentId: cf.targetInstrumentId,
+                date: cf.date,
+              },
+            };
+            render();
+          } else if (action === "cf-field-btn" && state.modal) {
+            const field = target.getAttribute("data-field");
+            state.modal.form[field] = value;
+            render();
+          } else if (action === "save-cashflow" && state.modal) {
+            const f = state.modal.form;
+            const absAmt = Math.max(0, Number(f.amountAbs) || 0);
+            const signedAmt = f.direction === "outflow" ? -absAmt : absAmt;
+            const targetInst = state.instruments.find(
+              (i) => i.id === f.targetInstrumentId,
+            );
+            const payload = {
+              id: state.modal.editingId || `cf-${Date.now()}`,
+              title: f.title.trim() || "Cash Flow Rule",
+              frequency: f.frequency,
+              frequencyLabel:
+                f.frequency === "monthly" ? "Monthly" : `One-off · ${f.date}`,
+              date: f.date || S.anchorDate,
+              amountRub: signedAmt,
+              direction: f.direction,
+              targetInstrumentId: f.targetInstrumentId,
+              targetLabel: targetInst
+                ? targetInst.name
+                : "Bank E Savings Account",
+              draftStatus: state.modal.editingId ? "edited" : "new",
+            };
+
+            if (state.modal.editingId) {
+              const idx = state.cashFlows.findIndex(
+                (c) => c.id === state.modal.editingId,
+              );
+              if (idx >= 0) state.cashFlows[idx] = payload;
+            } else {
+              state.cashFlows.push(payload);
+            }
+
+            state.isDraftDirty = true;
+            state.modal = null;
+            showToast("Cash-flow rule updated in Working Draft");
+          }
+        });
+
+        render();
+      })();
+    </script>
+  </body>
+</html>

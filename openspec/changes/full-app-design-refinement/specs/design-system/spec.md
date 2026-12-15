@@ -30,4 +30,4 @@ The repository SHALL provide zero-server, full-viewport HTML mockups for all fou
 #### Scenario: Reviewing Portfolio, Maturities, and Settings interactive flows
 
 - **WHEN** a reviewer inspects `design/mockups/portfolio/index.html`, `design/mockups/maturities/index.html`, and `design/mockups/settings/index.html`
-- **THEN** `Portfolio` demonstrates instrument filters, cash-flow rules, Add/Edit Instrument, and Force Balance Override sheets; `Maturities` demonstrates chronological maturity drop-offs, before/after rollover delta comparison, and Plan Rollover sheets; and `Settings` demonstrates language, currency/FX, tax/inflation/expenses mode configuration, and JSON backup/import/sample/reset flows
+- **THEN** `Portfolio` demonstrates instrument filters, cash-flow rules, Add/Edit Instrument, and Force Balance Override sheets; `Maturities` demonstrates chronological maturity drop-offs, before/after rollover delta comparison, and Plan Rollover sheets; and `Settings` demonstrates language, currency/FX, tax/inflation/expenses mode configuration, and JSON backup/import/reset flows
