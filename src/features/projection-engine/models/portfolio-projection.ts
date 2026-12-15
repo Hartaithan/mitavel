@@ -44,6 +44,7 @@ export interface PortfolioSnapshotMetrics {
   readonly totalCapital: number;
   readonly cumulativeInterestWithdrawn: number;
   readonly monthlyRunRate: number;
+  readonly weightedAverageRate: number;
 }
 
 export interface MonthlySnapshotMetrics extends PortfolioSnapshotMetrics {
@@ -64,12 +65,19 @@ export interface MonthlyPortfolioSnapshot {
   readonly metrics: CurrencyBreakdown<MonthlySnapshotMetrics>;
 }
 
+export interface PrincipalTotals {
+  readonly openingCapital: number;
+  readonly netContributions: number;
+  readonly investedCapital: number;
+}
+
 export interface ProjectionTotalsMetrics {
   readonly endingCapital: {
     readonly active: number;
     readonly idle: number;
     readonly total: number;
   };
+  readonly principal: PrincipalTotals;
   readonly interest: {
     readonly accrued: number;
     readonly paid: number;

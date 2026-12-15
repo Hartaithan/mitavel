@@ -63,11 +63,12 @@ const buildOpeningSnapshot = (
 ): OpeningPortfolioSnapshot => {
   const byCurrency: MutableCurrencyRecord<PortfolioSnapshotMetrics> = {};
   for (const currency of ctx.currencies) {
-    const { activeBalance, monthlyRunRate } = computeActiveMetrics(
-      ctx.openingInstruments,
-      ctx.instrumentsById,
-      currency,
-    );
+    const { activeBalance, monthlyRunRate, weightedAverageRate } =
+      computeActiveMetrics(
+        ctx.openingInstruments,
+        ctx.instrumentsById,
+        currency,
+      );
     const cumulativeIdleCapital = roundToCurrencyMinorUnits(
       ctx.initialIdleByCurrency[currency] ?? 0,
       currency,
@@ -81,6 +82,7 @@ const buildOpeningSnapshot = (
       ),
       cumulativeInterestWithdrawn: 0,
       monthlyRunRate,
+      weightedAverageRate,
     };
   }
   return {
@@ -181,6 +183,6 @@ export const aggregatePortfolioProjection = (
   return {
     openingSnapshot,
     monthlySnapshots,
-    totals: buildPortfolioTotals(ctx, endingSnapshot),
+    totals: buildPortfolioTotals(ctx, openingSnapshot, endingSnapshot),
   };
 };

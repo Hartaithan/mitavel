@@ -12,6 +12,7 @@ import type {
   MonthlyPortfolioSnapshot,
   OpeningPortfolioSnapshot,
   PortfolioProjectionTotals,
+  PrincipalTotals,
   ProjectionTotalsMetrics,
 } from "@/features/projection-engine/models/portfolio-projection";
 import type {
@@ -168,31 +169,66 @@ const computeMaturityTotals = (
   };
 };
 
+// build ending capital totals with rounded active + idle sum
+const buildEndingCapitalTotals = (
+  active: number,
+  idle: number,
+  currency: CurrencyCode,
+): EndingCapitalTotals => ({
+  active,
+  idle,
+  total: roundToCurrencyMinorUnits(active + idle, currency),
+});
+
+// build principal totals from opening capital and cash-flow totals
+const buildPrincipalTotals = (
+  openingCapital: number,
+  cashFlows: CashFlowTotals,
+  currency: CurrencyCode,
+): PrincipalTotals => {
+  const netContributions = roundToCurrencyMinorUnits(
+    cashFlows.contributions - cashFlows.withdrawals,
+    currency,
+  );
+  return {
+    openingCapital,
+    netContributions,
+    investedCapital: roundToCurrencyMinorUnits(
+      openingCapital + netContributions,
+      currency,
+    ),
+  };
+};
+
 // aggregate native currency totals into displayCurrency
 const convertTotalsToDisplay = (
   ctx: CurrencyDisplayContext,
   byCurrency: CurrencyRecord<ProjectionTotalsMetrics>,
 ): ProjectionTotalsMetrics => {
   const sum = createDisplaySummer(ctx, byCurrency);
-  const active = sum((totals) => totals.endingCapital.active);
-  const idle = sum((totals) => totals.endingCapital.idle);
+  const cashFlows: CashFlowTotals = {
+    contributions: sum((totals) => totals.cashFlows.contributions),
+    withdrawals: sum((totals) => totals.cashFlows.withdrawals),
+  };
 
   return {
-    endingCapital: {
-      active,
-      idle,
-      total: roundToCurrencyMinorUnits(active + idle, ctx.displayCurrency),
-    },
+    endingCapital: buildEndingCapitalTotals(
+      sum((totals) => totals.endingCapital.active),
+      sum((totals) => totals.endingCapital.idle),
+      ctx.displayCurrency,
+    ),
+    principal: buildPrincipalTotals(
+      sum((totals) => totals.principal.openingCapital),
+      cashFlows,
+      ctx.displayCurrency,
+    ),
     interest: {
       accrued: sum((totals) => totals.interest.accrued),
       paid: sum((totals) => totals.interest.paid),
       routed: sum((totals) => totals.interest.routed),
       withdrawn: sum((totals) => totals.interest.withdrawn),
     },
-    cashFlows: {
-      contributions: sum((totals) => totals.cashFlows.contributions),
-      withdrawals: sum((totals) => totals.cashFlows.withdrawals),
-    },
+    cashFlows,
     maturities: {
       rolledOver: sum((totals) => totals.maturities.rolledOver),
       transferred: sum((totals) => totals.maturities.transferred),
@@ -204,24 +240,26 @@ const convertTotalsToDisplay = (
 // build portfolio-level totals in native currencies and displayCurrency
 export const buildPortfolioTotals = (
   ctx: AggregationContext,
+  openingSnapshot: OpeningPortfolioSnapshot,
   endingSnapshot: EndingPortfolioSnapshot,
 ): PortfolioProjectionTotals => {
   const byCurrency: MutableCurrencyRecord<ProjectionTotalsMetrics> = {};
 
   for (const currency of ctx.currencies) {
     const endingMetrics = endingSnapshot.metrics.byCurrency[currency];
-    const active = endingMetrics?.activeBalance ?? 0;
-    const idle = endingMetrics?.cumulativeIdleCapital ?? 0;
-    const endingCapital: EndingCapitalTotals = {
-      active,
-      idle,
-      total: roundToCurrencyMinorUnits(active + idle, currency),
-    };
+    const cashFlows = computeCashFlowTotals(ctx, currency);
+    const openingCapital =
+      openingSnapshot.metrics.byCurrency[currency]?.totalCapital ?? 0;
 
     byCurrency[currency] = {
-      endingCapital,
+      endingCapital: buildEndingCapitalTotals(
+        endingMetrics?.activeBalance ?? 0,
+        endingMetrics?.cumulativeIdleCapital ?? 0,
+        currency,
+      ),
+      principal: buildPrincipalTotals(openingCapital, cashFlows, currency),
       interest: computeInterestTotals(ctx, currency),
-      cashFlows: computeCashFlowTotals(ctx, currency),
+      cashFlows,
       maturities: computeMaturityTotals(ctx, currency),
     };
   }

@@ -90,6 +90,7 @@ describe("aggregatePortfolioProjection", () => {
       totalCapital: 100_000,
       cumulativeInterestWithdrawn: 0,
       monthlyRunRate: 1_000,
+      weightedAverageRate: 0.12,
     });
     expect(rubAt90.openingSnapshot.metrics.byCurrency.USD).toEqual({
       activeBalance: 1_000,
@@ -97,14 +98,17 @@ describe("aggregatePortfolioProjection", () => {
       totalCapital: 1_000,
       cumulativeInterestWithdrawn: 0,
       monthlyRunRate: 5,
+      weightedAverageRate: 0.06,
     });
     // 100,000 + 1,000 * 90 = 190,000; run-rate: 1,000 + 5 * 90 = 1,450
+    // weightedAverageRate: (100,000 * 0.12 + 90,000 * 0.06) / 190,000 = 17,400 / 190,000
     expect(rubAt90.openingSnapshot.metrics.inDisplayCurrency).toEqual({
       activeBalance: 190_000,
       cumulativeIdleCapital: 0,
       totalCapital: 190_000,
       cumulativeInterestWithdrawn: 0,
       monthlyRunRate: 1_450,
+      weightedAverageRate: expect.closeTo(17_400 / 190_000, 12),
     });
 
     const usdAt90 = aggregatePortfolioProjection({
@@ -132,6 +136,7 @@ describe("aggregatePortfolioProjection", () => {
       totalCapital: 2_111.11,
       cumulativeInterestWithdrawn: 0,
       monthlyRunRate: 16.11,
+      weightedAverageRate: expect.closeTo(17_400 / 190_000, 12),
     });
 
     const fxAt100 = updateFxRate(DEFAULT_FX_RATES, "USD", "RUB", 100);
@@ -151,12 +156,14 @@ describe("aggregatePortfolioProjection", () => {
     );
     expect(rubAt100.totals.byCurrency).toEqual(rubAt90.totals.byCurrency);
     // 100,000 + 1,000 * 100 = 200,000; run-rate: 1,000 + 5 * 100 = 1,500
+    // weightedAverageRate: (100,000 * 0.12 + 100,000 * 0.06) / 200,000 = 0.09
     expect(rubAt100.openingSnapshot.metrics.inDisplayCurrency).toEqual({
       activeBalance: 200_000,
       cumulativeIdleCapital: 0,
       totalCapital: 200_000,
       cumulativeInterestWithdrawn: 0,
       monthlyRunRate: 1_500,
+      weightedAverageRate: 0.09,
     });
   });
 
@@ -206,6 +213,7 @@ describe("aggregatePortfolioProjection", () => {
       totalCapital: 250_000,
       cumulativeInterestWithdrawn: 0,
       monthlyRunRate: 2_000,
+      weightedAverageRate: 0.12,
     });
 
     // January: still active, initial idle preserved
@@ -214,6 +222,7 @@ describe("aggregatePortfolioProjection", () => {
     expect(jan.metrics.inDisplayCurrency.activeBalance).toBe(200_000);
     expect(jan.metrics.inDisplayCurrency.cumulativeIdleCapital).toBe(50_000);
     expect(jan.metrics.inDisplayCurrency.totalCapital).toBe(250_000);
+    expect(jan.metrics.inDisplayCurrency.weightedAverageRate).toBe(0.12);
 
     // February: matured on 2026-02-15 -> active drops to 0, idle increases by 200,000
     const feb = result.monthlySnapshots[1];
@@ -222,11 +231,17 @@ describe("aggregatePortfolioProjection", () => {
     expect(feb.metrics.inDisplayCurrency.cumulativeIdleCapital).toBe(250_000);
     expect(feb.metrics.inDisplayCurrency.totalCapital).toBe(250_000);
     expect(feb.metrics.inDisplayCurrency.monthlyRunRate).toBe(0);
+    expect(feb.metrics.inDisplayCurrency.weightedAverageRate).toBe(0);
 
     expect(result.totals.inDisplayCurrency.endingCapital).toEqual({
       active: 0,
       idle: 250_000,
       total: 250_000,
+    });
+    expect(result.totals.inDisplayCurrency.principal).toEqual({
+      openingCapital: 250_000,
+      netContributions: 0,
+      investedCapital: 250_000,
     });
     expect(result.totals.inDisplayCurrency.maturities).toEqual({
       rolledOver: 0,
@@ -785,6 +800,11 @@ describe("aggregatePortfolioProjection", () => {
         idle: 80_000,
         total: 236_000,
       },
+      principal: {
+        openingCapital: 220_000,
+        netContributions: 15_000,
+        investedCapital: 235_000,
+      },
       interest: {
         accrued: roundToCurrencyMinorUnits(3_318.65, "RUB"),
         paid: roundToCurrencyMinorUnits(3_318.65, "RUB"),
@@ -836,6 +856,7 @@ describe("aggregatePortfolioProjection", () => {
           totalCapital: 0,
           cumulativeInterestWithdrawn: 0,
           monthlyRunRate: 0,
+          weightedAverageRate: 0,
         },
       },
     });
@@ -849,6 +870,7 @@ describe("aggregatePortfolioProjection", () => {
           totalCapital: 0,
           cumulativeInterestWithdrawn: 0,
           monthlyRunRate: 0,
+          weightedAverageRate: 0,
           monthlyPaidInterest: 0,
           monthlyAccruedInterest: 0,
         },
@@ -858,10 +880,203 @@ describe("aggregatePortfolioProjection", () => {
       byCurrency: {},
       inDisplayCurrency: {
         endingCapital: { active: 0, idle: 0, total: 0 },
+        principal: {
+          openingCapital: 0,
+          netContributions: 0,
+          investedCapital: 0,
+        },
         interest: { accrued: 0, paid: 0, routed: 0, withdrawn: 0 },
         cashFlows: { contributions: 0, withdrawals: 0 },
         maturities: { rolledOver: 0, transferred: 0, withdrawn: 0 },
       },
+    });
+  });
+
+  it("computes multi-currency weightedAverageRate across snapshots and separates principal from interest across FX/displayCurrency changes", () => {
+    const rubHigh = createTermDeposit({
+      id: "dep-rub-high",
+      currency: "RUB",
+      balance: 200_000,
+      annualRate: 0.15,
+      startDate: "2026-01-01",
+      balanceAnchorDate: "2026-01-01",
+      maturityDate: "2026-02-15",
+      payoutSchedule: { kind: "at_maturity" },
+      interestRouting: { kind: "withdraw" },
+      maturityAction: { kind: "withdraw" },
+    });
+    const rubSav = createSavingsAccount({
+      id: "sav-rub",
+      currency: "RUB",
+      balance: 100_000,
+      annualRate: 0.09,
+      startDate: "2026-01-01",
+      balanceAnchorDate: "2026-01-01",
+      payoutSchedule: { kind: "last_day_of_month" },
+      interestRouting: { kind: "capitalize" },
+    });
+    const usdDep = createSavingsAccount({
+      id: "sav-usd",
+      currency: "USD",
+      balance: 1_000,
+      annualRate: 0.06,
+      startDate: "2026-01-01",
+      balanceAnchorDate: "2026-01-01",
+      payoutSchedule: { kind: "last_day_of_month" },
+      interestRouting: { kind: "withdraw" },
+    });
+    const instruments = [rubHigh, rubSav, usdDep];
+    const handler = createMaturityTransitionHandler();
+
+    const accrualResult = runAccrualEngine({
+      instruments,
+      calculationAnchorDate: "2026-01-01",
+      horizonMonths: 2,
+      hooks: {
+        onMaturityTransition: handler.onMaturityTransition,
+      },
+    });
+    const openingInstruments = buildOpeningFromEngine(
+      instruments,
+      "2026-01-01",
+    );
+    const cashFlowEvents: readonly CashFlowEvent[] = [
+      {
+        date: "2026-01-10",
+        ruleId: "cf-rub-in",
+        targetInstrumentId: "sav-rub",
+        direction: "contribution",
+        currency: "RUB",
+        requestedAmount: 50_000,
+        appliedAmount: 50_000,
+      },
+      {
+        date: "2026-02-10",
+        ruleId: "cf-rub-out",
+        targetInstrumentId: "sav-rub",
+        direction: "withdrawal",
+        currency: "RUB",
+        requestedAmount: 20_000,
+        appliedAmount: 20_000,
+      },
+      {
+        date: "2026-01-15",
+        ruleId: "cf-usd-in",
+        targetInstrumentId: "sav-usd",
+        direction: "contribution",
+        currency: "USD",
+        requestedAmount: 500,
+        appliedAmount: 500,
+      },
+      {
+        date: "2026-02-20",
+        ruleId: "cf-usd-out",
+        targetInstrumentId: "sav-usd",
+        direction: "withdrawal",
+        currency: "USD",
+        requestedAmount: 200,
+        appliedAmount: 200,
+      },
+    ];
+
+    const rubAt90 = aggregatePortfolioProjection({
+      instruments,
+      accrualResult,
+      openingInstruments,
+      initialIdleByCurrency: { RUB: 25_000 },
+      maturityEvents: handler.getEvents(),
+      cashFlowEvents,
+      displayCurrency: "RUB",
+      fxRates: DEFAULT_FX_RATES,
+    });
+
+    // Opening RUB: (200k * 0.15 + 100k * 0.09) / 300k = 0.13; USD: 0.06
+    expect(
+      rubAt90.openingSnapshot.metrics.byCurrency.RUB?.weightedAverageRate,
+    ).toBeCloseTo(0.13, 12);
+    expect(
+      rubAt90.openingSnapshot.metrics.byCurrency.USD?.weightedAverageRate,
+    ).toBeCloseTo(0.06, 12);
+    // Display RUB at 90: (300k * 0.13 + 90k * 0.06) / 390k = 44,400 / 390,000
+    expect(
+      rubAt90.openingSnapshot.metrics.inDisplayCurrency.weightedAverageRate,
+    ).toBeCloseTo(44_400 / 390_000, 12);
+
+    // After Feb 15 withdraw maturity of rubHigh, only sav-rub (0.09) remains active in RUB
+    const feb = rubAt90.monthlySnapshots[1];
+    expect(feb.metrics.byCurrency.RUB?.weightedAverageRate).toBeCloseTo(
+      0.09,
+      12,
+    );
+    expect(feb.metrics.byCurrency.USD?.weightedAverageRate).toBeCloseTo(
+      0.06,
+      12,
+    );
+
+    // Principal separated from interest
+    expect(rubAt90.totals.byCurrency.RUB?.principal).toEqual({
+      openingCapital: 325_000,
+      netContributions: 30_000,
+      investedCapital: 355_000,
+    });
+    expect(rubAt90.totals.byCurrency.USD?.principal).toEqual({
+      openingCapital: 1_000,
+      netContributions: 300,
+      investedCapital: 1_300,
+    });
+    // Display RUB at 90: opening 325,000 + 90,000 = 415,000; contributions 50,000 + 45,000 = 95,000;
+    // withdrawals 20,000 + 18,000 = 38,000 -> netContributions 57,000 -> investedCapital 472,000
+    expect(rubAt90.totals.inDisplayCurrency.principal).toEqual({
+      openingCapital: 415_000,
+      netContributions: 57_000,
+      investedCapital: 472_000,
+    });
+
+    const fxAt100 = updateFxRate(DEFAULT_FX_RATES, "USD", "RUB", 100);
+    const rubAt100 = aggregatePortfolioProjection({
+      instruments,
+      accrualResult,
+      openingInstruments,
+      initialIdleByCurrency: { RUB: 25_000 },
+      maturityEvents: handler.getEvents(),
+      cashFlowEvents,
+      displayCurrency: "RUB",
+      fxRates: fxAt100,
+    });
+
+    expect(rubAt100.openingSnapshot.metrics.byCurrency).toEqual(
+      rubAt90.openingSnapshot.metrics.byCurrency,
+    );
+    expect(rubAt100.totals.byCurrency).toEqual(rubAt90.totals.byCurrency);
+    // Display RUB at 100: (300k * 0.13 + 100k * 0.06) / 400k = 45,000 / 400,000 = 0.1125
+    expect(
+      rubAt100.openingSnapshot.metrics.inDisplayCurrency.weightedAverageRate,
+    ).toBeCloseTo(0.1125, 12);
+    // Display RUB at 100: opening 425,000; netContributions 30,000 + 30,000 = 60,000; investedCapital 485,000
+    expect(rubAt100.totals.inDisplayCurrency.principal).toEqual({
+      openingCapital: 425_000,
+      netContributions: 60_000,
+      investedCapital: 485_000,
+    });
+
+    const usdAt100 = aggregatePortfolioProjection({
+      instruments,
+      accrualResult,
+      openingInstruments,
+      initialIdleByCurrency: { RUB: 25_000 },
+      maturityEvents: handler.getEvents(),
+      cashFlowEvents,
+      displayCurrency: "USD",
+      fxRates: fxAt100,
+    });
+    expect(usdAt100.totals.byCurrency).toEqual(rubAt90.totals.byCurrency);
+    expect(
+      usdAt100.openingSnapshot.metrics.inDisplayCurrency.weightedAverageRate,
+    ).toBeCloseTo(0.1125, 12);
+    expect(usdAt100.totals.inDisplayCurrency.principal).toEqual({
+      openingCapital: 4_250,
+      netContributions: 600,
+      investedCapital: 4_850,
     });
   });
 });
