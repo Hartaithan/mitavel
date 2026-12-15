@@ -2,8 +2,8 @@
 
 ## 1. Install Core RNR Primitives
 
-- [ ] 1.1 Install RNR primitives (`card`, `badge`, `switch`, `label`, `separator`, `collapsible`, `dialog`, `alert-dialog`, `select`, `toggle-group`, `progress`, `radio-group`, `textarea`) via `@react-native-reusables/cli` into `src/ui/` plus `@rn-primitives/toast` without modifying existing `src/ui/{text,button,input,popover,calendar,date-picker}.tsx`, and verify with `npm run check`
-- [ ] 1.2 Extend `src/ui/badge.tsx` with Mitavel financial semantic variants (`positive`, `negative`, `warning`) and matching `badgeTextVariants` aligned with `design/tokens.css` and `design/DESIGN.md`, and verify with `npm run check`
+- [x] 1.1 Install RNR primitives (`card`, `badge`, `switch`, `label`, `separator`, `collapsible`, `dialog`, `alert-dialog`, `select`, `toggle-group`, `progress`, `radio-group`, `textarea`) via `@react-native-reusables/cli` into `src/ui/` plus `@rn-primitives/toast` without modifying existing `src/ui/{text,button,input,popover,calendar,date-picker}.tsx`, and verify with `npm run check`
+- [x] 1.2 Extend `src/ui/badge.tsx` with Mitavel financial semantic variants (`positive`, `negative`, `warning`) and matching `badgeTextVariants` aligned with `design/tokens.css` and `design/DESIGN.md`, and verify with `npm run check`
 
 ## 2. Compound Surface, Feedback, and Form Primitives
 
