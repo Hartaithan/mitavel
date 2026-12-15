@@ -22,24 +22,25 @@
 
 ### Phase 3 - Core Portfolio & Projection UI
 
-10. `portfolio-instruments-ui` - Instrument list and CRUD (term deposit, savings account, planned instrument), capability flags, interest/maturity routing, force balance override, and `react-native-ui-datepicker` integration.
-11. `cash-flows-ui` - Recurring and one-off contribution/withdrawal rules UI.
-12. `draft-controls-ui` - Global draft bar (unsaved changes indicator persisted across restarts, save baseline, revert to last saved state) and item-level draft indicators (`Edited` / `New` badges and card highlights in `Portfolio` and `Maturities`).
-13. `onboarding-and-empty-states` - First-run Overview onboarding empty state (`Add first instrument` + `Import JSON backup`) and dedicated empty states for `Portfolio` (instruments and cash-flow rules) and `Maturities`.
-14. `projection-dashboard` - Main nominal projection dashboard with Hero KPIs, adaptive effective yield (`weightedAverageRate` + per-currency breakdown), urgent idle/maturity banner, `react-native-svg` + D3 charts separating `Invested capital` from `Earned interest` with an `Accrued` / `Paid` monthly toggle, horizon sync, and clickable `Upcoming Maturities` deep-linking into `Maturities`.
-15. `maturity-planning-ui` - Upcoming maturity calendar/list, income drop-off visibility, successor deposit planning, and before/after delta comparison.
+10. `ui-primitives` - Install shared `@rn-primitives/*`-backed React Native Reusables components (`card`, `badge`, `switch`, `label`, `separator`, `collapsible`, `dialog`, `alert-dialog`, `select`, `toggle-group`, `progress`, `radio-group`, `textarea`) plus `@rn-primitives/toast` into `src/ui/` and add compound Mitavel design-system wrappers (`SheetModal`, `CalendarDateField`, `Banner`, `FormField`, `InsetWell`, `SectionHeader`, `EmptyState`, `FilterChips`, `SegmentedControl`, `Toast` + `ToastProvider`).
+11. `portfolio-instruments-ui` - Instrument list and CRUD (term deposit, savings account, planned instrument), capability flags, interest/maturity routing, force balance override, and `react-native-ui-datepicker` integration.
+12. `cash-flows-ui` - Recurring and one-off contribution/withdrawal rules UI.
+13. `draft-controls-ui` - Global draft bar (unsaved changes indicator persisted across restarts, save baseline, revert to last saved state) and item-level draft indicators (`Edited` / `New` badges and card highlights in `Portfolio` and `Maturities`).
+14. `onboarding-and-empty-states` - First-run Overview onboarding empty state (`Add first instrument` + `Import JSON backup`) and dedicated empty states for `Portfolio` (instruments and cash-flow rules) and `Maturities`.
+15. `projection-dashboard` - Main nominal projection dashboard with Hero KPIs, adaptive effective yield (`weightedAverageRate` + per-currency breakdown), urgent idle/maturity banner, `react-native-svg` + D3 charts separating `Invested capital` from `Earned interest` with an `Accrued` / `Paid` monthly toggle, horizon sync, and clickable `Upcoming Maturities` deep-linking into `Maturities`.
+16. `maturity-planning-ui` - Upcoming maturity calendar/list, income drop-off visibility, successor deposit planning, and before/after delta comparison.
 
 ### Phase 4 - Composable Calculation Modes (Vertical Slices)
 
-16. `mode-toggles-and-deltas` - Composable calculation mode modifier pipeline and Overview Projection Modifiers panel (`After-Tax` toggle + 3-state `Off` / `Official` / `Personal` inflation selector with live preview deltas and `nominal -> after-tax -> real` effective yield readout).
-17. `tax-mode` - Universal configurable tax engine (country presets, custom overrides/brackets/exemption/timing) and tax settings UI.
-18. `inflation-mode` - Official and personal/real inflation purchasing-power engine and inflation settings UI.
-19. `expenses-overlay-mode` - Monthly expenses coverage percentage, surplus/shortfall, crossover date, inline `Target` reference-line toggle on the `Monthly` projection chart, spend-from-yield drawdown engine, and expenses settings UI.
+17. `mode-toggles-and-deltas` - Composable calculation mode modifier pipeline and Overview Projection Modifiers panel (`After-Tax` toggle + 3-state `Off` / `Official` / `Personal` inflation selector with live preview deltas and `nominal -> after-tax -> real` effective yield readout).
+18. `tax-mode` - Universal configurable tax engine (country presets, custom overrides/brackets/exemption/timing) and tax settings UI.
+19. `inflation-mode` - Official and personal/real inflation purchasing-power engine and inflation settings UI.
+20. `expenses-overlay-mode` - Monthly expenses coverage percentage, surplus/shortfall, crossover date, inline `Target` reference-line toggle on the `Monthly` projection chart, spend-from-yield drawdown engine, and expenses settings UI.
 
 ### Phase 5 - Portability, Polish & MVP Release
 
-20. `app-settings-and-backup` - Settings screen (language switcher, display currency, manual FX rate editor), Zod-validated JSON backup export/import, and destructive Reset Portfolio confirmation flow.
-21. `responsive-polish-and-qa` - Mobile and web responsive QA, edge-case hardening, live recalculation and preview-delta performance checks, and build verification.
+21. `app-settings-and-backup` - Settings screen (language switcher, display currency, manual FX rate editor), Zod-validated JSON backup export/import, and destructive Reset Portfolio confirmation flow.
+22. `responsive-polish-and-qa` - Mobile and web responsive QA, edge-case hardening, live recalculation and preview-delta performance checks, and build verification.
 
 ## 2. Post-MVP (Future Iterations)
 
