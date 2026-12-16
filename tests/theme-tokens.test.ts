@@ -27,6 +27,16 @@ const extractReferencedTokens = (css: string): string[] => {
   return Array.from(matches, (match) => match[1]);
 };
 
+const TOKEN_NAMESPACE_PREFIX: Readonly<Record<string, string>> = {
+  radius: "",
+};
+
+const getThemeVariableName = (tokenName: string): string => {
+  const namespace = tokenName.split("-")[0];
+  const prefix = TOKEN_NAMESPACE_PREFIX[namespace] ?? "color-";
+  return `--${prefix}${tokenName}`;
+};
+
 const LIGHT_THEME_PATTERNS = [
   /prefers-color-scheme/i,
   /\[data-theme\s*=\s*["']?light["']?\]/i,
@@ -77,8 +87,9 @@ describe("design/tokens.css and src/global.css single-source token invariants", 
     });
 
     definedTokens.forEach((name) => {
+      const themeVar = getThemeVariableName(name);
       const mappingPattern = new RegExp(
-        `--color-${name}\\s*:\\s*var\\(--token-${name}\\)\\s*;`,
+        `${themeVar}\\s*:\\s*var\\(--token-${name}\\)\\s*;`,
       );
       expect(themeStaticBlock).toMatch(mappingPattern);
     });
