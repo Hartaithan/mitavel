@@ -79,11 +79,11 @@ The UI layer SHALL provide compound `SectionHeader` (`SectionHeader`, `SectionHe
 - **WHEN** a screen renders `<SectionHeader>` with a title and right-aligned action, or `<EmptyState>` with an icon emblem, title, description, and recovery action buttons
 - **THEN** each slot merges caller `className` via `cn()`, adapts cleanly to mobile and desktop widths, and keeps longer `ru` labels from clipping action slots
 
-### Requirement: Compound Toast Primitive and Global Toast Provider
+### Requirement: Cross-Platform Toast Notifications (`sonner-native` + `sonner`)
 
-The UI layer SHALL provide a compound `Toast` primitive (`Toast`, `ToastIcon`, `ToastTitle`, `ToastDescription`, `ToastAction`, `ToastClose`) backed by `@rn-primitives/toast` with semantic variants (`default`, `positive`, `warning`, `negative`), paired with an app-level `ToastProvider` and `useToast()` hook mounted in the root provider tree that displays transient feedback with auto-dismiss and manual dismissal.
+The UI layer SHALL provide a unified cross-platform `toast` imperative API (`toast`, `toast.success`, `toast.info`, `toast.warning`, `toast.error`, `toast.loading`, `toast.dismiss`) and root `Toaster` component backed by `sonner-native` on iOS/Android (`src/ui/toast.tsx`) and `sonner` on Web (`src/ui/toast.web.tsx`), styled from `design/tokens.css` semantic variables with tone-matched icons, swipe-to-dismiss, multi-toast stacking, and zero React context provider overhead.
 
-#### Scenario: Triggering and auto-dismissing a transient toast notification
+#### Scenario: Triggering and dismissing transient toast notifications across platforms
 
-- **WHEN** a feature calls `showToast({ title, description?, variant: "positive", action? })` via `useToast()`
-- **THEN** the toast renders above screen content in the root portal respecting safe-area insets without blocking pointer events outside the toast surface, conveys status with both icon and text (plus optional action), and dismisses automatically after its configured duration (or immediately when replaced or dismissed)
+- **WHEN** a feature component, hook, or non-React module calls `toast.success(title, { description?, duration?, action? })` (or `toast`, `toast.info`, `toast.warning`, `toast.error`, `toast.loading`)
+- **THEN** the root `Toaster` renders the notification above screen content and portals (respecting safe-area insets on mobile and top-right placement on desktop web) without triggering page re-renders, conveys status with both tone-matched icon and text (plus optional action), supports stacking and swipe-to-dismiss, and dismisses automatically after its configured duration or programmatically via `toast.dismiss(id?)`

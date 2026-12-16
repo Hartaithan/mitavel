@@ -8,7 +8,7 @@ All four MVP screens (`Overview`, `Portfolio`, `Maturities`, `Settings`) share t
 
 - Install core React Native Reusables (`@react-native-reusables/cli`) components backed by `@rn-primitives/*` into `src/ui/`:
   - `card`, `badge`, `switch`, `label`, `separator`, `collapsible`, `dialog`, `alert-dialog`, `select`, `toggle-group`, `progress`, `radio-group`, `textarea`
-- Install `@rn-primitives/toast` and implement compound `src/ui/toast.tsx` (`Toast`, `ToastIcon`, `ToastTitle`, `ToastDescription`, `ToastAction`, `ToastClose`) paired with a lightweight app-level `ToastProvider` / `useToast()` mounted in `src/providers/root.tsx`.
+- Install `sonner-native` (iOS/Android) and `sonner` (Web) and implement a unified platform-split toast facade (`src/ui/toast-shared.tsx`, `src/ui/toast.tsx`, `src/ui/toast.web.tsx`) exporting imperative `toast` (callable inside and outside React) and `Toaster` mounted after `<PortalHost />` in `src/app/_layout.tsx`.
 - Extend `src/ui/badge.tsx` with Mitavel financial semantic variants (`positive`, `negative`, `warning`) mapped to `design/tokens.css` variables.
 - Add thin, composable (compound, shadcn/RNR-style) Mitavel UI primitives in `src/ui/` built over RNR primitives and `design/DESIGN.md` tokens, with `TextClassContext`, `cn()` `className` overrides, native prop/`ref` forwarding, and zero hardcoded locale strings:
   - `src/ui/inset-well.tsx` - recessed KPI/plot/summary container (`bg-surface-inset`, `rounded-[14px]`).
@@ -29,7 +29,7 @@ All four MVP screens (`Overview`, `Portfolio`, `Maturities`, `Settings`) share t
 
 ### New Capabilities
 
-- `ui-primitives`: Shared cross-platform (`iOS`, `Android`, `Web`) UI primitive library in `src/ui/` combining `@rn-primitives/*`-backed React Native Reusables components with Mitavel compound wrappers (`SheetModal`, `CalendarDateField`, `Banner`, `FormField`, `InsetWell`, `SectionHeader`, `EmptyState`, `FilterChips`, `SegmentedControl`, `Toast` + `ToastProvider`, semantic `Badge`).
+- `ui-primitives`: Shared cross-platform (`iOS`, `Android`, `Web`) UI primitive library in `src/ui/` combining `@rn-primitives/*`-backed React Native Reusables components with Mitavel compound wrappers (`SheetModal`, `CalendarDateField`, `Banner`, `FormField`, `InsetWell`, `SectionHeader`, `EmptyState`, `FilterChips`, `SegmentedControl`, semantic `Badge`) and platform-split `Toast` / `Toaster` (`sonner-native` + `sonner`).
 
 ### Modified Capabilities
 
@@ -37,6 +37,6 @@ All four MVP screens (`Overview`, `Portfolio`, `Maturities`, `Settings`) share t
 
 ## Impact
 
-- **Dependencies (`package.json`)**: Adds `@rn-primitives/*` packages required by the installed RNR components (`switch`, `label`, `separator`, `collapsible`, `dialog`, `alert-dialog`, `select`, `toggle-group`, `progress`, `radio-group`, `toast`).
-- **UI Layer, App Config & Providers (`src/ui/`, `src/providers/`, `src/app/_layout.tsx`, `app.json`)**: Adds CLI-installed RNR components, Mitavel compound primitives under `src/ui/`, configures Android `softwareKeyboardLayoutMode: "resize"` in `app.json`, mounts `ToastProvider` in `src/providers/root.tsx`, and mounts `ToastViewport` after `<PortalHost />` in `src/app/_layout.tsx`.
+- **Dependencies (`package.json`)**: Adds `@rn-primitives/*` packages required by the installed RNR components (`switch`, `label`, `separator`, `collapsible`, `dialog`, `alert-dialog`, `select`, `toggle-group`, `progress`, `radio-group`), plus `sonner-native` and `sonner`.
+- **UI Layer & App Config (`src/ui/`, `src/app/_layout.tsx`, `app.json`)**: Adds CLI-installed RNR components, Mitavel compound primitives and platform-split `toast` / `Toaster` under `src/ui/`, configures Android `softwareKeyboardLayoutMode: "resize"` in `app.json`, and mounts `<Toaster />` after `<PortalHost />` in `src/app/_layout.tsx`.
 - **Downstream Changes**: Simplifies `portfolio-instruments-ui` (and all subsequent Phase 3-5 changes) by replacing ad-hoc modal/date/select/badge implementations with shared `src/ui/*` imports.

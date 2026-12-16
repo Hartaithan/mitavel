@@ -3,6 +3,7 @@ import "@/global.css";
 
 import { useAppFonts } from "@/hooks/use-app-fonts";
 import { RootProvider } from "@/providers/root";
+import { Toaster } from "@/ui/toast";
 import { PortalHost } from "@rn-primitives/portal";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -29,6 +30,7 @@ const RootLayout: FC = () => {
           <Stack.Screen name="+not-found" />
         </Stack>
         <PortalHost />
+        <Toaster />
       </RootProvider>
     </StyledGestureHandlerRootView>
   );

@@ -47,7 +47,7 @@ Every custom primitive and subcomponent in `src/ui/` MUST satisfy four rules:
 | :----------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | CLI-installed RNR primitives (untouched)         | `card.tsx`, `switch.tsx`, `label.tsx`, `separator.tsx`, `collapsible.tsx`, `dialog.tsx`, `alert-dialog.tsx`, `select.tsx`, `toggle-group.tsx`, `progress.tsx`, `radio-group.tsx`, `textarea.tsx`                                         | Provides native + web accessibility roles, keyboard navigation (`Escape`, arrow keys), and `@rn-primitives/portal` integration.                                                                    |
 | CLI-installed RNR primitive (minimally extended) | `badge.tsx`                                                                                                                                                                                                                              | Adds `positive`, `negative`, and `warning` CVA variants (`bg-positive-muted text-positive`, `bg-negative-muted text-negative`, `bg-warning-muted text-warning`) with matching `badgeTextVariants`. |
-| Compound Mitavel primitives                      | `inset-well.tsx`, `section-header.tsx`, `empty-state.tsx`, `banner.tsx`, `form-field.tsx`, `filter-chips.tsx`, `segmented-control.tsx`, `sheet-modal.tsx`, `calendar-date-field.tsx`, `toast.tsx` (+ `src/providers/toast-provider.tsx`) | Thin composable wrappers implementing Nocturnal Cobalt patterns across all 4 mockups.                                                                                                              |
+| Compound Mitavel primitives                      | `inset-well.tsx`, `section-header.tsx`, `empty-state.tsx`, `banner.tsx`, `form-field.tsx`, `filter-chips.tsx`, `segmented-control.tsx`, `sheet-modal.tsx`, `calendar-date-field.tsx`, `toast-shared.tsx` + `toast.tsx` / `toast.web.tsx` | Thin composable wrappers and platform-split Sonner toast facade implementing Nocturnal Cobalt patterns across all 4 mockups.                                                                       |
 
 ### 3. Compound `SheetModal` Built on RNR `Dialog` (`@rn-primitives/dialog`)
 
@@ -88,15 +88,13 @@ Every custom primitive and subcomponent in `src/ui/` MUST satisfy four rules:
   - Exports: `EmptyState`, `EmptyStateIcon`, `EmptyStateTitle`, `EmptyStateDescription`, `EmptyStateActions`.
   - Centered `rounded-hero border border-border-subtle bg-card` container with a `48px` circular `bg-secondary` emblem (`EmptyStateIcon`), calm title/description typography, and flexible action row (`EmptyStateActions`).
 
-### 5. Compound `Toast` (`@rn-primitives/toast`) and `ToastProvider`
+### 5. Cross-Platform Toast Facade (`sonner-native` + `sonner`)
 
-- **`Toast` (`src/ui/toast.tsx`)**:
-  - Built on `@rn-primitives/toast`.
-  - Exports: `Toast`, `ToastIcon`, `ToastTitle`, `ToastDescription`, `ToastAction`, `ToastClose`.
-  - Uses `ToastContext` (`variant: "default" | "positive" | "warning" | "negative"`) and `TextClassContext.Provider`; `ToastIcon` renders a default tone indicator/icon when `children` are omitted (Non-Color-Only). Styled with frosted glass surface (`bg-popover` / `border-glass-border`, `rounded-full` or `rounded-2xl`) and subtle enter/exit animation via `react-native-reanimated` (`FadeInUp` / `FadeOutUp`, respecting `ReduceMotion.System`).
-- **`ToastProvider`, `ToastViewport` & `useToast()` (`src/providers/toast-provider.tsx`)**:
-  - `ToastProvider` mounts in `src/providers/root.tsx`, while `ToastViewport` mounts in `src/app/_layout.tsx` **after** `<PortalHost />` (with `z-[100]` and `pointerEvents="box-none"` on every wrapper `View`) so toasts always layer above `SheetModal`, `Select`, and `AlertDialog` on iOS, Android, and Web without blocking taps on header/controls outside the toast surface.
-  - Manages active transient toast state (`showToast({ title, description?, variant?, durationMs?, action?: { label: string; onPress: () => void } })`, `dismissToast()`), replaces any previous active toast while resetting the auto-dismiss timer (default `3000ms`), and respects `useSafeAreaInsets().top` on mobile and top-right positioning on desktop (`>= 1024px`).
+- **Platform split (`src/ui/toast-shared.tsx`, `src/ui/toast.tsx`, `src/ui/toast.web.tsx`)**:
+  - `src/ui/toast-shared.tsx` defines the single cross-platform TypeScript contract (`ToastId`, `ToastAction`, `ToastOptions`, `ToastCallable`, `ToasterProps`, `DEFAULT_TOASTER_PROPS`), `createToastFacade()` factory, and module-level `TOAST_ICONS` (`CheckCircle2`, `Info`, `AlertTriangle`, `AlertCircle` via `@/ui/icon` plus `ActivityIndicator` for loading; Non-Color-Only rule).
+  - `src/ui/toast.tsx` (iOS/Android) wraps `sonner-native`, resolving semantic colors from `design/tokens.css` via `useThemeColor` (`useCSSVariable`) with zero hardcoded hex values, native 60 FPS Reanimated swipe-to-dismiss, multi-toast stacking, safe-area awareness, and iOS `FullWindowOverlay` support.
+  - `src/ui/toast.web.tsx` (Web) wraps `sonner`, using the same `design/tokens.css` semantic variables / Tailwind classes and `useViewportLayout().isDesktop` (`top-right` on desktop, `top-center` on mobile).
+- **Root mount**: `<Toaster />` from `@/ui/toast` mounts in `src/app/_layout.tsx` **after** `<PortalHost />` inside `<RootProvider>` (which is inside `<GestureHandlerRootView>` and `<SafeAreaProvider>`). Because Sonner uses an external observer store rather than React context state, `toast.*` can be called from anywhere (components, hooks, stores, utilities) with zero provider/page re-renders.
 
 ### 6. Compound `FilterChips`, `SegmentedControl`, and `CalendarDateField`
 
