@@ -55,17 +55,17 @@ Each instrument card SHALL display the instrument name (or localized fallback), 
 
 ### Requirement: Create and Edit Instrument Form
 
-The Portfolio screen SHALL provide a two-layer Add/Edit Instrument form with always-visible primary fields (mode `Term Deposit` / `Savings` / `Planned` with underlying kind selection in `Planned` mode, optional name, currency, balance, annual rate percentage, balance anchor date, and start/maturity dates) and a collapsible `Payouts & Rules` section showing a compact summary when collapsed, writing validated results to `workingDraft` via `addInstrument` or `updateInstrument`.
+The Portfolio screen SHALL provide a two-layer Add/Edit Instrument form with always-visible primary fields (instrument kind `Term Deposit` / `Savings`, optional name, currency, balance, annual rate percentage, balance anchor date, and start/maturity dates) and a collapsible `Payouts & Rules` section showing a compact summary when collapsed, writing validated results to `workingDraft` via `addInstrument` or `updateInstrument`.
 
 #### Scenario: Creating a new active term deposit with smart defaults
 
 - **WHEN** the user opens `Add Instrument`, keeps `Term Deposit` selected, enters a balance, annual rate, start date, and maturity date (leaving `name` optional), and submits without expanding `Payouts & Rules`
 - **THEN** the instrument is created in `workingDraft` with valid default payout schedule, interest routing, maturity action, and capabilities (storing blank `name` as `undefined`), `savedBaseline` remains unchanged, and the modal closes
 
-#### Scenario: Creating a planned future-starting instrument and synchronizing mode with startDate
+#### Scenario: Creating a planned future-starting instrument via startDate
 
-- **WHEN** the user selects `Planned` in `Add Instrument` (choosing `Term Deposit` or `Savings` as the underlying kind) and picks a `startDate` after `calculationAnchorDate`, or manually picks a future `startDate` while in `Term Deposit` or `Savings` mode
-- **THEN** the form synchronizes to `Planned` mode with `balanceAnchorDate` equal to `startDate` (and advances `maturityDate` by 6 months if `maturityDate <= startDate`), preserves previously entered dates and Edit-mode balance when toggling modes, and restores active dates when switching back from `Planned`
+- **WHEN** the user picks a `startDate` after `calculationAnchorDate` for either a `Term Deposit` or `Savings` instrument
+- **THEN** the form derives the `Planned` state automatically, locks/syncs `balanceAnchorDate` to `startDate` (and advances `maturityDate` by 6 months for term deposits if `maturityDate <= startDate`), and restores `balanceAnchorDate` to `calculationAnchorDate` when `startDate` moves back on or before `calculationAnchorDate`
 
 #### Scenario: Protecting unsaved form edits and delete confirmation on dismiss
 

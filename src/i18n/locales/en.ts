@@ -76,4 +76,282 @@ export const en = {
     description: "The page you are looking for does not exist or was moved.",
     backToOverview: "Back to Overview",
   },
+  portfolio: {
+    header: {
+      title: "Portfolio",
+      addInstrument: "Add Instrument",
+      emptySubtitle: "No instruments added yet",
+      summarySubtitle: "{{active}} active · {{planned}} planned",
+      activeCount: {
+        one: "{{count}} active",
+        other: "{{count}} active",
+      },
+      plannedCount: {
+        one: "{{count}} planned",
+        other: "{{count}} planned",
+      },
+    },
+    summary: {
+      activeCapital: "Active capital",
+      monthlyRunRate: "{{amount}}/mo",
+      activeInstruments: {
+        one: "{{count}} active instrument",
+        other: "{{count}} active instruments",
+      },
+      plannedInstruments: {
+        one: "{{count}} planned",
+        other: "{{count}} planned",
+      },
+      weightedNominalYield: "Weighted nominal yield",
+      ratePerAnnumUnit: "p.a.",
+      perCurrencyRate: "{{currency}} {{rate}}%",
+      idleCapital: "Idle capital",
+      zeroYieldLabel: "0% yield",
+      idleUnallocated: "Needs allocation",
+      idleAllocated: "100% deployed",
+      noActiveInstruments: "No active instruments",
+    },
+    filters: {
+      all: "All",
+      deposits: "Deposits",
+      savings: "Savings",
+      planned: "Planned",
+      withCount: "{{label}} ({{count}})",
+      searchPlaceholder: "Search name, currency, routing, type...",
+      clearFilters: "Clear filters",
+    },
+    card: {
+      badges: {
+        termDeposit: "Term Deposit",
+        savings: "Savings",
+        planned: "Planned",
+        matured: "Matured",
+      },
+      unnamed: {
+        termDeposit: "Unnamed Term Deposit",
+        savingsAccount: "Unnamed Savings Account",
+      },
+      lifecycle: {
+        matures: "Matures {{date}}",
+        matured: "Matured {{date}}",
+        starts: "Starts {{date}}",
+        perpetual: "Perpetual",
+      },
+      balanceAnchor: "As of {{date}}",
+      monthlyYield: "{{amount}}/mo",
+      fxEquivalent: "{{amount}} at FX {{rate}}",
+      routing: {
+        capitalize: "Capitalizes",
+        transfer: "Transfers to {{target}}",
+        transferMissing: "Transfers to missing target",
+        withdraw: "Withdraws to idle cash",
+      },
+      payout: {
+        firstDayOfMonth: "1st of month",
+        lastDayOfMonth: "Last day of month",
+        dayOfMonth: "Day {{day}} of month",
+        atMaturity: "At maturity",
+      },
+      accrual: {
+        dailyBalance: "Daily balance",
+        minMonthlyBalance: "Min monthly balance",
+      },
+      maturity: {
+        withdraw: "Withdraw to idle cash",
+        transfer: "Transfer to {{target}}",
+        transferMissing: "Transfer to missing target",
+        rollover: "Rollover to {{target}}",
+        rolloverWithAmount: "Rollover {{amount}} to {{target}}",
+        rolloverMissing: "Rollover to missing target",
+        rolloverMissingWithAmount: "Rollover {{amount}} to missing target",
+      },
+      capabilities: {
+        replenishable: "Replenishable",
+        partialWithdrawal: "Partial withdrawal",
+      },
+      actions: {
+        override: "Override",
+        edit: "Edit",
+      },
+    },
+    form: {
+      addTitle: "Add Instrument",
+      editTitle: "Edit Instrument",
+      createSubmit: "Create Instrument",
+      saveSubmit: "Save Changes",
+      kind: {
+        label: "Instrument type",
+        termDeposit: "Term Deposit",
+        savings: "Savings",
+      },
+      nameLabel: "Name (optional)",
+      namePlaceholder: "e.g. Bank A Deposit",
+      currencyLabel: "Currency",
+      balanceLabel: "Current balance ({{currency}})",
+      plannedBalanceLabel: "Planned opening balance ({{currency}})",
+      balancePlaceholder: "0",
+      rateLabel: "Annual rate (%)",
+      ratePlaceholder: "e.g. 16.5",
+      balanceAnchorDateLabel: "Balance anchor date",
+      plannedAnchorHint: "Synced to start date for planned instruments",
+      startDateLabel: "Start date",
+      maturityDateLabel: "Maturity date",
+      savingsPerpetualNote:
+        "Savings accounts are perpetual with no fixed maturity date.",
+      rules: {
+        title: "Payouts & Rules",
+        fixedPrincipal: "Fixed principal",
+        payoutScheduleLabel: "Payout schedule",
+        payoutOptions: {
+          firstDayOfMonth: "1st of month",
+          lastDayOfMonth: "Last day of month",
+          dayOfMonth: "Day of month",
+          atMaturity: "At maturity",
+        },
+        payoutDayLabel: "Payout day (1-31)",
+        payoutDayPlaceholder: "1-31",
+        accrualBasisLabel: "Accrual basis",
+        accrualOptions: {
+          dailyBalance: "Daily balance",
+          minMonthlyBalance: "Min monthly balance",
+        },
+        minMonthlyBalanceNote:
+          "Min monthly balance locks payout schedule to 1st of month.",
+        interestRoutingLabel: "Interest routing",
+        routingOptions: {
+          capitalize: "Capitalize",
+          transfer: "Transfer to target",
+          withdraw: "Withdraw to idle cash",
+        },
+        routingTargetLabel: "Routing target",
+        routingTargetPlaceholder: "Select target instrument",
+        noCompatibleRoutingTargets:
+          "No compatible replenishable instruments in this currency.",
+        maturityActionLabel: "Maturity action",
+        maturityOptions: {
+          withdraw: "Withdraw to idle cash",
+          transfer: "Transfer to target",
+          rollover: "Rollover to target",
+        },
+        maturityTargetLabel: "Maturity target",
+        maturityTargetPlaceholder: "Select target instrument",
+        noCompatibleTransferTargets:
+          "No compatible replenishable instruments open on maturity date.",
+        noCompatibleRolloverTargets:
+          "No planned instruments in this currency starting on maturity date.",
+        rolloverAmountLabel: "Custom rollover amount (optional)",
+        rolloverAmountPlaceholder: "Full maturity proceeds",
+        replenishableLabel: "Replenishable",
+        partialWithdrawalLabel: "Partial withdrawal allowed",
+      },
+      discard: {
+        title: "Discard unsaved changes?",
+        description: "Your edits to this instrument have not been saved.",
+        stay: "Keep editing",
+        confirm: "Discard",
+      },
+    },
+    delete: {
+      button: "Delete Instrument",
+      title: "Delete Instrument?",
+      description:
+        "Are you sure you want to remove {{name}} from your working draft?",
+      referencesWarning:
+        "Other items reference this instrument. Dependent links will safely fall back to idle cash in the engine without deleting those items.",
+      routingReference: "Interest routing from {{name}}",
+      maturityReference: "Maturity action from {{name}}",
+      cashFlowReference: "Cash flow rule: {{name}}",
+      confirm: "Delete",
+      cancel: "Cancel",
+    },
+    validation: {
+      balanceRequired: "Enter a balance.",
+      balanceInvalid: "Enter a valid finite number.",
+      balanceNegative: "Balance cannot be negative.",
+      rateRequired: "Enter an annual rate.",
+      rateInvalid: "Enter a valid finite percentage.",
+      rateNegative: "Annual rate cannot be negative.",
+      rateTooHigh: "Annual rate cannot exceed 1000%.",
+      dateInvalid: "Enter a valid date (YYYY-MM-DD).",
+      maturityBeforeOrEqualStart: "Maturity date must be after start date.",
+      anchorBeforeStart: "Balance anchor date cannot be before start date.",
+      anchorAfterCalculationDate:
+        "Balance anchor date cannot be after {{date}}.",
+      anchorTooOld:
+        "Balance anchor date cannot be more than 120 months before {{date}}.",
+      plannedAnchorMustEqualStart:
+        "Planned instruments must anchor their balance to the start date.",
+      payoutDayInvalid: "Enter a whole day between 1 and 31.",
+      savingsAtMaturityInvalid:
+        "Savings accounts do not support payout at maturity.",
+      minMonthlyRequiresFirstDay:
+        "Min monthly balance requires payouts on the 1st of month.",
+      routingTargetRequired:
+        "Select a target instrument for interest transfer.",
+      routingTargetNotFound: "Selected routing target no longer exists.",
+      routingSelfTarget: "An instrument cannot route interest to itself.",
+      routingCurrencyMismatch:
+        "Routing target must match this instrument's currency.",
+      routingTargetNotReplenishable: "Routing target must be replenishable.",
+      routingCycleDetected:
+        "This transfer creates a circular interest routing cycle.",
+      maturityTargetRequired:
+        "Select a target instrument for the maturity action.",
+      maturityTargetNotFound: "Selected maturity target no longer exists.",
+      maturitySelfTarget: "An instrument cannot target itself on maturity.",
+      maturityCurrencyMismatch:
+        "Maturity target must match this instrument's currency.",
+      maturityTargetNotReplenishable:
+        "Maturity transfer target must be replenishable.",
+      maturityTargetUnavailable:
+        "Maturity target must be open on the maturity date ({{date}}).",
+      rolloverStartDateMismatch:
+        "Rollover target start date must equal maturity date ({{date}}).",
+      rolloverAmountInvalid:
+        "Custom rollover amount must be a positive number.",
+      dependentBannerTitle: "Cannot save due to dependent links",
+      dependentCurrencyChange:
+        "Cannot change currency because {{dependents}} reference this instrument.",
+      dependentDisableReplenishable:
+        "Cannot disable replenishable because {{dependents}} transfer funds into this instrument.",
+      dependentDisablePartialWithdrawal:
+        "Cannot disable partial withdrawal because outflow rule {{dependents}} targets this instrument.",
+      dependentStartDateShift:
+        "Cannot change start date because {{dependents}} depend on this instrument's schedule.",
+      dependentGeneric: "This change breaks a link from {{dependents}}.",
+    },
+    override: {
+      title: "Force Balance Override",
+      subtitle: "{{name}} · {{rate}}",
+      description:
+        "Replaces the simulated roll-forward balance from the selected date forward without adding a manual transaction ledger.",
+      calculatedOn: "Calculated on {{date}}",
+      actualPreviewLabel: "Actual bank balance",
+      deltaLabel: "Reconciliation delta",
+      actualBalanceLabel: "Actual balance ({{currency}})",
+      actualBalancePlaceholder: "0",
+      anchorDateLabel: "Balance anchor date",
+      approximateWarning:
+        "Approximate balance: excluded incoming sources anchored after this date ({{sources}}).",
+      preAnchorNotice:
+        "No simulated balance is available prior to the current anchor date ({{date}}). You can still apply the override.",
+      submit: "Apply Override",
+    },
+    toast: {
+      instrumentCreated: "Added {{name}} to draft",
+      instrumentUpdated: "Updated {{name}}",
+      instrumentDeleted: "Deleted {{name}}",
+      balanceOverridden: "Updated balance for {{name}}",
+      saveFailed: "Could not save changes. Please review your inputs.",
+    },
+    empty: {
+      noInstrumentsTitle: "No instruments yet",
+      noInstrumentsDescription:
+        "Add term deposits, savings accounts, or planned instruments to model your portfolio projection.",
+      addInstrument: "Add Instrument",
+      noMatchesTitle: "No matching instruments",
+      noMatchesDescription: "Try adjusting your filter or search query.",
+      clearFilters: "Clear filters",
+    },
+  },
 } as const;

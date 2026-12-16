@@ -84,4 +84,290 @@ export const ru = {
     description: "Запрошенная страница не существует или была перемещена.",
     backToOverview: "Вернуться в Обзор",
   },
+  portfolio: {
+    header: {
+      title: "Портфель",
+      addInstrument: "Добавить инструмент",
+      emptySubtitle: "Инструменты еще не добавлены",
+      summarySubtitle: "{{active}} активн. · {{planned}} план.",
+      activeCount: {
+        one: "{{count}} активный",
+        few: "{{count}} активных",
+        many: "{{count}} активных",
+        other: "{{count}} активных",
+      },
+      plannedCount: {
+        one: "{{count}} плановый",
+        few: "{{count}} плановых",
+        many: "{{count}} плановых",
+        other: "{{count}} плановых",
+      },
+    },
+    summary: {
+      activeCapital: "Активный капитал",
+      monthlyRunRate: "{{amount}}/мес",
+      activeInstruments: {
+        one: "{{count}} активный инструмент",
+        few: "{{count}} активных инструмента",
+        many: "{{count}} активных инструментов",
+        other: "{{count}} активных инструментов",
+      },
+      plannedInstruments: {
+        one: "{{count}} плановый",
+        few: "{{count}} плановых",
+        many: "{{count}} плановых",
+        other: "{{count}} плановых",
+      },
+      weightedNominalYield: "Средневзвешенная ставка",
+      ratePerAnnumUnit: "годовых",
+      perCurrencyRate: "{{currency}} {{rate}}%",
+      idleCapital: "Свободные средства",
+      zeroYieldLabel: "Доходность 0%",
+      idleUnallocated: "Не размещено",
+      idleAllocated: "Все размещено",
+      noActiveInstruments: "Нет активных инструментов",
+    },
+    filters: {
+      all: "Все",
+      deposits: "Вклады",
+      savings: "Накопительные",
+      planned: "Плановые",
+      withCount: "{{label}} ({{count}})",
+      searchPlaceholder: "Поиск по названию, валюте, типу...",
+      clearFilters: "Сбросить фильтры",
+    },
+    card: {
+      badges: {
+        termDeposit: "Вклад",
+        savings: "Накопительный",
+        planned: "Плановый",
+        matured: "Погашен",
+      },
+      unnamed: {
+        termDeposit: "Вклад без названия",
+        savingsAccount: "Накопительный счет без названия",
+      },
+      lifecycle: {
+        matures: "Погашение {{date}}",
+        matured: "Погашен {{date}}",
+        starts: "Старт {{date}}",
+        perpetual: "Бессрочный",
+      },
+      balanceAnchor: "На {{date}}",
+      monthlyYield: "{{amount}}/мес",
+      fxEquivalent: "{{amount}} по курсу {{rate}}",
+      routing: {
+        capitalize: "Капитализация",
+        transfer: "Перевод на {{target}}",
+        transferMissing: "Перевод на удаленный счет",
+        withdraw: "Вывод в свободные средства",
+      },
+      payout: {
+        firstDayOfMonth: "1-го числа месяца",
+        lastDayOfMonth: "Последний день месяца",
+        dayOfMonth: "{{day}}-го числа месяца",
+        atMaturity: "В конце срока",
+      },
+      accrual: {
+        dailyBalance: "Ежедневный остаток",
+        minMonthlyBalance: "Мин. остаток за месяц",
+      },
+      maturity: {
+        withdraw: "Вывод в свободные средства",
+        transfer: "Перевод на {{target}}",
+        transferMissing: "Перевод на удаленный счет",
+        rollover: "Пролонгация в {{target}}",
+        rolloverWithAmount: "Пролонгация {{amount}} в {{target}}",
+        rolloverMissing: "Пролонгация в удаленный счет",
+        rolloverMissingWithAmount: "Пролонгация {{amount}} в удаленный счет",
+      },
+      capabilities: {
+        replenishable: "Пополняемый",
+        partialWithdrawal: "Частичное снятие",
+      },
+      actions: {
+        override: "Коррекция",
+        edit: "Изменить",
+      },
+    },
+    form: {
+      addTitle: "Добавить инструмент",
+      editTitle: "Изменить инструмент",
+      createSubmit: "Создать инструмент",
+      saveSubmit: "Сохранить изменения",
+      kind: {
+        label: "Тип инструмента",
+        termDeposit: "Вклад",
+        savings: "Накопительный",
+      },
+      nameLabel: "Название (необязательно)",
+      namePlaceholder: "Например, Вклад Банк А",
+      currencyLabel: "Валюта",
+      balanceLabel: "Текущий баланс ({{currency}})",
+      plannedBalanceLabel: "Плановый баланс ({{currency}})",
+      balancePlaceholder: "0",
+      rateLabel: "Годовая ставка (%)",
+      ratePlaceholder: "Например, 16,5",
+      balanceAnchorDateLabel: "Дата фиксации баланса",
+      plannedAnchorHint: "Для планового инструмента совпадает с датой старта",
+      startDateLabel: "Дата открытия",
+      maturityDateLabel: "Дата погашения",
+      savingsPerpetualNote:
+        "Накопительные счета бессрочные и не имеют даты погашения.",
+      rules: {
+        title: "Выплаты и правила",
+        fixedPrincipal: "Без пополнения",
+        payoutScheduleLabel: "График выплат",
+        payoutOptions: {
+          firstDayOfMonth: "1-го числа месяца",
+          lastDayOfMonth: "Последний день месяца",
+          dayOfMonth: "Выбранное число месяца",
+          atMaturity: "В конце срока",
+        },
+        payoutDayLabel: "День выплаты (1-31)",
+        payoutDayPlaceholder: "1-31",
+        accrualBasisLabel: "База начисления",
+        accrualOptions: {
+          dailyBalance: "Ежедневный остаток",
+          minMonthlyBalance: "Мин. остаток за месяц",
+        },
+        minMonthlyBalanceNote:
+          "Расчет по мин. остатку фиксирует выплату на 1-е число месяца.",
+        interestRoutingLabel: "Маршрутизация процентов",
+        routingOptions: {
+          capitalize: "Капитализация",
+          transfer: "Перевод на другой счет",
+          withdraw: "Вывод в свободные средства",
+        },
+        routingTargetLabel: "Счет зачисления",
+        routingTargetPlaceholder: "Выберите инструмент",
+        noCompatibleRoutingTargets:
+          "Нет подходящих пополняемых инструментов в этой валюте.",
+        maturityActionLabel: "Действие при погашении",
+        maturityOptions: {
+          withdraw: "Вывод в свободные средства",
+          transfer: "Перевод на другой счет",
+          rollover: "Пролонгация в новый",
+        },
+        maturityTargetLabel: "Целевой инструмент",
+        maturityTargetPlaceholder: "Выберите инструмент",
+        noCompatibleTransferTargets:
+          "Нет подходящих пополняемых инструментов на дату погашения.",
+        noCompatibleRolloverTargets:
+          "Нет плановых инструментов в этой валюте с датой старта в день погашения.",
+        rolloverAmountLabel: "Сумма пролонгации (необязательно)",
+        rolloverAmountPlaceholder: "Вся сумма при погашении",
+        replenishableLabel: "Пополняемый",
+        partialWithdrawalLabel: "Разрешено частичное снятие",
+      },
+      discard: {
+        title: "Отменить изменения?",
+        description: "Несохраненные изменения инструмента будут потеряны.",
+        stay: "Продолжить",
+        confirm: "Сбросить",
+      },
+    },
+    delete: {
+      button: "Удалить инструмент",
+      title: "Удалить инструмент?",
+      description: "Вы уверены, что хотите удалить {{name}} из черновика?",
+      referencesWarning:
+        "На этот инструмент ссылаются другие записи. Они не будут удалены, а зависимые переводы безопасно перейдут в свободные средства.",
+      routingReference: "Проценты с {{name}}",
+      maturityReference: "Погашение с {{name}}",
+      cashFlowReference: "Правило потока: {{name}}",
+      confirm: "Удалить",
+      cancel: "Отмена",
+    },
+    validation: {
+      balanceRequired: "Введите баланс.",
+      balanceInvalid: "Введите корректное конечное число.",
+      balanceNegative: "Баланс не может быть отрицательным.",
+      rateRequired: "Введите годовую ставку.",
+      rateInvalid: "Введите корректное значение ставки.",
+      rateNegative: "Ставка не может быть отрицательной.",
+      rateTooHigh: "Ставка не может превышать 1000%.",
+      dateInvalid: "Введите корректную дату (ГГГГ-ММ-ДД).",
+      maturityBeforeOrEqualStart:
+        "Дата погашения должна быть позже даты открытия.",
+      anchorBeforeStart:
+        "Дата фиксации баланса не может быть раньше даты открытия.",
+      anchorAfterCalculationDate:
+        "Дата фиксации баланса не может быть позже {{date}}.",
+      anchorTooOld:
+        "Дата фиксации баланса не может быть раньше {{date}} более чем на 120 месяцев.",
+      plannedAnchorMustEqualStart:
+        "Для планового инструмента дата фиксации должна совпадать с датой старта.",
+      payoutDayInvalid: "Введите целое число от 1 до 31.",
+      savingsAtMaturityInvalid:
+        "Для накопительного счета нельзя выбрать выплату в конце срока.",
+      minMonthlyRequiresFirstDay:
+        "При расчете по мин. остатку выплата возможна только 1-го числа месяца.",
+      routingTargetRequired: "Выберите счет для перевода процентов.",
+      routingTargetNotFound: "Выбранный счет для процентов не найден.",
+      routingSelfTarget: "Нельзя переводить проценты на тот же инструмент.",
+      routingCurrencyMismatch:
+        "Валюта счета зачисления должна совпадать с валютой инструмента.",
+      routingTargetNotReplenishable:
+        "Счет для перевода процентов должен быть пополняемым.",
+      routingCycleDetected:
+        "Выбранный перевод образует цикл маршрутизации процентов.",
+      maturityTargetRequired: "Выберите целевой инструмент для погашения.",
+      maturityTargetNotFound: "Выбранный целевой инструмент не найден.",
+      maturitySelfTarget:
+        "Инструмент не может ссылаться сам на себя при погашении.",
+      maturityCurrencyMismatch: "Валюта целевого инструмента должна совпадать.",
+      maturityTargetNotReplenishable:
+        "Целевой инструмент для перевода должен быть пополняемым.",
+      maturityTargetUnavailable:
+        "Целевой инструмент должен действовать на дату погашения ({{date}}).",
+      rolloverStartDateMismatch:
+        "Дата старта инструмента пролонгации должна совпадать с датой погашения ({{date}}).",
+      rolloverAmountInvalid:
+        "Сумма пролонгации должна быть положительным числом.",
+      dependentBannerTitle: "Невозможно сохранить из-за зависимых связей",
+      dependentCurrencyChange:
+        "Нельзя изменить валюту: на инструмент ссылаются {{dependents}}.",
+      dependentDisableReplenishable:
+        "Нельзя отключить пополнение: сюда поступают переводы из {{dependents}}.",
+      dependentDisablePartialWithdrawal:
+        "Нельзя запретить снятие: правило расхода {{dependents}} привязано к этому счету.",
+      dependentStartDateShift:
+        "Нельзя изменить дату старта: от нее зависят {{dependents}}.",
+      dependentGeneric: "Это изменение нарушает связь с {{dependents}}.",
+    },
+    override: {
+      title: "Коррекция баланса",
+      subtitle: "{{name}} · {{rate}}",
+      description:
+        "Заменяет расчетный баланс с выбранной даты без создания отдельной истории операций.",
+      calculatedOn: "Расчет на {{date}}",
+      actualPreviewLabel: "Фактический баланс",
+      deltaLabel: "Разница сверки",
+      actualBalanceLabel: "Фактический баланс ({{currency}})",
+      actualBalancePlaceholder: "0",
+      anchorDateLabel: "Дата фиксации баланса",
+      approximateWarning:
+        "Приблизительный расчет: исключены входящие источники с более поздней датой фиксации ({{sources}}).",
+      preAnchorNotice:
+        "Расчетный баланс недоступен до текущей даты фиксации ({{date}}). Вы все равно можете применить коррекцию.",
+      submit: "Применить коррекцию",
+    },
+    toast: {
+      instrumentCreated: "Инструмент {{name}} добавлен",
+      instrumentUpdated: "Инструмент {{name}} обновлен",
+      instrumentDeleted: "Инструмент {{name}} удален",
+      balanceOverridden: "Баланс {{name}} обновлен",
+      saveFailed: "Не удалось сохранить изменения. Проверьте введенные данные.",
+    },
+    empty: {
+      noInstrumentsTitle: "Инструментов пока нет",
+      noInstrumentsDescription:
+        "Добавьте вклады, накопительные счета или плановые инструменты для расчета прогноза портфеля.",
+      addInstrument: "Добавить инструмент",
+      noMatchesTitle: "Ничего не найдено",
+      noMatchesDescription: "Попробуйте изменить фильтр или поисковый запрос.",
+      clearFilters: "Сбросить фильтры",
+    },
+  },
 } as const satisfies TranslationDictionary;
