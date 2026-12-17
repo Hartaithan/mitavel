@@ -49,8 +49,9 @@ mitavel/
 - Default to `readonly` on fields, arrays, maps, and sets; prefix intentionally mutable internal state with `Mutable*`/`Internal*` and never expose it outside module boundaries.
 - Keep functions short (~40 lines max, single responsibility): extract each branch or multi-step phase into a focused named helper instead of writing long orchestrator functions.
 - Avoid parameter-bag bloat and prop-drilling across internal helpers: keep helper signatures to 1-3 arguments; when multiple helpers share the same inputs, build one readonly context interface (e.g. `AggregationContext`) and pass it directly instead of creating repetitive per-function `*Params` wrappers, and bind repeated call-site dependencies into a small closure (e.g. `createDisplaySummer(ctx, byCurrency)`).
-- Prefer explicit `if` statements, early returns, and small named helpers (`is*` guards, `assert*` validators throwing `RangeError`, lookup maps) over multi-line/nested ternaries or long multi-clause boolean chains.
+- Keep ternaries short and simple; never write multi-line or nested ternaries (e.g. conditional `t(...)` / `.map(...)` expressions) or long multi-clause boolean chains - extract a focused named helper with explicit `if` / early returns (`is*` guards, `assert*` validators throwing `RangeError`, lookup maps) instead.
 - Keep single-statement early returns (`if (state.unavailable) return true;`) and single-expression arrow functions (`setItem: (key, value) => storage.setItem(key, value)`) on one line whenever they fit cleanly instead of wrapping them in multi-line blocks.
+- In JSX/React: extract reusable markup into a named component (never store JSX blocks in local variables like `const component = (...)`), and use `{condition && <El />}` with an explicit boolean condition instead of `{condition ? <El /> : null}`.
 
 ## 3. OpenSpec + `design/` Workflow
 
