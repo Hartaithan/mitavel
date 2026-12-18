@@ -11,7 +11,7 @@ Today, portfolio statistics and projections are computed synchronously inside Re
   - Export `runNativePortfolioProjection(draft)` (native-currency simulation without FX aggregation) and `PROJECTION_ENGINE_VERSION`, keeping `runPortfolioProjection` as a thin backward-compatible wrapper so all existing tests stay green.
 - **Introduce a dedicated disposable SQLite Read Store (`src/database/`)**:
   - Separate Write (`src/store/`) and Read (`src/database/`) layers cleanly with zero imports between them.
-  - Use `expo-sqlite` (`openDatabaseAsync`) across iOS, Android, and Web (Vercel / Cloudflare Pages with `COOP: same-origin` + `COEP: credentialless`), behind a `ReadModelRepository` facade and thin async `SqlExecutor` (with in-memory `better-sqlite3` / `node:sqlite` for Jest).
+  - Use `expo-sqlite` (`openDatabaseAsync`) across iOS, Android, and Web (Vercel with `COOP: same-origin` + `COEP: require-corp`), behind a `ReadModelRepository` facade and thin async `SqlExecutor` (with in-memory `better-sqlite3` / `node:sqlite` for Jest).
   - Use `drizzle-orm/sqlite-proxy` + `drizzle-kit export` strictly as schema SSOT + typed query builder (zero ORM `relations`, zero `useLiveQuery`, zero Metro/Babel `.sql` plugins, zero `ALTER TABLE` chains - disposable `PRAGMA user_version` rebuild on schema change or corruption).
   - Materialize 6 flat tables (`rm_meta`, `fx_meta`, `fx_rates` with `to_display_multiplier`, `rm_instrument_metrics`, `rm_monthly_series` for `month_index = 0..120`, `rm_maturity_events`) with `PRAGMA foreign_keys = ON` per connection, upsert-only `fx_rates` updates, chunked inserts, `INSTR()` search on `search_text_lower`, `COALESCE(..., 0)`, and deterministic ordering.
 - **Add write-time orchestration and TanStack Query read layer (`src/features/read-model/` + `src/providers/`)**:
@@ -43,6 +43,6 @@ Today, portfolio statistics and projections are computed synchronously inside Re
 
 ## Impact
 
-- **Dependencies**: Adds `drizzle-orm`, `@tanstack/react-query` (runtime) and `drizzle-kit`, `better-sqlite3` / `@types/better-sqlite3` (dev, if not using `node:sqlite`) plus Web deployment headers (`vercel.json` / `public/_headers`).
+- **Dependencies**: Adds `drizzle-orm`, `@tanstack/react-query` (runtime) and `drizzle-kit`, `better-sqlite3` / `@types/better-sqlite3` (dev, if not using `node:sqlite`) plus Web deployment headers (`vercel.json`).
 - **New Layers**: Adds `src/database/`, `src/features/read-model/`, `src/features/instrument-editor/`, `src/features/balance-override/`, and `src/providers/query-provider.tsx` + `src/providers/read-model-provider.tsx`.
 - **Updated Modules**: Optimizes `src/features/projection-engine/`, updates `src/store/portfolio.ts` and `src/store/utils/`, adds `Intl.NumberFormat` caching in `src/i18n/format.ts`, simplifies `src/features/portfolio/`, adds `no-restricted-imports` rules to `eslint.config.js`, and syncs `docs/architecture.md`, `openspec/config.yaml`, and `AGENTS.md`. Note: active unarchived change `openspec/changes/portfolio-instruments-ui/` will be updated to consume `src/features/read-model/` hooks once `projection-read-model` lands.
