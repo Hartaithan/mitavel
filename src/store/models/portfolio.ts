@@ -1,6 +1,9 @@
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
-import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";
+import type {
+  InstrumentId,
+  ProjectionInstrument,
+} from "@/features/projection-engine/models/instrument";
 import type {
   CalendarDateClock,
   PersistenceStatusSlice,
@@ -24,6 +27,12 @@ export interface PersistedPortfolioEnvelope extends PersistedPortfolioData {
   readonly schemaVersion: typeof PORTFOLIO_SCHEMA_VERSION;
 }
 
+export type InstrumentDraftStatus = "unchanged" | "new" | "edited";
+
+export type InstrumentDraftStatusMap = Readonly<
+  Record<InstrumentId, InstrumentDraftStatus>
+>;
+
 export interface ReplacePortfolioOptions {
   readonly commitAsBaseline?: boolean;
 }
@@ -31,11 +40,15 @@ export interface ReplacePortfolioOptions {
 export interface PortfolioStoreOptions {
   readonly storage?: SyncKeyValueStorage;
   readonly now?: CalendarDateClock;
+  readonly persistenceDebounceMs?: number;
 }
 
 export interface PortfolioState extends PersistenceStatusSlice {
   readonly savedBaseline: PortfolioSnapshot;
   readonly workingDraft: PortfolioSnapshot;
+  readonly isDirty: boolean;
+  readonly draftStatusById: InstrumentDraftStatusMap;
+  readonly flushPersistence: () => void;
   readonly saveDraftAsBaseline: () => void;
   readonly revertDraftToBaseline: () => void;
   readonly addInstrument: (instrument: ProjectionInstrument) => void;

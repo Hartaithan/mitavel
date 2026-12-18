@@ -26,7 +26,11 @@ import {
   createDefaultPersistedPortfolioData,
   getTodayCalendarDate,
 } from "@/store/utils/portfolio-defaults";
-import { arePortfolioSnapshotsEqual } from "@/store/utils/snapshot-equality";
+import {
+  arePortfolioSnapshotsEqual,
+  computeDraftDirtyState,
+  type DraftDirtyState,
+} from "@/store/utils/snapshot-equality";
 import type { StoreApi, UseBoundStore } from "zustand";
 import { create } from "zustand";
 
@@ -40,16 +44,23 @@ interface BalanceOverrideInput {
   readonly balanceAnchorDate: CalendarDate;
 }
 
+export const DEFAULT_PERSISTENCE_DEBOUNCE_MS = 300;
+
 interface PortfolioStoreRuntime {
   readonly set: StoreApi<PortfolioState>["setState"];
   readonly get: StoreApi<PortfolioState>["getState"];
   readonly storage: SyncKeyValueStorage;
   readonly now: CalendarDateClock;
+  readonly persistenceDebounceMs: number;
 }
 
 type PortfolioActionSlice = Omit<
   PortfolioState,
-  keyof PersistedPortfolioData | "recoveryStatus" | "storageUnavailable"
+  | keyof PersistedPortfolioData
+  | "recoveryStatus"
+  | "storageUnavailable"
+  | "isDirty"
+  | "draftStatusById"
 >;
 
 const createDefaultPortfolioEnvelope = (
@@ -124,31 +135,90 @@ const applyBalanceOverride = (
   );
 };
 
+const persistPortfolioEnvelope = (
+  storage: SyncKeyValueStorage,
+  data: PersistedPortfolioData,
+): boolean =>
+  savePersistedState({
+    storage,
+    key: PORTFOLIO_STORAGE_KEY,
+    envelope: {
+      schemaVersion: PORTFOLIO_SCHEMA_VERSION,
+      savedBaseline: data.savedBaseline,
+      workingDraft: data.workingDraft,
+    },
+  }).storageUnavailable;
+
+const resolveUpdatedDirtyState = (
+  workingDraft: PortfolioSnapshot,
+  state: PortfolioState,
+): DraftDirtyState => {
+  if (workingDraft.instruments === state.workingDraft.instruments) {
+    return {
+      isDirty: !arePortfolioSnapshotsEqual(workingDraft, state.savedBaseline),
+      draftStatusById: state.draftStatusById,
+    };
+  }
+  return computeDraftDirtyState(workingDraft, state.savedBaseline);
+};
+
 const createPortfolioActions = ({
   set,
   get,
   storage,
   now,
+  persistenceDebounceMs,
 }: PortfolioStoreRuntime): PortfolioActionSlice => {
-  // serialize and persist envelope synchronously, then update store state
-  const commitPersistedData = (data: PersistedPortfolioData): void => {
-    const { storageUnavailable } = savePersistedState({
-      storage,
-      key: PORTFOLIO_STORAGE_KEY,
-      envelope: {
-        schemaVersion: PORTFOLIO_SCHEMA_VERSION,
-        savedBaseline: data.savedBaseline,
-        workingDraft: data.workingDraft,
-      },
+  let pendingTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const clearPendingTimer = (): boolean => {
+    if (pendingTimer === null) return false;
+    clearTimeout(pendingTimer);
+    pendingTimer = null;
+    return true;
+  };
+
+  const persistCurrentState = (): void => {
+    const current = get();
+    const storageUnavailable = persistPortfolioEnvelope(storage, {
+      savedBaseline: current.savedBaseline,
+      workingDraft: current.workingDraft,
     });
+    if (storageUnavailable !== current.storageUnavailable) {
+      set({ storageUnavailable });
+    }
+  };
+
+  const flushPersistence = (): void => {
+    if (!clearPendingTimer()) return;
+    persistCurrentState();
+  };
+
+  const schedulePersistence = (): void => {
+    clearPendingTimer();
+    pendingTimer = setTimeout(() => {
+      pendingTimer = null;
+      persistCurrentState();
+    }, persistenceDebounceMs);
+  };
+
+  // cancel pending debounce, persist synchronously, and update store state
+  const commitPersistedData = (data: PersistedPortfolioData): void => {
+    clearPendingTimer();
+    const storageUnavailable = persistPortfolioEnvelope(storage, data);
+    const dirtyState = computeDraftDirtyState(
+      data.workingDraft,
+      data.savedBaseline,
+    );
     set({
       savedBaseline: data.savedBaseline,
       workingDraft: data.workingDraft,
       storageUnavailable,
+      ...dirtyState,
     });
   };
 
-  // validate draft update, preserve unchanged array references, and persist
+  // validate draft update, update store synchronously, and debounce persistence
   const updateWorkingDraft = (
     buildCandidate: (draft: PortfolioSnapshot) => PortfolioSnapshot | null,
   ): void => {
@@ -167,17 +237,21 @@ const createPortfolioActions = ({
           ? state.workingDraft.cashFlowRules
           : validated.cashFlowRules,
     };
-    commitPersistedData({
-      savedBaseline: state.savedBaseline,
+    const dirtyState = resolveUpdatedDirtyState(workingDraft, state);
+    set({
       workingDraft,
+      ...dirtyState,
     });
+    schedulePersistence();
   };
 
   return {
     clearRecoveryStatus: createClearRecoveryStatus(get, set),
+    flushPersistence,
     saveDraftAsBaseline: () => {
       const state = get();
-      if (arePortfolioSnapshotsEqual(state.workingDraft, state.savedBaseline)) {
+      if (!state.isDirty) {
+        flushPersistence();
         return;
       }
       commitPersistedData({
@@ -187,7 +261,8 @@ const createPortfolioActions = ({
     },
     revertDraftToBaseline: () => {
       const state = get();
-      if (arePortfolioSnapshotsEqual(state.workingDraft, state.savedBaseline)) {
+      if (!state.isDirty) {
+        flushPersistence();
         return;
       }
       commitPersistedData({
@@ -275,20 +350,39 @@ export const createPortfolioStore = (
 ): UseBoundStore<StoreApi<PortfolioState>> => {
   const storage = options.storage ?? syncStorage;
   const now = options.now ?? getTodayCalendarDate;
+  const persistenceDebounceMs = Math.max(
+    0,
+    options.persistenceDebounceMs ?? DEFAULT_PERSISTENCE_DEBOUNCE_MS,
+  );
   const initial = loadPersistedState({
     storage,
     key: PORTFOLIO_STORAGE_KEY,
     migrate: migratePortfolioPayload,
     createDefault: () => createDefaultPortfolioEnvelope(now),
   });
+  const initialDirtyState = computeDraftDirtyState(
+    initial.data.workingDraft,
+    initial.data.savedBaseline,
+  );
 
   return create<PortfolioState>()((set, get) => ({
     savedBaseline: initial.data.savedBaseline,
     workingDraft: initial.data.workingDraft,
+    isDirty: initialDirtyState.isDirty,
+    draftStatusById: initialDirtyState.draftStatusById,
     recoveryStatus: initial.recoveryStatus,
     storageUnavailable: initial.storageUnavailable,
-    ...createPortfolioActions({ set, get, storage, now }),
+    ...createPortfolioActions({
+      set,
+      get,
+      storage,
+      now,
+      persistenceDebounceMs,
+    }),
   }));
 };
 
 export const usePortfolioStore = createPortfolioStore();
+
+export const flushPortfolioPersistence = (): void =>
+  usePortfolioStore.getState().flushPersistence();

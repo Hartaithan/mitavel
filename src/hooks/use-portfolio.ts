@@ -1,13 +1,16 @@
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
-import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";
+import type {
+  InstrumentId,
+  ProjectionInstrument,
+} from "@/features/projection-engine/models/instrument";
 import type { PersistenceRecoveryStatus } from "@/store/models/persistence";
 import type {
+  InstrumentDraftStatus,
   PortfolioSnapshot,
   PortfolioState,
 } from "@/store/models/portfolio";
 import { usePortfolioStore } from "@/store/portfolio";
-import { arePortfolioSnapshotsEqual } from "@/store/utils/snapshot-equality";
 import { useShallow } from "zustand/react/shallow";
 
 export const useWorkingDraft = (): PortfolioSnapshot =>
@@ -28,11 +31,14 @@ export const useCalculationAnchorDate = (): CalendarDate =>
 export const useHorizonMonths = (): number =>
   usePortfolioStore((state) => state.workingDraft.horizonMonths);
 
-// derive dirty flag from structural comparison of working draft and baseline
 export const useIsPortfolioDirty = (): boolean =>
+  usePortfolioStore((state) => state.isDirty);
+
+export const useInstrumentDraftStatus = (
+  instrumentId: InstrumentId,
+): InstrumentDraftStatus =>
   usePortfolioStore(
-    (state) =>
-      !arePortfolioSnapshotsEqual(state.workingDraft, state.savedBaseline),
+    (state) => state.draftStatusById[instrumentId] ?? "unchanged",
   );
 
 export const usePortfolioRecoveryStatus = (): PersistenceRecoveryStatus =>

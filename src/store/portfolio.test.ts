@@ -6,9 +6,15 @@ import {
 import type {
   PortfolioSnapshot,
   PortfolioState,
+  PortfolioStoreOptions,
 } from "@/store/models/portfolio";
 import type { SyncKeyValueStorage } from "@/store/models/storage";
-import { createPortfolioStore, usePortfolioStore } from "@/store/portfolio";
+import {
+  createPortfolioStore,
+  DEFAULT_PERSISTENCE_DEBOUNCE_MS,
+  flushPortfolioPersistence,
+  usePortfolioStore,
+} from "@/store/portfolio";
 import { PORTFOLIO_SCHEMA_VERSION } from "@/store/schema/portfolio-schema";
 import { getBackupStorageKey } from "@/store/storage/persistence";
 import { createMemoryStorage } from "@/store/storage/sync-storage-core";
@@ -59,10 +65,28 @@ const createCanonicalSnapshot = (): PortfolioSnapshot => ({
   horizonMonths: CANONICAL_HORIZON_MONTHS,
 });
 
+const createdStores: UseBoundStore<StoreApi<PortfolioState>>[] = [];
+
 const createTestStore = (
   storage: SyncKeyValueStorage = createMemoryStorage(),
-): UseBoundStore<StoreApi<PortfolioState>> =>
-  createPortfolioStore({ storage, now: () => FIXED_TODAY });
+  options: Omit<PortfolioStoreOptions, "storage" | "now"> = {},
+): UseBoundStore<StoreApi<PortfolioState>> => {
+  const store = createPortfolioStore({
+    storage,
+    now: () => FIXED_TODAY,
+    ...options,
+  });
+  createdStores.push(store);
+  return store;
+};
+
+afterEach(() => {
+  while (createdStores.length > 0) {
+    createdStores.pop()?.getState().flushPersistence();
+  }
+  flushPortfolioPersistence();
+  jest.useRealTimers();
+});
 
 describe("createPortfolioStore hydration, persistence, and recovery", () => {
   it("hydrates default empty baseline and draft with injectable clock", () => {
@@ -77,6 +101,8 @@ describe("createPortfolioStore hydration, persistence, and recovery", () => {
       horizonMonths: DEFAULT_HORIZON_MONTHS,
     });
     expect(state.workingDraft).toEqual(state.savedBaseline);
+    expect(state.isDirty).toBe(false);
+    expect(state.draftStatusById).toEqual({});
     expect(state.recoveryStatus).toEqual(RECOVERY_STATUS_NONE);
     expect(state.storageUnavailable).toBe(false);
     expect(usePortfolioStore.getState().workingDraft.horizonMonths).toBe(
@@ -97,6 +123,7 @@ describe("createPortfolioStore hydration, persistence, and recovery", () => {
     firstStore.getState().addInstrument(deposit);
     firstStore.getState().saveDraftAsBaseline();
     firstStore.getState().updateInstrument({ ...deposit, annualRate: 0.15 });
+    firstStore.getState().flushPersistence();
 
     const rehydrated = createTestStore(sharedStorage);
     expect(rehydrated.getState().savedBaseline.instruments[0]?.annualRate).toBe(
@@ -105,6 +132,10 @@ describe("createPortfolioStore hydration, persistence, and recovery", () => {
     expect(rehydrated.getState().workingDraft.instruments[0]?.annualRate).toBe(
       0.15,
     );
+    expect(rehydrated.getState().isDirty).toBe(true);
+    expect(rehydrated.getState().draftStatusById).toEqual({
+      "dep-1": "edited",
+    });
     expect(rehydrated.getState().recoveryStatus).toEqual(RECOVERY_STATUS_NONE);
   });
 
@@ -154,6 +185,7 @@ describe("createPortfolioStore hydration, persistence, and recovery", () => {
 
     store.getState().setHorizonMonths(24);
     expect(store.getState().workingDraft.horizonMonths).toBe(24);
+    store.getState().flushPersistence();
     expect(store.getState().storageUnavailable).toBe(true);
   });
 });
@@ -257,6 +289,9 @@ describe("instrument CRUD and force balance override", () => {
     store.getState().removeInstrument("inst-1");
     expect(store.getState().workingDraft.instruments).toEqual([]);
     expect(listener).toHaveBeenCalledTimes(1);
+    expect(instrumented.getSetCalls()).toBe(0);
+
+    store.getState().flushPersistence();
     expect(instrumented.getSetCalls()).toBe(1);
   });
 
@@ -309,6 +344,7 @@ describe("instrument CRUD and force balance override", () => {
 
     expect(store.getState().workingDraft).toBe(snapshotBefore);
     expect(instrumented.getSetCalls()).toBe(0);
+    store.getState().flushPersistence();
   });
 });
 
@@ -350,6 +386,7 @@ describe("cash-flow rules, projection parameters, replacePortfolio, and resetPor
 
     store.getState().removeCashFlowRule("rule-1");
     expect(store.getState().workingDraft.cashFlowRules).toEqual([]);
+    store.getState().flushPersistence();
   });
 
   it("validates calculationAnchorDate and horizonMonths against invariants", () => {
@@ -397,6 +434,7 @@ describe("cash-flow rules, projection parameters, replacePortfolio, and resetPor
       "2026-09-15",
     );
     expect(store.getState().workingDraft.horizonMonths).toBe(24);
+    store.getState().flushPersistence();
   });
 
   it("supports replacePortfolio (draft vs committed baseline) and resetPortfolio", () => {
@@ -433,5 +471,188 @@ describe("cash-flow rules, projection parameters, replacePortfolio, and resetPor
     expect(JSON.parse(persistedRaw ?? "{}").schemaVersion).toBe(
       PORTFOLIO_SCHEMA_VERSION,
     );
+  });
+});
+
+describe("precomputed dirty state and debounced persistence", () => {
+  it("updates isDirty and draftStatusById synchronously across all mutations", () => {
+    const store = createTestStore();
+    const deposit = createTermDeposit({
+      id: "dep-1",
+      startDate: "2026-01-01",
+      balanceAnchorDate: "2026-10-01",
+      maturityDate: "2027-01-01",
+    });
+    const savings = createSavingsAccount({
+      id: "sav-1",
+      startDate: "2026-01-01",
+      balanceAnchorDate: "2026-10-01",
+    });
+
+    store.getState().replacePortfolio(
+      {
+        instruments: [deposit, savings],
+        cashFlowRules: [],
+        calculationAnchorDate: FIXED_TODAY,
+        horizonMonths: DEFAULT_HORIZON_MONTHS,
+      },
+      { commitAsBaseline: true },
+    );
+    expect(store.getState().isDirty).toBe(false);
+    expect(store.getState().draftStatusById).toEqual({
+      "dep-1": "unchanged",
+      "sav-1": "unchanged",
+    });
+
+    const newSavings = createSavingsAccount({
+      id: "sav-2",
+      startDate: "2026-01-01",
+      balanceAnchorDate: "2026-10-01",
+    });
+    store.getState().addInstrument(newSavings);
+    store.getState().overrideInstrumentBalance("dep-1", 300_000, "2026-10-01");
+    expect(store.getState().isDirty).toBe(true);
+    expect(store.getState().draftStatusById).toEqual({
+      "dep-1": "edited",
+      "sav-1": "unchanged",
+      "sav-2": "new",
+    });
+
+    store.getState().saveDraftAsBaseline();
+    expect(store.getState().isDirty).toBe(false);
+    expect(store.getState().draftStatusById).toEqual({
+      "dep-1": "unchanged",
+      "sav-1": "unchanged",
+      "sav-2": "unchanged",
+    });
+
+    store.getState().removeInstrument("sav-2");
+    expect(store.getState().isDirty).toBe(true);
+    expect(store.getState().draftStatusById).toEqual({
+      "dep-1": "unchanged",
+      "sav-1": "unchanged",
+    });
+
+    store.getState().revertDraftToBaseline();
+    expect(store.getState().isDirty).toBe(false);
+    expect(store.getState().draftStatusById).toEqual({
+      "dep-1": "unchanged",
+      "sav-1": "unchanged",
+      "sav-2": "unchanged",
+    });
+
+    store.getState().setHorizonMonths(36);
+    expect(store.getState().isDirty).toBe(true);
+    expect(store.getState().draftStatusById).toEqual({
+      "dep-1": "unchanged",
+      "sav-1": "unchanged",
+      "sav-2": "unchanged",
+    });
+
+    store.getState().resetPortfolio();
+    expect(store.getState().isDirty).toBe(false);
+    expect(store.getState().draftStatusById).toEqual({});
+  });
+
+  it("coalesces rapid workingDraft mutations into a single debounced write", () => {
+    jest.useFakeTimers();
+    const instrumented = createInstrumentedStorage();
+    const store = createTestStore(instrumented.storage);
+
+    const savings = createSavingsAccount({
+      id: "sav-1",
+      startDate: "2026-01-01",
+      balanceAnchorDate: "2026-10-01",
+    });
+    store.getState().addInstrument(savings);
+    jest.advanceTimersByTime(DEFAULT_PERSISTENCE_DEBOUNCE_MS - 1);
+    store.getState().overrideInstrumentBalance("sav-1", 120_000, "2026-10-01");
+    store.getState().setHorizonMonths(24);
+    expect(instrumented.getSetCalls()).toBe(0);
+
+    jest.advanceTimersByTime(DEFAULT_PERSISTENCE_DEBOUNCE_MS - 1);
+    expect(instrumented.getSetCalls()).toBe(0);
+
+    jest.advanceTimersByTime(1);
+    expect(instrumented.getSetCalls()).toBe(1);
+
+    const rehydrated = createTestStore(instrumented.storage);
+    expect(rehydrated.getState().workingDraft.horizonMonths).toBe(24);
+    expect(rehydrated.getState().workingDraft.instruments[0]?.balance).toBe(
+      120_000,
+    );
+  });
+
+  it("supports custom persistenceDebounceMs and explicit flushPersistence", () => {
+    jest.useFakeTimers();
+    const instrumented = createInstrumentedStorage();
+    const store = createTestStore(instrumented.storage, {
+      persistenceDebounceMs: 50,
+    });
+
+    store.getState().flushPersistence();
+    expect(instrumented.getSetCalls()).toBe(0);
+
+    store.getState().setHorizonMonths(30);
+    expect(instrumented.getSetCalls()).toBe(0);
+
+    store.getState().flushPersistence();
+    expect(instrumented.getSetCalls()).toBe(1);
+
+    jest.advanceTimersByTime(100);
+    expect(instrumented.getSetCalls()).toBe(1);
+
+    store.getState().setHorizonMonths(42);
+    jest.advanceTimersByTime(50);
+    expect(instrumented.getSetCalls()).toBe(2);
+  });
+
+  it("cancels pending debounced writes on lifecycle transitions and flushes when manually reverted", () => {
+    jest.useFakeTimers();
+    const instrumented = createInstrumentedStorage();
+    const store = createTestStore(instrumented.storage);
+
+    store.getState().setHorizonMonths(24);
+    expect(instrumented.getSetCalls()).toBe(0);
+    store.getState().saveDraftAsBaseline();
+    expect(instrumented.getSetCalls()).toBe(1);
+    jest.advanceTimersByTime(DEFAULT_PERSISTENCE_DEBOUNCE_MS);
+    expect(instrumented.getSetCalls()).toBe(1);
+
+    store.getState().setHorizonMonths(36);
+    store.getState().revertDraftToBaseline();
+    expect(instrumented.getSetCalls()).toBe(2);
+    jest.advanceTimersByTime(DEFAULT_PERSISTENCE_DEBOUNCE_MS);
+    expect(instrumented.getSetCalls()).toBe(2);
+
+    store.getState().setHorizonMonths(48);
+    store.getState().setHorizonMonths(24);
+    expect(store.getState().isDirty).toBe(false);
+    expect(instrumented.getSetCalls()).toBe(2);
+
+    store.getState().saveDraftAsBaseline();
+    expect(instrumented.getSetCalls()).toBe(3);
+    jest.advanceTimersByTime(DEFAULT_PERSISTENCE_DEBOUNCE_MS);
+    expect(instrumented.getSetCalls()).toBe(3);
+
+    store.getState().setHorizonMonths(60);
+    store.getState().replacePortfolio(createCanonicalSnapshot());
+    expect(instrumented.getSetCalls()).toBe(4);
+    jest.advanceTimersByTime(DEFAULT_PERSISTENCE_DEBOUNCE_MS);
+    expect(instrumented.getSetCalls()).toBe(4);
+
+    store.getState().setHorizonMonths(12);
+    store.getState().resetPortfolio();
+    expect(instrumented.getSetCalls()).toBe(5);
+    jest.advanceTimersByTime(DEFAULT_PERSISTENCE_DEBOUNCE_MS);
+    expect(instrumented.getSetCalls()).toBe(5);
+  });
+
+  it("flushes singleton usePortfolioStore via flushPortfolioPersistence", () => {
+    jest.useFakeTimers();
+    usePortfolioStore.getState().setHorizonMonths(30);
+    flushPortfolioPersistence();
+    jest.advanceTimersByTime(DEFAULT_PERSISTENCE_DEBOUNCE_MS);
+    expect(usePortfolioStore.getState().workingDraft.horizonMonths).toBe(30);
   });
 });

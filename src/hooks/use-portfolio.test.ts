@@ -4,6 +4,7 @@ import {
   useClearPortfolioRecoveryStatus,
   useDraftActions,
   useHorizonMonths,
+  useInstrumentDraftStatus,
   useInstruments,
   useIsPortfolioDirty,
   usePortfolioActions,
@@ -17,7 +18,10 @@ import {
   RECOVERY_STATUS_NONE,
 } from "@/store/constants/persistence";
 import type { PersistenceRecoveryStatus } from "@/store/models/persistence";
-import { usePortfolioStore } from "@/store/portfolio";
+import {
+  flushPortfolioPersistence,
+  usePortfolioStore,
+} from "@/store/portfolio";
 import { act } from "@testing-library/react-native";
 import {
   createSavingsAccount,
@@ -205,5 +209,49 @@ describe("usePortfolio hooks", () => {
     expect(recoveryStatus.getRenderCount()).toBe(3);
     expect(storageUnavailable.getValue()).toBe(true);
     expect(storageUnavailable.getRenderCount()).toBe(2);
+  });
+
+  it("tracks per-instrument draft status via useInstrumentDraftStatus", async () => {
+    const today =
+      usePortfolioStore.getState().workingDraft.calculationAnchorDate;
+    const depositStatus = await renderHookWithCount(() =>
+      useInstrumentDraftStatus("dep-1"),
+    );
+    const missingStatus = await renderHookWithCount(() =>
+      useInstrumentDraftStatus("missing-id"),
+    );
+    const portfolioActions = await renderHookWithCount(usePortfolioActions);
+    const draftActions = await renderHookWithCount(useDraftActions);
+
+    expect(depositStatus.getValue()).toBe("unchanged");
+    expect(missingStatus.getValue()).toBe("unchanged");
+
+    const deposit = createTermDeposit({
+      id: "dep-1",
+      startDate: today,
+      balanceAnchorDate: today,
+      maturityDate: "2028-01-01",
+    });
+
+    await act(() => {
+      portfolioActions.getValue().addInstrument(deposit);
+    });
+    expect(depositStatus.getValue()).toBe("new");
+    expect(missingStatus.getValue()).toBe("unchanged");
+    expect(missingStatus.getRenderCount()).toBe(1);
+
+    await act(() => {
+      draftActions.getValue().saveDraftAsBaseline();
+    });
+    expect(depositStatus.getValue()).toBe("unchanged");
+
+    await act(() => {
+      portfolioActions
+        .getValue()
+        .overrideInstrumentBalance("dep-1", 300_000, today);
+    });
+    expect(depositStatus.getValue()).toBe("edited");
+
+    flushPortfolioPersistence();
   });
 });

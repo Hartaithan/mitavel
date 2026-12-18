@@ -83,10 +83,8 @@ const createTestPortfolioStore = (
   storage: SyncKeyValueStorage,
 ): PortfolioStore => createPortfolioStore({ storage, now: () => FIXED_TODAY });
 
-const isPortfolioDirty = (store: PortfolioStore): boolean => {
-  const state = store.getState();
-  return !arePortfolioSnapshotsEqual(state.workingDraft, state.savedBaseline);
-};
+const isPortfolioDirty = (store: PortfolioStore): boolean =>
+  store.getState().isDirty;
 
 const requireInstrument = (
   snapshot: PortfolioSnapshot,
@@ -237,6 +235,7 @@ describe("canonical multi-currency portfolio persistence and restart rehydration
       .overrideInstrumentBalance("bank-e-savings", 75_000, "2026-10-01");
     store1.getState().addCashFlowRule(topUpRule);
     store1.getState().setHorizonMonths(24);
+    store1.getState().flushPersistence();
 
     expect(isPortfolioDirty(store1)).toBe(true);
     const modifiedDraft = store1.getState().workingDraft;
@@ -258,6 +257,7 @@ describe("canonical multi-currency portfolio persistence and restart rehydration
     store1
       .getState()
       .overrideInstrumentBalance("bank-a-deposit", 1_200_000, "2026-10-01");
+    store1.getState().flushPersistence();
 
     const store2 = createTestPortfolioStore(storage);
     expect(isPortfolioDirty(store2)).toBe(true);
@@ -282,6 +282,7 @@ describe("canonical multi-currency portfolio persistence and restart rehydration
 
     store1.getState().replacePortfolio(canonical, { commitAsBaseline: true });
     store1.getState().setHorizonMonths(36);
+    store1.getState().flushPersistence();
 
     const store2 = createTestPortfolioStore(storage);
     expect(isPortfolioDirty(store2)).toBe(true);
@@ -466,6 +467,7 @@ describe("direct workingDraft and persisted settings execution through runPortfo
 
     expect(portfolioStore.getState().savedBaseline).toEqual(canonical);
     expect(isPortfolioDirty(portfolioStore)).toBe(true);
+    portfolioStore.getState().flushPersistence();
 
     const whatIfRun1 = runProjectionFromStores(portfolioStore, settingsStore);
     const whatIfRun2 = runProjectionFromStores(portfolioStore, settingsStore);

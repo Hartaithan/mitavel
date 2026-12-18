@@ -1,6 +1,10 @@
 import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
 import type { PortfolioSnapshot } from "@/store/models/portfolio";
-import { arePortfolioSnapshotsEqual } from "@/store/utils/snapshot-equality";
+import {
+  arePortfolioSnapshotsEqual,
+  computeDraftDirtyState,
+  computeDraftStatusById,
+} from "@/store/utils/snapshot-equality";
 import {
   CANONICAL_ANCHOR_DATE,
   CANONICAL_HORIZON_MONTHS,
@@ -229,5 +233,116 @@ describe("arePortfolioSnapshotsEqual", () => {
         cashFlowRules: base.cashFlowRules.slice(0, 1),
       }),
     ).toBe(false);
+  });
+});
+
+describe("computeDraftStatusById and computeDraftDirtyState", () => {
+  it("classifies unchanged, edited, and new instruments and ignores undefined differences", () => {
+    const baseline: PortfolioSnapshot = {
+      instruments: [
+        createTermDeposit({ id: "dep-unchanged" }),
+        createSavingsAccount({ id: "sav-edited", balance: 50_000 }),
+      ],
+      cashFlowRules: [],
+      calculationAnchorDate: "2026-10-01",
+      horizonMonths: 18,
+    };
+
+    const workingDraft: PortfolioSnapshot = {
+      ...baseline,
+      instruments: [
+        createTermDeposit({
+          id: "dep-unchanged",
+          name: undefined,
+          maturityAction: undefined,
+        }),
+        createSavingsAccount({ id: "sav-edited", balance: 75_000 }),
+        createSavingsAccount({ id: "sav-new" }),
+      ],
+    };
+
+    expect(computeDraftStatusById(workingDraft, baseline)).toEqual({
+      "dep-unchanged": "unchanged",
+      "sav-edited": "edited",
+      "sav-new": "new",
+    });
+
+    expect(computeDraftDirtyState(workingDraft, baseline)).toEqual({
+      isDirty: true,
+      draftStatusById: {
+        "dep-unchanged": "unchanged",
+        "sav-edited": "edited",
+        "sav-new": "new",
+      },
+    });
+  });
+
+  it("marks isDirty true when an instrument is removed even if remaining instruments are unchanged", () => {
+    const baseline: PortfolioSnapshot = {
+      instruments: [
+        createTermDeposit({ id: "dep-1" }),
+        createSavingsAccount({ id: "sav-1" }),
+      ],
+      cashFlowRules: [],
+      calculationAnchorDate: "2026-10-01",
+      horizonMonths: 18,
+    };
+
+    const workingDraft: PortfolioSnapshot = {
+      ...baseline,
+      instruments: [baseline.instruments[0]],
+    };
+
+    expect(computeDraftDirtyState(workingDraft, baseline)).toEqual({
+      isDirty: true,
+      draftStatusById: {
+        "dep-1": "unchanged",
+      },
+    });
+  });
+
+  it("marks isDirty true when horizonMonths, calculationAnchorDate, or cashFlowRules change while instruments are unchanged", () => {
+    const baseline = createBaseSnapshot();
+    const expectedStatuses: Record<string, "unchanged"> = {};
+    for (const instrument of baseline.instruments) {
+      expectedStatuses[instrument.id] = "unchanged";
+    }
+
+    expect(
+      computeDraftDirtyState({ ...baseline, horizonMonths: 24 }, baseline),
+    ).toEqual({
+      isDirty: true,
+      draftStatusById: expectedStatuses,
+    });
+
+    expect(
+      computeDraftDirtyState(
+        { ...baseline, calculationAnchorDate: "2026-10-02" },
+        baseline,
+      ),
+    ).toEqual({
+      isDirty: true,
+      draftStatusById: expectedStatuses,
+    });
+
+    expect(
+      computeDraftDirtyState(
+        { ...baseline, cashFlowRules: baseline.cashFlowRules.slice(0, 1) },
+        baseline,
+      ),
+    ).toEqual({
+      isDirty: true,
+      draftStatusById: expectedStatuses,
+    });
+  });
+
+  it("returns isDirty false and all unchanged for identical baseline and draft", () => {
+    const baseline = createBaseSnapshot();
+    const result = computeDraftDirtyState(baseline, baseline);
+
+    expect(result.isDirty).toBe(false);
+    expect(Object.values(result.draftStatusById)).toEqual(
+      baseline.instruments.map(() => "unchanged"),
+    );
   });
 });
