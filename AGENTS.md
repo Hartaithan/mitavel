@@ -14,15 +14,17 @@ mitavel/
 |   +-- app/                    # Expo Router thin routes (compose features, no domain logic)
 |   +-- components/             # shared app-level composite components
 |   +-- constants/              # shared cross-feature constants
+|   +-- database/               # Read layer: disposable SQLite + Drizzle (sqlite-proxy), zero React/Zustand/store imports
 |   +-- features/               # feature-based domain modules
-|   |   +-- projection-engine/  # pure TS core (zero React, Expo, or storage imports)
+|   |   +-- projection-engine/  # pure TS core (zero React, Expo, Drizzle, or storage imports)
+|   |   +-- read-model/         # ProjectionCoordinator, TanStack Query read hooks, O(M) runtime modifiers
 |   |   +-- <feature>/          # internal slices as needed: components/, constants/, hooks/,
 |   |                           # models/, schema/, utils/, co-located *.test.ts
 |   +-- hooks/                  # shared reusable React hooks (use-*.ts)
 |   +-- i18n/                   # localization setup and locale dictionaries
 |   +-- models/                 # shared cross-feature TypeScript types
-|   +-- providers/              # app-level React providers
-|   +-- store/                  # Zustand root store, Zod schemas/migrations, storage adapters
+|   +-- providers/              # app-level React providers (QueryProvider, ReadModelProvider)
+|   +-- store/                  # Write layer: Zustand stores, Zod schemas/migrations, sync storage (zero database/Drizzle imports)
 |   +-- ui/                     # React Native Reusables / Uniwind UI primitives
 |   +-- utils/                  # shared pure utilities + co-located *.test.ts
 |   +-- global.css              # Uniwind global stylesheet
