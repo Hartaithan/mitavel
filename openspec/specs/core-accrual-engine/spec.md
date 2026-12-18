@@ -59,7 +59,7 @@ Input validation MUST reject duplicate instrument IDs, negative or non-finite nu
 
 ### Requirement: Payout Schedules, Maturity Payout, and Sub-Minor Carry-Over
 
-The engine SHALL support `first_day_of_month`, `last_day_of_month`, `day_of_month` (`1..31` clamped to month length), and `at_maturity` (term deposits only), paying out remaining accrued interest on `maturityDate` before marking the deposit matured. For non-maturity `first_day_of_month` payouts on `daily_balance`, Phase 2 settles interest accrued prior to that day while day 1's opening-balance accrual enters the new month's period after Phase 2. When `unroundedAccrued` is `0` or rounds to `0` minor units, no payout event is emitted and any positive sub-minor-unit remainder carries over to the next payout.
+The engine SHALL support `first_day_of_month`, `last_day_of_month`, `day_of_month` (`1..31` clamped to month length), and `at_maturity` (term deposits only), settling remaining accrued interest on `maturityDate` before marking the deposit matured. Non-maturity `first_day_of_month` payouts settle prior-period interest before day 1's accrual enters the new period. Zero or sub-minor-unit accruals emit no payout and carry over to the next payout.
 
 #### Scenario: Mid-month maturity with periodic monthly payout schedule
 
@@ -73,7 +73,7 @@ The engine SHALL support `first_day_of_month`, `last_day_of_month`, `day_of_mont
 
 ### Requirement: Savings Account Accrual Basis
 
-A savings account SHALL support `daily_balance` (any monthly payout schedule) and `min_monthly_balance` (MUST use `first_day_of_month`, rejecting other schedules with `RangeError`). On `first_day_of_month`, `min_monthly_balance` settles the prior month using `minBalance * annualRate * (activeDaysInMonth / daysInYear(year))` (counting only in-window active days toward `totalAccrued` when spanning roll-forward) and initializes the new month's `minBalance` after Phase 3 (`payout_routing`). Phase 5 inflows on day 1 and all inflows on days `2..31` do not raise `minBalance`; outflows lower it for the full month.
+A savings account SHALL support `daily_balance` (any monthly schedule) and `min_monthly_balance` (MUST use `first_day_of_month`, else `RangeError`). On `first_day_of_month`, `min_monthly_balance` settles the prior month as `minBalance * annualRate * (activeDaysInMonth / daysInYear(year))` (counting only in-window days in `totalAccrued`) and resets `minBalance` after `payout_routing`. Subsequent inflows do not raise `minBalance`; outflows lower it for the month.
 
 #### Scenario: Capitalized and first-day transfers enter new month minimum balance
 
