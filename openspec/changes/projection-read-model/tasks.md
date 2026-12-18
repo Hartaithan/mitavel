@@ -6,8 +6,8 @@
 
 ## 2. Projection Engine Optimization & Native Split
 
-- [ ] 2.1 Eliminate redundant validation, hot-loop checks, and multi-pass aggregation in `src/features/projection-engine/` (remove duplicate input/routing validation between `src/features/projection-engine/engine/portfolio-validation.ts` and `accrual-engine.ts`, hoist `assertCalendarDate` / `assertValidPayoutSchedule` out of the daily `shouldPayoutOnDate` hot loop, and refactor `buildMonthlySnapshots` in `src/features/projection-engine/utils/portfolio-aggregation.ts` to single-pass `monthKey` event grouping), and verify with `npm run check`, `npm test`, and `npm run bench`
-- [ ] 2.2 Export `runNativePortfolioProjection(input)` and `PROJECTION_ENGINE_VERSION` in `src/features/projection-engine/engine/portfolio-projection.ts` (keeping `runPortfolioProjection` as a thin backward-compatible wrapper) with unit tests verifying parity between `runNativePortfolioProjection` + display aggregation and `runPortfolioProjection`, and verify with `npm run check`, `npm test`, and `npm run bench`
+- [x] 2.1 Eliminate redundant validation, hot-loop checks, and multi-pass aggregation in `src/features/projection-engine/` (remove duplicate input/routing validation between `src/features/projection-engine/engine/portfolio-validation.ts` and `accrual-engine.ts`, hoist `assertCalendarDate` / `assertValidPayoutSchedule` out of the daily `shouldPayoutOnDate` hot loop, and refactor `buildMonthlySnapshots` in `src/features/projection-engine/utils/portfolio-aggregation.ts` to single-pass `monthKey` event grouping), and verify with `npm run check`, `npm test`, and `npm run bench`
+- [x] 2.2 Export `runNativePortfolioProjection(input)` and `PROJECTION_ENGINE_VERSION` in `src/features/projection-engine/engine/portfolio-projection.ts` (keeping `runPortfolioProjection` as a thin backward-compatible wrapper) with unit tests verifying parity between `runNativePortfolioProjection` + display aggregation and `runPortfolioProjection`, and verify with `npm run check`, `npm test`, and `npm run bench`
 
 ## 3. Write-Store Enhancements & SQLite Read Store (`src/database/`)
 

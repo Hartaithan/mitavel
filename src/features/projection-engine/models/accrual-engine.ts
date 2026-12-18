@@ -1,4 +1,7 @@
-import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
+import type {
+  CalendarDate,
+  ValidatedDayParts,
+} from "@/features/projection-engine/models/calendar-date";
 import type {
   InstrumentId,
   ProjectionInstrument,
@@ -50,13 +53,23 @@ export interface SimulationCounters {
   totalWithdrawn: number;
 }
 
-export interface DayContext {
-  readonly date: CalendarDate;
+export interface DayContext extends ValidatedDayParts {
   readonly year: number;
   readonly monthKey: string;
   readonly yearDays: 365 | 366;
-  readonly isFirstDay: boolean;
   readonly isRollForward: boolean;
+}
+
+export interface ValidatedInstrumentGraph {
+  readonly instrumentsById: ReadonlyMap<InstrumentId, ProjectionInstrument>;
+  readonly cyclicInstrumentIds: ReadonlySet<InstrumentId>;
+  readonly sortedInstruments: readonly ProjectionInstrument[];
+}
+
+export interface ValidatedAccrualEngineParams extends ValidatedInstrumentGraph {
+  readonly calculationAnchorDate: CalendarDate;
+  readonly horizonMonths: number;
+  readonly hooks?: IntradayHooks;
 }
 
 export interface SimulationRuntime {

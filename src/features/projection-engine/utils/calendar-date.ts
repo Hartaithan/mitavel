@@ -1,6 +1,7 @@
 import type {
   CalendarDate,
   CalendarDateParts,
+  ValidatedDayParts,
 } from "@/features/projection-engine/models/calendar-date";
 
 const MIN_YEAR = 1;
@@ -219,6 +220,26 @@ export const isLastDayOfMonth = (date: CalendarDate): boolean => {
   return day === daysInMonth(year, month);
 };
 
+// extract YYYY-MM month key from a calendar date
+export const toMonthKey = (date: CalendarDate): string => date.slice(0, 7);
+
+// clamp a target day of month to the length of the month
+export const clampDayOfMonth = (targetDay: number, monthDays: number): number =>
+  Math.min(targetDay, monthDays);
+
+// build validated day parts from a verified calendar date
+export const toValidatedDayParts = (date: CalendarDate): ValidatedDayParts => {
+  const { year, month, day } = parseCalendarDate(date);
+  const monthDays = daysInMonth(year, month);
+  return {
+    date,
+    dayOfMonth: day,
+    monthDays,
+    isFirstDay: day === 1,
+    isLastDay: day === monthDays,
+  };
+};
+
 // resolve day_of_month (1..31) in year/month, clamping to month length
 export const resolveDayOfMonth = (
   year: number,
@@ -235,6 +256,9 @@ export const resolveDayOfMonth = (
     );
   }
 
-  const clampedDay = Math.min(dayOfMonth, daysInMonth(validYear, validMonth));
+  const clampedDay = clampDayOfMonth(
+    dayOfMonth,
+    daysInMonth(validYear, validMonth),
+  );
   return formatCalendarDateParts(validYear, validMonth, clampedDay);
 };

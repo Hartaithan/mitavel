@@ -1,9 +1,18 @@
 import { DEFAULT_FX_RATES } from "@/constants/currencies";
-import { runPortfolioProjection } from "@/features/projection-engine/engine/portfolio-projection";
+import {
+  PROJECTION_ENGINE_VERSION,
+  runNativePortfolioProjection,
+  runPortfolioProjection,
+} from "@/features/projection-engine/engine/portfolio-projection";
+import type { DisplayConfigInput } from "@/features/projection-engine/engine/portfolio-validation";
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
 import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";
-import type { PortfolioProjectionInput } from "@/features/projection-engine/models/portfolio-projection";
+import type {
+  NativePortfolioProjectionInput,
+  PortfolioProjectionInput,
+} from "@/features/projection-engine/models/portfolio-projection";
+import { attachDisplayCurrencyAggregation } from "@/features/projection-engine/utils/portfolio-aggregation";
 import type { CurrencyCode, FxRateTable } from "@/models/currency";
 import { roundToCurrencyMinorUnits } from "@/utils/currency";
 import {
@@ -625,5 +634,449 @@ describe("runPortfolioProjection", () => {
         horizonMonths: 1,
       }),
     ).toThrow(RangeError);
+  });
+});
+
+describe("runNativePortfolioProjection", () => {
+  it("exports PROJECTION_ENGINE_VERSION as a positive safe integer", () => {
+    expect(Number.isSafeInteger(PROJECTION_ENGINE_VERSION)).toBe(true);
+    expect(PROJECTION_ENGINE_VERSION).toBeGreaterThan(0);
+  });
+
+  it("runs without displayCurrency or fxRates and returns native snapshots, totals, events, and warnings", () => {
+    const depPreAnchor = createTermDeposit({
+      id: "dep-old",
+      currency: "USD",
+      balance: 1_500,
+      annualRate: 0.04,
+      startDate: "2025-01-01",
+      balanceAnchorDate: "2026-01-01",
+      maturityDate: "2025-12-01",
+    });
+    const savRub = createSavingsAccount({
+      id: "sav-rub",
+      currency: "RUB",
+      balance: 50_000,
+      annualRate: 0.12,
+      startDate: "2026-01-01",
+      balanceAnchorDate: "2026-01-01",
+      payoutSchedule: { kind: "last_day_of_month" },
+    });
+
+    const result = runNativePortfolioProjection({
+      instruments: [depPreAnchor, savRub],
+      calculationAnchorDate: "2026-01-01",
+      horizonMonths: 2,
+    });
+
+    expect(result.currencies).toEqual(["RUB", "USD"]);
+    expect(result.openingSnapshot.metricsByCurrency.RUB?.activeBalance).toBe(
+      50_000,
+    );
+    expect(
+      result.openingSnapshot.metricsByCurrency.USD?.cumulativeIdleCapital,
+    ).toBe(1_500);
+    expect(result.monthlySnapshots).toHaveLength(2);
+    expect(result.monthlySnapshots[0]?.metricsByCurrency.RUB).toBeDefined();
+    expect(result.monthlySnapshots[0]?.metricsByCurrency.USD).toBeDefined();
+    expect(result.totalsByCurrency.RUB?.endingCapital.active).toBeGreaterThan(
+      50_000,
+    );
+    expect(result.totalsByCurrency.USD?.endingCapital.idle).toBe(1_500);
+    expect(result.events.payouts.length).toBeGreaterThan(0);
+    expect(result.warnings).toHaveLength(1);
+    expect(result.warnings[0]?.code).toBe("matured_before_anchor_with_balance");
+  });
+
+  it("matches runPortfolioProjection identically when paired with attachDisplayCurrencyAggregation across displayCurrency and fxRates switches", () => {
+    const nativeInput: NativePortfolioProjectionInput = {
+      instruments: [
+        createTermDeposit({
+          id: "dep-rub-rollover",
+          currency: "RUB",
+          balance: 100_000,
+          annualRate: 0.12,
+          startDate: "2026-01-01",
+          balanceAnchorDate: "2026-01-01",
+          maturityDate: "2026-02-01",
+          payoutSchedule: { kind: "at_maturity" },
+          interestRouting: { kind: "withdraw" },
+          maturityAction: {
+            kind: "rollover",
+            targetInstrumentId: "dep-rub-next",
+          },
+        }),
+        createTermDeposit({
+          id: "dep-rub-next",
+          currency: "RUB",
+          balance: 20_000,
+          annualRate: 0.1,
+          startDate: "2026-02-01",
+          balanceAnchorDate: "2026-02-01",
+          maturityDate: "2026-06-01",
+          capabilities: {
+            replenishable: false,
+            partialWithdrawalAllowed: false,
+          },
+          payoutSchedule: { kind: "last_day_of_month" },
+          interestRouting: { kind: "capitalize" },
+        }),
+        createSavingsAccount({
+          id: "sav-usd",
+          currency: "USD",
+          balance: 2_000,
+          annualRate: 0.05,
+          startDate: "2026-01-01",
+          balanceAnchorDate: "2026-01-01",
+          payoutSchedule: { kind: "last_day_of_month" },
+          interestRouting: { kind: "withdraw" },
+        }),
+        createTermDeposit({
+          id: "dep-usd-matured",
+          currency: "USD",
+          balance: 500,
+          annualRate: 0.04,
+          startDate: "2025-01-01",
+          balanceAnchorDate: "2026-01-01",
+          maturityDate: "2025-12-15",
+        }),
+      ],
+      cashFlowRules: [
+        {
+          id: "cf-rub-contrib",
+          direction: "contribution",
+          targetInstrumentId: "dep-rub-rollover",
+          amount: 10_000,
+          schedule: { kind: "one_off", date: "2026-01-15" },
+        },
+        {
+          id: "cf-usd-withdraw",
+          direction: "withdrawal",
+          targetInstrumentId: "sav-usd",
+          amount: 300,
+          schedule: { kind: "one_off", date: "2026-02-10" },
+        },
+      ],
+      calculationAnchorDate: "2026-01-01",
+      horizonMonths: 3,
+    };
+
+    const nativeResult = runNativePortfolioProjection(nativeInput);
+
+    const customFxRates: FxRateTable = {
+      baseCurrency: "USD",
+      rates: { USD: 1, RUB: 100 },
+    };
+    const displayConfigs: readonly DisplayConfigInput[] = [
+      { displayCurrency: "RUB", fxRates: DEFAULT_FX_RATES },
+      { displayCurrency: "USD", fxRates: customFxRates },
+    ];
+
+    for (const config of displayConfigs) {
+      const displayCurrency = config.displayCurrency ?? "RUB";
+      const fxRates = config.fxRates ?? DEFAULT_FX_RATES;
+      const fromNative = attachDisplayCurrencyAggregation({
+        currencies: nativeResult.currencies,
+        openingSnapshot: nativeResult.openingSnapshot,
+        monthlySnapshots: nativeResult.monthlySnapshots,
+        totalsByCurrency: nativeResult.totalsByCurrency,
+        displayCurrency,
+        fxRates,
+      });
+      const fullResult = runPortfolioProjection({
+        ...nativeInput,
+        displayCurrency,
+        fxRates,
+      });
+
+      expect(fromNative.openingSnapshot).toEqual(fullResult.openingSnapshot);
+      expect(fromNative.monthlySnapshots).toEqual(fullResult.monthlySnapshots);
+      expect(fromNative.totals).toEqual(fullResult.totals);
+      expect(nativeResult.instruments).toEqual(fullResult.instruments);
+      expect(nativeResult.events).toEqual(fullResult.events);
+      expect(nativeResult.warnings).toEqual(fullResult.warnings);
+    }
+  });
+
+  it("preserves native-to-display parity across multi-month roll-forward, empty intermediate month, and min_monthly_balance", () => {
+    const nativeInput: NativePortfolioProjectionInput = {
+      instruments: [
+        createTermDeposit({
+          id: "dep-jan",
+          currency: "USD",
+          balance: 2_000,
+          annualRate: 0.06,
+          startDate: "2025-11-01",
+          balanceAnchorDate: "2025-11-01",
+          maturityDate: "2026-01-15",
+          payoutSchedule: { kind: "at_maturity" },
+          interestRouting: { kind: "withdraw" },
+          maturityAction: { kind: "withdraw" },
+        }),
+        createTermDeposit({
+          id: "dep-mar",
+          currency: "RUB",
+          balance: 100_000,
+          annualRate: 0.12,
+          startDate: "2025-11-01",
+          balanceAnchorDate: "2025-11-01",
+          maturityDate: "2026-03-20",
+          payoutSchedule: { kind: "at_maturity" },
+          interestRouting: { kind: "withdraw" },
+          maturityAction: {
+            kind: "transfer",
+            targetInstrumentId: "sav-min-rf",
+          },
+        }),
+        createSavingsAccount({
+          id: "sav-min-rf",
+          currency: "RUB",
+          balance: 0,
+          annualRate: 0.1,
+          startDate: "2025-11-01",
+          balanceAnchorDate: "2025-11-01",
+          accrualBasis: "min_monthly_balance",
+          payoutSchedule: { kind: "first_day_of_month" },
+          interestRouting: { kind: "capitalize" },
+        }),
+      ],
+      cashFlowRules: [
+        {
+          id: "cf-min-topup",
+          direction: "contribution",
+          targetInstrumentId: "sav-min-rf",
+          amount: 50_000,
+          schedule: { kind: "one_off", date: "2026-02-20" },
+        },
+      ],
+      calculationAnchorDate: "2026-01-01",
+      horizonMonths: 4,
+    };
+
+    const nativeResult = runNativePortfolioProjection(nativeInput);
+    const fullResult = runPortfolioProjection({
+      ...nativeInput,
+      displayCurrency: "USD",
+      fxRates: DEFAULT_FX_RATES,
+    });
+    const fromNativeWithoutCurrencies = attachDisplayCurrencyAggregation({
+      openingSnapshot: nativeResult.openingSnapshot,
+      monthlySnapshots: nativeResult.monthlySnapshots,
+      totalsByCurrency: nativeResult.totalsByCurrency,
+      displayCurrency: "USD",
+      fxRates: DEFAULT_FX_RATES,
+    });
+
+    expect(nativeResult.monthlySnapshots.map((s) => s.monthKey)).toEqual([
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+    ]);
+    expect(
+      nativeResult.events.payouts.some((p) => p.date.startsWith("2026-02")),
+    ).toBe(false);
+    expect(
+      nativeResult.events.maturities.some((m) => m.date.startsWith("2026-02")),
+    ).toBe(false);
+    expect(
+      nativeResult.events.payouts.some(
+        (p) => p.sourceInstrumentId === "sav-min-rf" && p.date === "2026-04-01",
+      ),
+    ).toBe(true);
+
+    expect(fromNativeWithoutCurrencies.openingSnapshot).toEqual(
+      fullResult.openingSnapshot,
+    );
+    expect(fromNativeWithoutCurrencies.monthlySnapshots).toEqual(
+      fullResult.monthlySnapshots,
+    );
+    expect(fromNativeWithoutCurrencies.totals).toEqual(fullResult.totals);
+  });
+
+  it("preserves native-to-display parity for mid-month anchor with partial final month and intra-month payouts", () => {
+    const nativeInput: NativePortfolioProjectionInput = {
+      instruments: [
+        createTermDeposit({
+          id: "dep-intra",
+          currency: "RUB",
+          balance: 120_000,
+          annualRate: 0.12,
+          startDate: "2026-01-01",
+          balanceAnchorDate: "2026-01-01",
+          maturityDate: "2026-06-01",
+          payoutSchedule: { kind: "day_of_month", day: 10 },
+          interestRouting: { kind: "withdraw" },
+        }),
+        createSavingsAccount({
+          id: "sav-usd-min",
+          currency: "USD",
+          balance: 3_650,
+          annualRate: 0.1,
+          startDate: "2026-01-01",
+          balanceAnchorDate: "2026-01-01",
+          accrualBasis: "min_monthly_balance",
+          payoutSchedule: { kind: "first_day_of_month" },
+          interestRouting: { kind: "withdraw" },
+        }),
+      ],
+      calculationAnchorDate: "2026-01-15",
+      horizonMonths: 2,
+    };
+
+    const nativeResult = runNativePortfolioProjection(nativeInput);
+    const fullResult = runPortfolioProjection({
+      ...nativeInput,
+      displayCurrency: "RUB",
+      fxRates: DEFAULT_FX_RATES,
+    });
+    const fromNative = attachDisplayCurrencyAggregation({
+      currencies: nativeResult.currencies,
+      openingSnapshot: nativeResult.openingSnapshot,
+      monthlySnapshots: nativeResult.monthlySnapshots,
+      totalsByCurrency: nativeResult.totalsByCurrency,
+      displayCurrency: "RUB",
+      fxRates: DEFAULT_FX_RATES,
+    });
+
+    expect(fullResult.endDate).toBe("2026-03-15");
+    expect(fullResult.monthlySnapshots.map((s) => s.date)).toEqual([
+      "2026-01-31",
+      "2026-02-28",
+      "2026-03-14",
+    ]);
+    const marSnapshot = fullResult.monthlySnapshots[2];
+    expect(
+      marSnapshot?.metrics.byCurrency.RUB?.monthlyPaidInterest,
+    ).toBeGreaterThan(0);
+    expect(
+      marSnapshot?.metrics.byCurrency.RUB?.cumulativeInterestWithdrawn,
+    ).toBeGreaterThan(0);
+
+    expect(fromNative.openingSnapshot).toEqual(fullResult.openingSnapshot);
+    expect(fromNative.monthlySnapshots).toEqual(fullResult.monthlySnapshots);
+    expect(fromNative.totals).toEqual(fullResult.totals);
+  });
+
+  it("clamps day_of_month 29/30/31 in February for both non-leap 2026 and leap 2028 with parity", () => {
+    const buildFebInput = (year: number): NativePortfolioProjectionInput => ({
+      instruments: [29, 30, 31].map((day) =>
+        createSavingsAccount({
+          id: `sav-dom-${day}`,
+          currency: day === 31 ? "USD" : "RUB",
+          balance: day === 31 ? 2_000 : 100_000,
+          annualRate: 0.12,
+          startDate: `${year}-02-01` as CalendarDate,
+          balanceAnchorDate: `${year}-02-01` as CalendarDate,
+          payoutSchedule: { kind: "day_of_month", day },
+          interestRouting: { kind: "withdraw" },
+        }),
+      ),
+      calculationAnchorDate: `${year}-02-01` as CalendarDate,
+      horizonMonths: 1,
+    });
+
+    const nonLeapNative = runNativePortfolioProjection(buildFebInput(2026));
+    const nonLeapFull = runPortfolioProjection({
+      ...buildFebInput(2026),
+      displayCurrency: "RUB",
+      fxRates: DEFAULT_FX_RATES,
+    });
+    const nonLeapAttached = attachDisplayCurrencyAggregation({
+      ...nonLeapNative,
+      displayCurrency: "RUB",
+      fxRates: DEFAULT_FX_RATES,
+    });
+
+    expect(nonLeapFull.events.payouts.map((p) => p.date)).toEqual([
+      "2026-02-28",
+      "2026-02-28",
+      "2026-02-28",
+    ]);
+    expect(nonLeapAttached.openingSnapshot).toEqual(
+      nonLeapFull.openingSnapshot,
+    );
+    expect(nonLeapAttached.monthlySnapshots).toEqual(
+      nonLeapFull.monthlySnapshots,
+    );
+    expect(nonLeapAttached.totals).toEqual(nonLeapFull.totals);
+
+    const leapNative = runNativePortfolioProjection(buildFebInput(2028));
+    const leapFull = runPortfolioProjection({
+      ...buildFebInput(2028),
+      displayCurrency: "USD",
+      fxRates: DEFAULT_FX_RATES,
+    });
+    const leapAttached = attachDisplayCurrencyAggregation({
+      ...leapNative,
+      displayCurrency: "USD",
+      fxRates: DEFAULT_FX_RATES,
+    });
+
+    expect(leapFull.events.payouts.map((p) => p.date)).toEqual([
+      "2028-02-29",
+      "2028-02-29",
+      "2028-02-29",
+    ]);
+    expect(leapAttached.openingSnapshot).toEqual(leapFull.openingSnapshot);
+    expect(leapAttached.monthlySnapshots).toEqual(leapFull.monthlySnapshots);
+    expect(leapAttached.totals).toEqual(leapFull.totals);
+  });
+
+  it("throws RangeError on invalid displayCurrency or fxRates in attachDisplayCurrencyAggregation and fails fast in runPortfolioProjection", () => {
+    const nativeResult = runNativePortfolioProjection({
+      instruments: [createSavingsAccount({ id: "sav-neg" })],
+      calculationAnchorDate: "2026-01-01",
+      horizonMonths: 1,
+    });
+
+    expect(() =>
+      attachDisplayCurrencyAggregation({
+        ...nativeResult,
+        displayCurrency: "EUR" as unknown as CurrencyCode,
+        fxRates: DEFAULT_FX_RATES,
+      }),
+    ).toThrow(/displayCurrency/);
+
+    expect(() =>
+      attachDisplayCurrencyAggregation({
+        ...nativeResult,
+        displayCurrency: "RUB",
+        fxRates: {
+          baseCurrency: "USD",
+          rates: { USD: 1, RUB: 0 },
+        },
+      }),
+    ).toThrow(RangeError);
+
+    expect(() =>
+      runPortfolioProjection({
+        instruments: "bad" as unknown as readonly ProjectionInstrument[],
+        calculationAnchorDate: "2026-01-01",
+        horizonMonths: 1,
+        displayCurrency: "EUR" as unknown as CurrencyCode,
+      }),
+    ).toThrow(/displayCurrency/);
+
+    expect(() =>
+      runPortfolioProjection({
+        instruments: "bad" as unknown as readonly ProjectionInstrument[],
+        calculationAnchorDate: "2026-01-01",
+        horizonMonths: 1,
+        fxRates: {
+          baseCurrency: "USD",
+          rates: { USD: 1, RUB: 0 },
+        },
+      }),
+    ).toThrow(/FX rate/i);
+
+    expect(() =>
+      runPortfolioProjection({
+        instruments: "bad" as unknown as readonly ProjectionInstrument[],
+        calculationAnchorDate: "invalid-date" as CalendarDate,
+        horizonMonths: 1,
+        displayCurrency: "EUR" as unknown as CurrencyCode,
+      }),
+    ).toThrow(/calculationAnchorDate/);
   });
 });

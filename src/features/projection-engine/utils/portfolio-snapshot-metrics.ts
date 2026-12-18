@@ -1,27 +1,29 @@
-import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type {
   InstrumentId,
   ProjectionInstrument,
 } from "@/features/projection-engine/models/instrument";
+import type { MaturityEvent } from "@/features/projection-engine/models/maturity";
 import type {
   MonthlySnapshotMetrics,
+  NativeCurrencyMetrics,
   PortfolioSnapshotMetrics,
 } from "@/features/projection-engine/models/portfolio-projection";
 import type {
   InstrumentSnapshot,
+  InterestPayoutEvent,
   MonthlySnapshot,
 } from "@/features/projection-engine/models/simulation";
+import { toMonthKey } from "@/features/projection-engine/utils/calendar-date";
 import {
   computeMonthlyPayoutSums,
   computeNonMinMonthlyAccrued,
   type MinMonthlyAttributionMap,
 } from "@/features/projection-engine/utils/monthly-interest-attribution";
 import {
-  type AggregationContext,
   createDisplaySummer,
   type CurrencyDisplayContext,
-  type CurrencyRecord,
   getRequiredInstrument,
+  type NativeAggregationContext,
 } from "@/features/projection-engine/utils/portfolio-totals";
 import type { CurrencyCode } from "@/models/currency";
 import { roundToCurrencyMinorUnits } from "@/utils/currency";
@@ -34,7 +36,11 @@ export interface ActiveMetrics {
 
 export interface MonthlyMetricInput {
   readonly snapshot: MonthlySnapshot;
-  readonly prevInstruments: readonly InstrumentSnapshot[];
+  readonly prevAccruedById: ReadonlyMap<InstrumentId, number>;
+  readonly monthPayouts: readonly InterestPayoutEvent[];
+  readonly monthMaturities: readonly MaturityEvent[];
+  readonly priorIdleByCurrency: ReadonlyMap<CurrencyCode, number>;
+  readonly priorWithdrawnByCurrency: ReadonlyMap<CurrencyCode, number>;
   readonly minMonthlyByMonth: MinMonthlyAttributionMap;
 }
 
@@ -64,7 +70,7 @@ export const computeActiveMetrics = (
 // compute active-balance weighted average annual rate across currencies in displayCurrency
 const computeDisplayWeightedAverageRate = (
   ctx: CurrencyDisplayContext,
-  byCurrency: CurrencyRecord<PortfolioSnapshotMetrics>,
+  byCurrency: NativeCurrencyMetrics<PortfolioSnapshotMetrics>,
 ): number => {
   let totalBalance = 0;
   let weightedSum = 0;
@@ -85,7 +91,7 @@ const computeDisplayWeightedAverageRate = (
 // aggregate opening snapshot metrics into displayCurrency
 export const convertOpeningMetricsToDisplay = (
   ctx: CurrencyDisplayContext,
-  byCurrency: CurrencyRecord<PortfolioSnapshotMetrics>,
+  byCurrency: NativeCurrencyMetrics<PortfolioSnapshotMetrics>,
 ): PortfolioSnapshotMetrics => {
   const sum = createDisplaySummer(ctx, byCurrency);
   const activeBalance = sum((m) => m.activeBalance);
@@ -103,15 +109,14 @@ export const convertOpeningMetricsToDisplay = (
   };
 };
 
-// sum initial idle capital and cumulative withdrawn maturities up to snapshotDate
+// sum prior cumulative idle capital and current-month withdrawn maturities up to snapshotDate
 const sumCumulativeIdleCapital = (
-  ctx: AggregationContext,
-  snapshotDate: CalendarDate,
+  input: MonthlyMetricInput,
   currency: CurrencyCode,
 ): number => {
-  let idleSum = ctx.initialIdleByCurrency[currency] ?? 0;
-  for (const event of ctx.maturityEvents) {
-    if (event.currency === currency && event.date <= snapshotDate) {
+  let idleSum = input.priorIdleByCurrency.get(currency) ?? 0;
+  for (const event of input.monthMaturities) {
+    if (event.currency === currency && event.date <= input.snapshot.date) {
       idleSum += event.withdrawnAmount;
     }
   }
@@ -120,23 +125,24 @@ const sumCumulativeIdleCapital = (
 
 // compute monthly snapshot metrics for a single native currency
 export const computeMonthlyCurrencyMetrics = (
-  ctx: AggregationContext,
+  ctx: NativeAggregationContext,
   input: MonthlyMetricInput,
   currency: CurrencyCode,
 ): MonthlySnapshotMetrics => {
-  const monthKey = input.snapshot.date.slice(0, 7);
+  const monthKey = toMonthKey(input.snapshot.date);
   const { activeBalance, monthlyRunRate, weightedAverageRate } =
     computeActiveMetrics(
       input.snapshot.instruments,
       ctx.instrumentsById,
       currency,
     );
-  const cumulativeIdleCapital = sumCumulativeIdleCapital(
-    ctx,
-    input.snapshot.date,
+  const cumulativeIdleCapital = sumCumulativeIdleCapital(input, currency);
+  const payouts = computeMonthlyPayoutSums({
+    snapshotDate: input.snapshot.date,
+    monthPayouts: input.monthPayouts,
+    priorWithdrawn: input.priorWithdrawnByCurrency.get(currency) ?? 0,
     currency,
-  );
-  const payouts = computeMonthlyPayoutSums(ctx, input.snapshot.date, currency);
+  });
   const nonMinAccrued = computeNonMinMonthlyAccrued(ctx, input, currency);
   const minAccrued = input.minMonthlyByMonth.get(monthKey)?.get(currency) ?? 0;
 
@@ -167,7 +173,7 @@ export const computeMonthlyCurrencyMetrics = (
 // aggregate native monthly metrics into displayCurrency
 export const convertMonthlyMetricsToDisplay = (
   ctx: CurrencyDisplayContext,
-  byCurrency: CurrencyRecord<MonthlySnapshotMetrics>,
+  byCurrency: NativeCurrencyMetrics<MonthlySnapshotMetrics>,
 ): MonthlySnapshotMetrics => {
   const sum = createDisplaySummer(ctx, byCurrency);
   return {

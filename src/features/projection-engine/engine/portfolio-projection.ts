@@ -1,10 +1,11 @@
-import { runAccrualEngine } from "@/features/projection-engine/engine/accrual-engine";
+import { runValidatedAccrualEngine } from "@/features/projection-engine/engine/accrual-engine";
 import {
   resolveInitialStatus,
   resolveSimulationStartDate,
 } from "@/features/projection-engine/engine/phases";
 import {
-  type ValidatedProjectionInput,
+  type ValidatedNativeProjectionInput,
+  validateNativeProjectionInput,
   validateProjectionInput,
 } from "@/features/projection-engine/engine/portfolio-validation";
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
@@ -22,6 +23,8 @@ import type {
   PreAnchorMaturedDepositsResult,
 } from "@/features/projection-engine/models/maturity";
 import type {
+  NativePortfolioProjectionInput,
+  NativePortfolioProjectionResult,
   PortfolioProjectionInput,
   PortfolioProjectionResult,
   PortfolioWarning,
@@ -36,9 +39,15 @@ import { addDays } from "@/features/projection-engine/utils/calendar-date";
 import { createCashFlowScheduleHandler } from "@/features/projection-engine/utils/cash-flow-schedule";
 import { createMaturityTransitionHandler } from "@/features/projection-engine/utils/maturity-transition";
 import { collectPreAnchorMaturedDeposits } from "@/features/projection-engine/utils/maturity-validation";
-import { aggregatePortfolioProjection } from "@/features/projection-engine/utils/portfolio-aggregation";
+import {
+  aggregateNativePortfolioProjection,
+  attachDisplayWithContext,
+} from "@/features/projection-engine/utils/portfolio-aggregation";
 import { compareIds } from "@/utils/collection";
 import { normalizeZero } from "@/utils/number";
+
+// increment when accrual math, rounding, or snapshot/event/warning schemas change
+export const PROJECTION_ENGINE_VERSION = 1;
 
 // map end-of-roll-forward runtime state to opening snapshot at calculationAnchorDate start
 const toOpeningSnapshot = (
@@ -83,7 +92,7 @@ interface OpeningCaptureHook {
 
 // build intraday hook that captures post-roll-forward opening state at anchor
 const createOpeningCaptureHook = (
-  validated: ValidatedProjectionInput,
+  validated: ValidatedNativeProjectionInput,
 ): OpeningCaptureHook => {
   const simulationStartDate = resolveSimulationStartDate(
     validated.sortedInstruments,
@@ -117,7 +126,7 @@ const createOpeningCaptureHook = (
 
 // compose accrual engine with phase 4/5 handlers and capture opening state at anchor
 const runSimulationWithOpeningCapture = (
-  validated: ValidatedProjectionInput,
+  validated: ValidatedNativeProjectionInput,
 ): RunSimulationResult => {
   const maturityHandler = createMaturityTransitionHandler();
   const cashFlowHandler = createCashFlowScheduleHandler(
@@ -125,10 +134,12 @@ const runSimulationWithOpeningCapture = (
   );
   const captureHook = createOpeningCaptureHook(validated);
 
-  const accrualResult = runAccrualEngine({
-    instruments: validated.sortedInstruments,
+  const accrualResult = runValidatedAccrualEngine({
     calculationAnchorDate: validated.calculationAnchorDate,
     horizonMonths: validated.horizonMonths,
+    instrumentsById: validated.instrumentsById,
+    cyclicInstrumentIds: validated.cyclicInstrumentIds,
+    sortedInstruments: validated.sortedInstruments,
     hooks: {
       onMaturityTransition: maturityHandler.onMaturityTransition,
       onScheduledCashFlow: cashFlowHandler.onScheduledCashFlow,
@@ -153,7 +164,7 @@ const runSimulationWithOpeningCapture = (
 
 // evaluate pre-anchor matured deposits against post-roll-forward opening balances
 const collectOpeningPreAnchorMatured = (
-  validated: ValidatedProjectionInput,
+  validated: ValidatedNativeProjectionInput,
   openingInstruments: readonly InstrumentSnapshot[],
 ): PreAnchorMaturedDepositsResult => {
   const openingBalanceById = new Map<InstrumentId, number>(
@@ -207,34 +218,30 @@ const sortPortfolioWarnings = (
     return compareIds(getWarningTargetId(left), getWarningTargetId(right));
   });
 
-// run full multi-currency portfolio projection with rollovers, cash flows, and roll-forward
-export const runPortfolioProjection = (
-  input: PortfolioProjectionInput,
-): PortfolioProjectionResult => {
-  const validated = validateProjectionInput(input);
+// run native multi-currency portfolio projection on pre-validated inputs
+const runValidatedNativeProjection = (
+  validated: ValidatedNativeProjectionInput,
+): NativePortfolioProjectionResult => {
   const sim = runSimulationWithOpeningCapture(validated);
   const preAnchor = collectOpeningPreAnchorMatured(
     validated,
     sim.openingInstruments,
   );
   const { accrualResult } = sim;
-  const aggregated = aggregatePortfolioProjection({
+  const aggregated = aggregateNativePortfolioProjection({
     instruments: validated.sortedInstruments,
     accrualResult,
     openingInstruments: sim.openingInstruments,
     initialIdleByCurrency: preAnchor.idleByCurrency,
     maturityEvents: sim.maturityEvents,
     cashFlowEvents: sim.cashFlowEvents,
-    displayCurrency: validated.displayCurrency,
-    fxRates: validated.fxRates,
   });
 
   return {
     calculationAnchorDate: accrualResult.calculationAnchorDate,
     endDate: accrualResult.endDate,
     horizonMonths: accrualResult.horizonMonths,
-    displayCurrency: validated.displayCurrency,
-    fxRates: validated.fxRates,
+    currencies: aggregated.currencies,
     openingSnapshot: aggregated.openingSnapshot,
     instruments: accrualResult.instruments,
     monthlySnapshots: aggregated.monthlySnapshots,
@@ -243,12 +250,47 @@ export const runPortfolioProjection = (
       maturities: sim.maturityEvents,
       cashFlows: sim.cashFlowEvents,
     },
-    totals: aggregated.totals,
+    totalsByCurrency: aggregated.totalsByCurrency,
     warnings: sortPortfolioWarnings([
       ...preAnchor.warnings,
       ...accrualResult.warnings,
       ...sim.maturityWarnings,
       ...sim.cashFlowWarnings,
     ]),
+  };
+};
+
+// run native multi-currency portfolio projection without display-currency FX conversion
+export const runNativePortfolioProjection = (
+  input: NativePortfolioProjectionInput,
+): NativePortfolioProjectionResult => {
+  const validated = validateNativeProjectionInput(input);
+  return runValidatedNativeProjection(validated);
+};
+
+// run full multi-currency portfolio projection with rollovers, cash flows, and roll-forward
+export const runPortfolioProjection = (
+  input: PortfolioProjectionInput,
+): PortfolioProjectionResult => {
+  const validated = validateProjectionInput(input);
+  const native = runValidatedNativeProjection(validated);
+  const display = attachDisplayWithContext(native, {
+    currencies: native.currencies,
+    displayCurrency: validated.displayCurrency,
+    converter: validated.converter,
+  });
+
+  return {
+    calculationAnchorDate: native.calculationAnchorDate,
+    endDate: native.endDate,
+    horizonMonths: native.horizonMonths,
+    displayCurrency: validated.displayCurrency,
+    fxRates: validated.fxRates,
+    openingSnapshot: display.openingSnapshot,
+    instruments: native.instruments,
+    monthlySnapshots: display.monthlySnapshots,
+    events: native.events,
+    totals: display.totals,
+    warnings: native.warnings,
   };
 };

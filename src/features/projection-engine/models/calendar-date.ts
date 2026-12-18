@@ -5,3 +5,11 @@ export interface CalendarDateParts {
   readonly month: number;
   readonly day: number;
 }
+
+export interface ValidatedDayParts {
+  readonly date: CalendarDate;
+  readonly dayOfMonth: number;
+  readonly monthDays: number;
+  readonly isFirstDay: boolean;
+  readonly isLastDay: boolean;
+}

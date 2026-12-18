@@ -1,4 +1,7 @@
-import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
+import type {
+  CalendarDate,
+  ValidatedDayParts,
+} from "@/features/projection-engine/models/calendar-date";
 import type {
   InstrumentKind,
   PayoutSchedule,
@@ -7,29 +10,25 @@ import type {
 import type { PayoutCheckResult } from "@/features/projection-engine/models/simulation";
 import {
   assertCalendarDate,
-  isFirstDayOfMonth,
-  isLastDayOfMonth,
-  parseCalendarDate,
-  resolveDayOfMonth,
+  clampDayOfMonth,
+  toValidatedDayParts,
 } from "@/features/projection-engine/utils/calendar-date";
 
-// match date against already-validated payout schedule and optional maturityDate
-const matchesValidatedSchedule = (
-  date: CalendarDate,
+// match validated day parts against already-validated payout schedule and optional maturityDate
+const matchesScheduleOnDay = (
+  day: ValidatedDayParts,
   schedule: PayoutSchedule,
   maturityDate?: CalendarDate,
 ): boolean => {
   switch (schedule.kind) {
     case "first_day_of_month":
-      return isFirstDayOfMonth(date);
+      return day.isFirstDay;
     case "last_day_of_month":
-      return isLastDayOfMonth(date);
-    case "day_of_month": {
-      const { year, month } = parseCalendarDate(date);
-      return date === resolveDayOfMonth(year, month, schedule.day);
-    }
+      return day.isLastDay;
+    case "day_of_month":
+      return day.dayOfMonth === clampDayOfMonth(schedule.day, day.monthDays);
     case "at_maturity":
-      return date === maturityDate;
+      return day.date === maturityDate;
   }
 };
 
@@ -91,7 +90,11 @@ export const isScheduledPayoutDate = (
       ? assertCalendarDate(maturityDate, "maturityDate")
       : undefined;
 
-  return matchesValidatedSchedule(validDate, schedule, validMaturity);
+  return matchesScheduleOnDay(
+    toValidatedDayParts(validDate),
+    schedule,
+    validMaturity,
+  );
 };
 
 // check whether date is the final maturity payout date for a term deposit
@@ -111,6 +114,40 @@ export const isMaturityPayoutDate = (
   return validDate === validMaturity;
 };
 
+// determine whether a validated instrument pays out on pre-validated day parts
+export const shouldPayoutOnValidatedDay = (
+  day: ValidatedDayParts,
+  instrument: ProjectionInstrument,
+): PayoutCheckResult => {
+  if (instrument.kind === "term_deposit") {
+    // emit final maturity payout on maturityDate
+    if (day.date === instrument.maturityDate) {
+      return { shouldPay: true, isMaturityPayout: true };
+    }
+
+    // skip payouts after term deposit has matured
+    if (day.date > instrument.maturityDate) {
+      return { shouldPay: false, isMaturityPayout: false };
+    }
+
+    // match periodic schedule while term deposit is active
+    return {
+      shouldPay: matchesScheduleOnDay(
+        day,
+        instrument.payoutSchedule,
+        instrument.maturityDate,
+      ),
+      isMaturityPayout: false,
+    };
+  }
+
+  // match periodic schedule for open-ended savings account
+  return {
+    shouldPay: matchesScheduleOnDay(day, instrument.payoutSchedule),
+    isMaturityPayout: false,
+  };
+};
+
 // determine whether an instrument pays out on date, including final maturity payout
 export const shouldPayoutOnDate = (
   date: CalendarDate,
@@ -121,35 +158,8 @@ export const shouldPayoutOnDate = (
   assertValidPayoutSchedule(instrument.payoutSchedule, instrument.kind);
 
   if (instrument.kind === "term_deposit") {
-    const validMaturity = assertCalendarDate(
-      instrument.maturityDate,
-      "maturityDate",
-    );
-
-    // emit final maturity payout on maturityDate
-    if (validDate === validMaturity) {
-      return { shouldPay: true, isMaturityPayout: true };
-    }
-
-    // skip payouts after term deposit has matured
-    if (validDate > validMaturity) {
-      return { shouldPay: false, isMaturityPayout: false };
-    }
-
-    // match periodic schedule while term deposit is active
-    return {
-      shouldPay: matchesValidatedSchedule(
-        validDate,
-        instrument.payoutSchedule,
-        validMaturity,
-      ),
-      isMaturityPayout: false,
-    };
+    assertCalendarDate(instrument.maturityDate, "maturityDate");
   }
 
-  // match periodic schedule for open-ended savings account
-  return {
-    shouldPay: matchesValidatedSchedule(validDate, instrument.payoutSchedule),
-    isMaturityPayout: false,
-  };
+  return shouldPayoutOnValidatedDay(toValidatedDayParts(validDate), instrument);
 };

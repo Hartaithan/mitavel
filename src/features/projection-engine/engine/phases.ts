@@ -43,9 +43,10 @@ import type {
 } from "@/features/projection-engine/models/simulation";
 import {
   daysInYear,
-  parseCalendarDate,
+  toMonthKey,
+  toValidatedDayParts,
 } from "@/features/projection-engine/utils/calendar-date";
-import { shouldPayoutOnDate } from "@/features/projection-engine/utils/payout-schedule";
+import { shouldPayoutOnValidatedDay } from "@/features/projection-engine/utils/payout-schedule";
 import { resolveInterestRouting } from "@/features/projection-engine/utils/routing";
 import { roundToCurrencyMinorUnits } from "@/utils/currency";
 import { normalizeZero } from "@/utils/number";
@@ -123,14 +124,14 @@ export const createDayContext = (
   date: CalendarDate,
   calculationAnchorDate: CalendarDate,
 ): DayContext => {
-  const { year, day } = parseCalendarDate(date);
+  const dayParts = toValidatedDayParts(date);
+  const year = Number(dayParts.date.slice(0, 4));
   return {
-    date,
+    ...dayParts,
     year,
-    monthKey: date.slice(0, 7),
+    monthKey: toMonthKey(dayParts.date),
     yearDays: daysInYear(year),
-    isFirstDay: day === 1,
-    isRollForward: date < calculationAnchorDate,
+    isRollForward: dayParts.date < calculationAnchorDate,
   };
 };
 
@@ -346,8 +347,8 @@ export const executeInterestPayoutPhase = (
     if (day.date < instrument.balanceAnchorDate) continue;
 
     // check schedule and maturity payout boundary
-    const { shouldPay, isMaturityPayout } = shouldPayoutOnDate(
-      day.date,
+    const { shouldPay, isMaturityPayout } = shouldPayoutOnValidatedDay(
+      day,
       instrument,
     );
     if (!shouldPay) continue;

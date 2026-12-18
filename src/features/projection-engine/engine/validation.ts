@@ -1,5 +1,6 @@
 import { isTermDeposit } from "@/features/projection-engine/engine/predicates";
 import type {
+  ValidatedInstrumentGraph,
   ValidateInstrumentDateInvariantsParams,
   ValidateInstrumentInvariantsParams,
 } from "@/features/projection-engine/models/accrual-engine";
@@ -9,14 +10,30 @@ import type {
   SavingsAccountInstrument,
   TermDepositInstrument,
 } from "@/features/projection-engine/models/instrument";
-import { assertCalendarDate } from "@/features/projection-engine/utils/calendar-date";
+import {
+  addMonths,
+  assertCalendarDate,
+  parseCalendarDate,
+} from "@/features/projection-engine/utils/calendar-date";
 import { assertValidPayoutSchedule } from "@/features/projection-engine/utils/payout-schedule";
+import { buildRoutingGraph } from "@/features/projection-engine/utils/routing";
 import { isCurrencyCode } from "@/utils/currency";
 import { isPlainObject } from "@/utils/guards";
 
 export const MIN_HORIZON_MONTHS = 1;
 export const MAX_HORIZON_MONTHS = 120;
 export const MIN_ROLL_FORWARD_BASE_YEAR = 11;
+
+export interface CoreEngineInput {
+  readonly instruments: readonly ProjectionInstrument[];
+  readonly calculationAnchorDate: CalendarDate;
+  readonly horizonMonths: number;
+}
+
+export interface ValidatedCoreEngineInput extends ValidatedInstrumentGraph {
+  readonly calculationAnchorDate: CalendarDate;
+  readonly horizonMonths: number;
+}
 
 // assert value is a finite non-negative number
 export const assertNonNegativeFinite = (
@@ -247,4 +264,63 @@ export const validateInstrumentInvariants = ({
   }
 
   validateSavingsAccountInvariants(instrument);
+};
+
+// validate instrument array, shapes, routing graph, and per-instrument invariants
+export const validateAndBuildInstrumentGraph = (
+  rawInstruments: unknown,
+  calculationAnchorDate: CalendarDate,
+  inputName: string,
+): ValidatedInstrumentGraph => {
+  if (!Array.isArray(rawInstruments)) {
+    throw new RangeError(`${inputName}.instruments must be an array.`);
+  }
+
+  const { year: anchorYear } = parseCalendarDate(calculationAnchorDate);
+  const minAllowedBalanceAnchorDate =
+    anchorYear >= MIN_ROLL_FORWARD_BASE_YEAR
+      ? addMonths(calculationAnchorDate, -MAX_HORIZON_MONTHS)
+      : undefined;
+
+  const validatedShapes = rawInstruments.map(validateInstrumentShape);
+  const { instrumentsById, cyclicInstrumentIds } =
+    buildRoutingGraph(validatedShapes);
+  const sortedInstruments = Array.from(instrumentsById.values());
+
+  for (const instrument of sortedInstruments) {
+    validateInstrumentInvariants({
+      instrument,
+      calculationAnchorDate,
+      minAllowedBalanceAnchorDate,
+    });
+  }
+
+  return { instrumentsById, cyclicInstrumentIds, sortedInstruments };
+};
+
+// validate top-level engine object, anchor date, horizon, and instrument graph
+export const validateCoreEngineInput = (
+  input: unknown,
+  inputName: string,
+): ValidatedCoreEngineInput => {
+  if (!isPlainObject(input)) {
+    throw new RangeError(`${inputName} must be a non-null object.`);
+  }
+
+  const calculationAnchorDate = assertCalendarDate(
+    input.calculationAnchorDate,
+    "calculationAnchorDate",
+  );
+  const horizonMonths = assertValidHorizonMonths(input.horizonMonths);
+  const graph = validateAndBuildInstrumentGraph(
+    input.instruments,
+    calculationAnchorDate,
+    inputName,
+  );
+
+  return {
+    calculationAnchorDate,
+    horizonMonths,
+    ...graph,
+  };
 };

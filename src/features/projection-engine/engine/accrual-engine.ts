@@ -13,13 +13,8 @@ import {
   initializeFirstDayMinMonthlyBalances,
   resolveSimulationStartDate,
 } from "@/features/projection-engine/engine/phases";
-import {
-  assertValidHorizonMonths,
-  MAX_HORIZON_MONTHS,
-  MIN_ROLL_FORWARD_BASE_YEAR,
-  validateInstrumentInvariants,
-  validateInstrumentShape,
-} from "@/features/projection-engine/engine/validation";
+import { validateCoreEngineInput } from "@/features/projection-engine/engine/validation";
+import type { ValidatedAccrualEngineParams } from "@/features/projection-engine/models/accrual-engine";
 import type {
   AccrualEngineInput,
   AccrualEngineResult,
@@ -27,52 +22,20 @@ import type {
 import {
   addDays,
   addMonths,
-  assertCalendarDate,
-  isLastDayOfMonth,
-  parseCalendarDate,
 } from "@/features/projection-engine/utils/calendar-date";
-import { buildRoutingGraph } from "@/features/projection-engine/utils/routing";
-import { isPlainObject } from "@/utils/guards";
 
-// execute pure deterministic calendar-day accrual simulation
-export const runAccrualEngine = (
-  input: AccrualEngineInput,
-): AccrualEngineResult => {
-  // validate engine inputs and build routing graph
-  if (!isPlainObject(input)) {
-    throw new RangeError("AccrualEngineInput must be a non-null object.");
-  }
-  const calculationAnchorDate = assertCalendarDate(
-    input.calculationAnchorDate,
-    "calculationAnchorDate",
-  );
-  const horizonMonths = assertValidHorizonMonths(input.horizonMonths);
-  if (!Array.isArray(input.instruments)) {
-    throw new RangeError("AccrualEngineInput.instruments must be an array.");
-  }
-
+// execute simulation on pre-validated engine inputs and routing graph
+export const runValidatedAccrualEngine = ({
+  calculationAnchorDate,
+  horizonMonths,
+  instrumentsById,
+  cyclicInstrumentIds,
+  sortedInstruments,
+  hooks,
+}: ValidatedAccrualEngineParams): AccrualEngineResult => {
+  // initialize runtime state and simulation bounds
   const endDate = addMonths(calculationAnchorDate, horizonMonths);
   const lastSimulatedDate = addDays(endDate, -1);
-  const { year: anchorYear } = parseCalendarDate(calculationAnchorDate);
-  const minAllowedBalanceAnchorDate =
-    anchorYear >= MIN_ROLL_FORWARD_BASE_YEAR
-      ? addMonths(calculationAnchorDate, -MAX_HORIZON_MONTHS)
-      : undefined;
-
-  const validatedShapes = input.instruments.map(validateInstrumentShape);
-  const { instrumentsById, cyclicInstrumentIds } =
-    buildRoutingGraph(validatedShapes);
-  const sortedInstruments = Array.from(instrumentsById.values());
-
-  for (const instrument of sortedInstruments) {
-    validateInstrumentInvariants({
-      instrument,
-      calculationAnchorDate,
-      minAllowedBalanceAnchorDate,
-    });
-  }
-
-  // initialize runtime state and simulation bounds
   const simulationStartDate = resolveSimulationStartDate(
     sortedInstruments,
     calculationAnchorDate,
@@ -83,7 +46,6 @@ export const runAccrualEngine = (
     sortedInstruments,
     simulationStartDate,
   });
-  const hooks = input.hooks;
 
   // execute daily 6-phase loop
   for (
@@ -138,7 +100,7 @@ export const runAccrualEngine = (
     // capture month-end and final-day snapshots inside projection window
     if (
       !day.isRollForward &&
-      (isLastDayOfMonth(day.date) || day.date === lastSimulatedDate)
+      (day.isLastDay || day.date === lastSimulatedDate)
     ) {
       runtime.monthlySnapshots.push(
         createMonthlySnapshot(day.date, runtime.states),
@@ -152,5 +114,16 @@ export const runAccrualEngine = (
     endDate,
     horizonMonths,
     runtime,
+  });
+};
+
+// execute pure deterministic calendar-day accrual simulation
+export const runAccrualEngine = (
+  input: AccrualEngineInput,
+): AccrualEngineResult => {
+  const validated = validateCoreEngineInput(input, "AccrualEngineInput");
+  return runValidatedAccrualEngine({
+    ...validated,
+    hooks: input.hooks,
   });
 };

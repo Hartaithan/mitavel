@@ -18,8 +18,12 @@ import type {
 } from "@/features/projection-engine/models/simulation";
 import type { CurrencyCode, FxRateTable } from "@/models/currency";
 
+export type NativeCurrencyMetrics<T> = Readonly<
+  Partial<Record<CurrencyCode, T>>
+>;
+
 export interface CurrencyBreakdown<T> {
-  readonly byCurrency: Readonly<Partial<Record<CurrencyCode, T>>>;
+  readonly byCurrency: NativeCurrencyMetrics<T>;
   readonly inDisplayCurrency: T;
 }
 
@@ -28,14 +32,17 @@ export type PortfolioWarning =
 
 export type PortfolioWarningCode = PortfolioWarning["code"];
 
-export interface PortfolioProjectionInput {
+export interface NativePortfolioProjectionInput {
   readonly instruments: readonly ProjectionInstrument[];
   readonly cashFlowRules?: readonly CashFlowRule[];
   readonly calculationAnchorDate: CalendarDate;
   readonly horizonMonths: number;
+  readonly onTaxAndExpenseOutflow?: IntradayHooks["onTaxAndExpenseOutflow"];
+}
+
+export interface PortfolioProjectionInput extends NativePortfolioProjectionInput {
   readonly displayCurrency?: CurrencyCode;
   readonly fxRates?: FxRateTable;
-  readonly onTaxAndExpenseOutflow?: IntradayHooks["onTaxAndExpenseOutflow"];
 }
 
 export interface PortfolioSnapshotMetrics {
@@ -52,16 +59,30 @@ export interface MonthlySnapshotMetrics extends PortfolioSnapshotMetrics {
   readonly monthlyAccruedInterest: number;
 }
 
-export interface OpeningPortfolioSnapshot {
+export interface OpeningPortfolioSnapshotBase {
   readonly date: CalendarDate;
   readonly instruments: readonly InstrumentSnapshot[];
+}
+
+export interface NativeOpeningPortfolioSnapshot extends OpeningPortfolioSnapshotBase {
+  readonly metricsByCurrency: NativeCurrencyMetrics<PortfolioSnapshotMetrics>;
+}
+
+export interface OpeningPortfolioSnapshot extends OpeningPortfolioSnapshotBase {
   readonly metrics: CurrencyBreakdown<PortfolioSnapshotMetrics>;
 }
 
-export interface MonthlyPortfolioSnapshot {
+export interface MonthlyPortfolioSnapshotBase {
   readonly date: CalendarDate;
   readonly monthKey: string;
   readonly instruments: readonly InstrumentSnapshot[];
+}
+
+export interface NativeMonthlyPortfolioSnapshot extends MonthlyPortfolioSnapshotBase {
+  readonly metricsByCurrency: NativeCurrencyMetrics<MonthlySnapshotMetrics>;
+}
+
+export interface MonthlyPortfolioSnapshot extends MonthlyPortfolioSnapshotBase {
   readonly metrics: CurrencyBreakdown<MonthlySnapshotMetrics>;
 }
 
@@ -104,16 +125,26 @@ export interface PortfolioProjectionEvents {
   readonly cashFlows: readonly CashFlowEvent[];
 }
 
-export interface PortfolioProjectionResult {
+export interface PortfolioProjectionResultBase {
   readonly calculationAnchorDate: CalendarDate;
   readonly endDate: CalendarDate;
   readonly horizonMonths: number;
+  readonly instruments: readonly InstrumentFinalState[];
+  readonly events: PortfolioProjectionEvents;
+  readonly warnings: readonly PortfolioWarning[];
+}
+
+export interface NativePortfolioProjectionResult extends PortfolioProjectionResultBase {
+  readonly currencies: readonly CurrencyCode[];
+  readonly openingSnapshot: NativeOpeningPortfolioSnapshot;
+  readonly monthlySnapshots: readonly NativeMonthlyPortfolioSnapshot[];
+  readonly totalsByCurrency: NativeCurrencyMetrics<ProjectionTotalsMetrics>;
+}
+
+export interface PortfolioProjectionResult extends PortfolioProjectionResultBase {
   readonly displayCurrency: CurrencyCode;
   readonly fxRates: FxRateTable;
   readonly openingSnapshot: OpeningPortfolioSnapshot;
-  readonly instruments: readonly InstrumentFinalState[];
   readonly monthlySnapshots: readonly MonthlyPortfolioSnapshot[];
-  readonly events: PortfolioProjectionEvents;
   readonly totals: PortfolioProjectionTotals;
-  readonly warnings: readonly PortfolioWarning[];
 }

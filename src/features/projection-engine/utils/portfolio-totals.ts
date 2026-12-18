@@ -9,9 +9,9 @@ import type {
   MaturityEvent,
 } from "@/features/projection-engine/models/maturity";
 import type {
-  MonthlyPortfolioSnapshot,
-  OpeningPortfolioSnapshot,
-  PortfolioProjectionTotals,
+  NativeCurrencyMetrics,
+  NativeMonthlyPortfolioSnapshot,
+  NativeOpeningPortfolioSnapshot,
   PrincipalTotals,
   ProjectionTotalsMetrics,
 } from "@/features/projection-engine/models/portfolio-projection";
@@ -23,13 +23,8 @@ import type {
 import type { CurrencyCode, CurrencyConverter } from "@/models/currency";
 import { roundToCurrencyMinorUnits } from "@/utils/currency";
 
-export interface CurrencyDisplayContext {
+export interface NativeAggregationContext {
   readonly currencies: readonly CurrencyCode[];
-  readonly displayCurrency: CurrencyCode;
-  readonly converter: CurrencyConverter;
-}
-
-export interface AggregationContext extends CurrencyDisplayContext {
   readonly calculationAnchorDate: CalendarDate;
   readonly instrumentsById: ReadonlyMap<InstrumentId, ProjectionInstrument>;
   readonly openingInstruments: readonly InstrumentSnapshot[];
@@ -39,9 +34,14 @@ export interface AggregationContext extends CurrencyDisplayContext {
   readonly cashFlowEvents: readonly CashFlowEvent[];
 }
 
-export type CurrencyRecord<T> = Readonly<Partial<Record<CurrencyCode, T>>>;
-export type EndingPortfolioSnapshot =
-  OpeningPortfolioSnapshot | MonthlyPortfolioSnapshot;
+export interface CurrencyDisplayContext {
+  readonly currencies: readonly CurrencyCode[];
+  readonly displayCurrency: CurrencyCode;
+  readonly converter: CurrencyConverter;
+}
+
+export type NativeEndingPortfolioSnapshot =
+  NativeOpeningPortfolioSnapshot | NativeMonthlyPortfolioSnapshot;
 
 type MutableCurrencyRecord<T> = Partial<Record<CurrencyCode, T>>;
 type DisplayFieldSelector<T> = (metrics: T) => number;
@@ -55,7 +55,7 @@ type MaturityTotals = ProjectionTotalsMetrics["maturities"];
 export const createDisplaySummer =
   <T>(
     ctx: CurrencyDisplayContext,
-    byCurrency: CurrencyRecord<T>,
+    byCurrency: NativeCurrencyMetrics<T>,
   ): DisplaySummer<T> =>
   (selectValue) => {
     let total = 0;
@@ -90,7 +90,7 @@ export const isWithdrawnPayout = (payout: InterestPayoutEvent): boolean =>
 
 // compute total accrued, paid, routed, and withdrawn interest for one currency
 const computeInterestTotals = (
-  ctx: AggregationContext,
+  ctx: NativeAggregationContext,
   currency: CurrencyCode,
 ): InterestTotals => {
   let accruedSum = 0;
@@ -124,7 +124,7 @@ const computeInterestTotals = (
 
 // compute total applied contributions and withdrawals for one currency
 const computeCashFlowTotals = (
-  ctx: AggregationContext,
+  ctx: NativeAggregationContext,
   currency: CurrencyCode,
 ): CashFlowTotals => {
   let contributionsSum = 0;
@@ -146,7 +146,7 @@ const computeCashFlowTotals = (
 
 // compute total rolledOver, transferred, and withdrawn maturity amounts for one currency
 const computeMaturityTotals = (
-  ctx: AggregationContext,
+  ctx: NativeAggregationContext,
   currency: CurrencyCode,
 ): MaturityTotals => {
   let rolledOverSum = 0;
@@ -201,9 +201,9 @@ const buildPrincipalTotals = (
 };
 
 // aggregate native currency totals into displayCurrency
-const convertTotalsToDisplay = (
+export const convertTotalsToDisplay = (
   ctx: CurrencyDisplayContext,
-  byCurrency: CurrencyRecord<ProjectionTotalsMetrics>,
+  byCurrency: NativeCurrencyMetrics<ProjectionTotalsMetrics>,
 ): ProjectionTotalsMetrics => {
   const sum = createDisplaySummer(ctx, byCurrency);
   const cashFlows: CashFlowTotals = {
@@ -237,19 +237,19 @@ const convertTotalsToDisplay = (
   };
 };
 
-// build portfolio-level totals in native currencies and displayCurrency
-export const buildPortfolioTotals = (
-  ctx: AggregationContext,
-  openingSnapshot: OpeningPortfolioSnapshot,
-  endingSnapshot: EndingPortfolioSnapshot,
-): PortfolioProjectionTotals => {
+// build portfolio-level totals in native currencies without FX conversion
+export const buildNativePortfolioTotals = (
+  ctx: NativeAggregationContext,
+  openingSnapshot: NativeOpeningPortfolioSnapshot,
+  endingSnapshot: NativeEndingPortfolioSnapshot,
+): NativeCurrencyMetrics<ProjectionTotalsMetrics> => {
   const byCurrency: MutableCurrencyRecord<ProjectionTotalsMetrics> = {};
 
   for (const currency of ctx.currencies) {
-    const endingMetrics = endingSnapshot.metrics.byCurrency[currency];
+    const endingMetrics = endingSnapshot.metricsByCurrency[currency];
     const cashFlows = computeCashFlowTotals(ctx, currency);
     const openingCapital =
-      openingSnapshot.metrics.byCurrency[currency]?.totalCapital ?? 0;
+      openingSnapshot.metricsByCurrency[currency]?.totalCapital ?? 0;
 
     byCurrency[currency] = {
       endingCapital: buildEndingCapitalTotals(
@@ -264,8 +264,5 @@ export const buildPortfolioTotals = (
     };
   }
 
-  return {
-    byCurrency,
-    inDisplayCurrency: convertTotalsToDisplay(ctx, byCurrency),
-  };
+  return byCurrency;
 };

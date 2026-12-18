@@ -4,76 +4,79 @@ import {
 } from "@/constants/currencies";
 import {
   assertValidHorizonMonths,
-  MAX_HORIZON_MONTHS,
-  MIN_ROLL_FORWARD_BASE_YEAR,
-  validateInstrumentInvariants,
-  validateInstrumentShape,
+  validateAndBuildInstrumentGraph,
+  validateCoreEngineInput,
+  type ValidatedCoreEngineInput,
 } from "@/features/projection-engine/engine/validation";
-import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
-import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";
-import type { PortfolioProjectionInput } from "@/features/projection-engine/models/portfolio-projection";
+import type {
+  NativePortfolioProjectionInput,
+  PortfolioProjectionInput,
+} from "@/features/projection-engine/models/portfolio-projection";
 import type { IntradayHooks } from "@/features/projection-engine/models/simulation";
-import {
-  addMonths,
-  assertCalendarDate,
-  parseCalendarDate,
-} from "@/features/projection-engine/utils/calendar-date";
+import { assertCalendarDate } from "@/features/projection-engine/utils/calendar-date";
 import { assertValidMaturityActions } from "@/features/projection-engine/utils/maturity-validation";
-import { buildRoutingGraph } from "@/features/projection-engine/utils/routing";
-import type { CurrencyCode, FxRateTable } from "@/models/currency";
+import type {
+  CurrencyCode,
+  CurrencyConverter,
+  FxRateTable,
+} from "@/models/currency";
 import { assertCurrencyCode } from "@/utils/currency";
 import { createCurrencyConverter } from "@/utils/currency-converter";
 import { isPlainObject } from "@/utils/guards";
 
-export interface ValidatedProjectionInput {
-  readonly sortedInstruments: readonly ProjectionInstrument[];
-  readonly cashFlowRules: readonly CashFlowRule[];
-  readonly calculationAnchorDate: CalendarDate;
-  readonly horizonMonths: number;
+export interface DisplayConfigInput {
+  readonly displayCurrency?: CurrencyCode;
+  readonly fxRates?: FxRateTable;
+}
+
+export interface ResolvedDisplayConfig {
   readonly displayCurrency: CurrencyCode;
   readonly fxRates: FxRateTable;
+  readonly converter: CurrencyConverter;
+}
+
+export interface ValidatedNativeProjectionInput extends ValidatedCoreEngineInput {
+  readonly cashFlowRules: readonly CashFlowRule[];
   readonly onTaxAndExpenseOutflow?: IntradayHooks["onTaxAndExpenseOutflow"];
 }
 
-interface ResolvedDisplayConfig {
-  readonly displayCurrency: CurrencyCode;
-  readonly fxRates: FxRateTable;
+export interface ValidatedProjectionInput
+  extends ValidatedNativeProjectionInput, ResolvedDisplayConfig {}
+
+interface ValidatedPortfolioRulesAndHooks {
+  readonly cashFlowRules: readonly CashFlowRule[];
+  readonly onTaxAndExpenseOutflow?: IntradayHooks["onTaxAndExpenseOutflow"];
 }
 
-// validate instrument shapes, unique ids, invariants, and maturity actions
-const validateAndSortInstruments = (
-  rawInstruments: unknown,
-  calculationAnchorDate: CalendarDate,
-): readonly ProjectionInstrument[] => {
-  if (!Array.isArray(rawInstruments)) {
+// validate optional cash-flow rules and phase-6 outflow hook
+const validatePortfolioRulesAndHooks = (
+  rawCashFlowRules: unknown,
+  rawOnTaxAndExpenseOutflow: IntradayHooks["onTaxAndExpenseOutflow"],
+): ValidatedPortfolioRulesAndHooks => {
+  const cashFlowRules = rawCashFlowRules === undefined ? [] : rawCashFlowRules;
+  if (!Array.isArray(cashFlowRules)) {
     throw new RangeError(
-      "PortfolioProjectionInput.instruments must be an array.",
+      "PortfolioProjectionInput.cashFlowRules must be an array.",
     );
   }
-  const { year: anchorYear } = parseCalendarDate(calculationAnchorDate);
-  const minAllowedBalanceAnchorDate =
-    anchorYear >= MIN_ROLL_FORWARD_BASE_YEAR
-      ? addMonths(calculationAnchorDate, -MAX_HORIZON_MONTHS)
-      : undefined;
-  const validatedShapes = rawInstruments.map(validateInstrumentShape);
-  const { instrumentsById } = buildRoutingGraph(validatedShapes);
-  const sortedInstruments = Array.from(instrumentsById.values());
-
-  for (const instrument of sortedInstruments) {
-    validateInstrumentInvariants({
-      instrument,
-      calculationAnchorDate,
-      minAllowedBalanceAnchorDate,
-    });
+  if (
+    rawOnTaxAndExpenseOutflow !== undefined &&
+    typeof rawOnTaxAndExpenseOutflow !== "function"
+  ) {
+    throw new RangeError(
+      "PortfolioProjectionInput.onTaxAndExpenseOutflow must be a function.",
+    );
   }
-  assertValidMaturityActions(sortedInstruments);
-  return sortedInstruments;
+  return {
+    cashFlowRules,
+    onTaxAndExpenseOutflow: rawOnTaxAndExpenseOutflow,
+  };
 };
 
 // validate displayCurrency and fxRates with default fallbacks
-const resolveDisplayConfig = (
-  input: PortfolioProjectionInput,
+export const resolveDisplayConfig = (
+  input: DisplayConfigInput,
 ): ResolvedDisplayConfig => {
   const rawDisplayCurrency =
     input.displayCurrency === undefined
@@ -86,7 +89,25 @@ const resolveDisplayConfig = (
   const rawFxRates =
     input.fxRates === undefined ? DEFAULT_FX_RATES : input.fxRates;
   const converter = createCurrencyConverter(rawFxRates);
-  return { displayCurrency, fxRates: converter.fxRates };
+  return { displayCurrency, fxRates: converter.fxRates, converter };
+};
+
+// validate top-level native projection inputs and apply cash-flow rule defaults
+export const validateNativeProjectionInput = (
+  input: NativePortfolioProjectionInput,
+): ValidatedNativeProjectionInput => {
+  const core = validateCoreEngineInput(input, "PortfolioProjectionInput");
+  const { cashFlowRules, onTaxAndExpenseOutflow } =
+    validatePortfolioRulesAndHooks(
+      input.cashFlowRules,
+      input.onTaxAndExpenseOutflow,
+    );
+  assertValidMaturityActions(core.sortedInstruments);
+  return {
+    ...core,
+    cashFlowRules,
+    onTaxAndExpenseOutflow,
+  };
 };
 
 // validate top-level projection inputs and apply currency/fx/rule defaults
@@ -101,32 +122,24 @@ export const validateProjectionInput = (
     "calculationAnchorDate",
   );
   const horizonMonths = assertValidHorizonMonths(input.horizonMonths);
-  const { displayCurrency, fxRates } = resolveDisplayConfig(input);
-  const cashFlowRules =
-    input.cashFlowRules === undefined ? [] : input.cashFlowRules;
-  if (!Array.isArray(cashFlowRules)) {
-    throw new RangeError(
-      "PortfolioProjectionInput.cashFlowRules must be an array.",
+  const displayConfig = resolveDisplayConfig(input);
+  const { cashFlowRules, onTaxAndExpenseOutflow } =
+    validatePortfolioRulesAndHooks(
+      input.cashFlowRules,
+      input.onTaxAndExpenseOutflow,
     );
-  }
-  if (
-    input.onTaxAndExpenseOutflow !== undefined &&
-    typeof input.onTaxAndExpenseOutflow !== "function"
-  ) {
-    throw new RangeError(
-      "PortfolioProjectionInput.onTaxAndExpenseOutflow must be a function.",
-    );
-  }
+  const graph = validateAndBuildInstrumentGraph(
+    input.instruments,
+    calculationAnchorDate,
+    "PortfolioProjectionInput",
+  );
+  assertValidMaturityActions(graph.sortedInstruments);
   return {
-    sortedInstruments: validateAndSortInstruments(
-      input.instruments,
-      calculationAnchorDate,
-    ),
-    cashFlowRules,
+    ...graph,
     calculationAnchorDate,
     horizonMonths,
-    displayCurrency,
-    fxRates,
-    onTaxAndExpenseOutflow: input.onTaxAndExpenseOutflow,
+    cashFlowRules,
+    onTaxAndExpenseOutflow,
+    ...displayConfig,
   };
 };

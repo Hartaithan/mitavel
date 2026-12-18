@@ -2,7 +2,6 @@ import { isMinMonthlySavings } from "@/features/projection-engine/engine/predica
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type { InstrumentId } from "@/features/projection-engine/models/instrument";
 import type {
-  InstrumentSnapshot,
   InterestPayoutEvent,
   MonthlySnapshot,
 } from "@/features/projection-engine/models/simulation";
@@ -10,11 +9,12 @@ import {
   daysInMonth,
   diffDays,
   parseCalendarDate,
+  toMonthKey,
 } from "@/features/projection-engine/utils/calendar-date";
 import {
-  type AggregationContext,
   getRequiredInstrument,
   isWithdrawnPayout,
+  type NativeAggregationContext,
 } from "@/features/projection-engine/utils/portfolio-totals";
 import type { CurrencyCode } from "@/models/currency";
 
@@ -25,7 +25,15 @@ export type MinMonthlyAttributionMap = ReadonlyMap<
 
 export interface MonthlyAccrualInput {
   readonly snapshot: MonthlySnapshot;
-  readonly prevInstruments: readonly InstrumentSnapshot[];
+  readonly prevAccruedById: ReadonlyMap<InstrumentId, number>;
+  readonly monthPayouts: readonly InterestPayoutEvent[];
+}
+
+export interface MonthlyPayoutSumsInput {
+  readonly snapshotDate: CalendarDate;
+  readonly monthPayouts: readonly InterestPayoutEvent[];
+  readonly priorWithdrawn: number;
+  readonly currency: CurrencyCode;
 }
 
 export interface MonthlyPayoutSums {
@@ -66,11 +74,11 @@ const resolvePriorMonthBounds = (date: CalendarDate): PriorMonthBounds => {
 
 // scale min_monthly_balance payout by in-window active days for mid-month anchors
 const scaleMinMonthlyAmount = (
-  ctx: AggregationContext,
+  ctx: NativeAggregationContext,
   payout: InterestPayoutEvent,
   bounds: PriorMonthBounds,
 ): number => {
-  const anchorMonthKey = ctx.calculationAnchorDate.slice(0, 7);
+  const anchorMonthKey = toMonthKey(ctx.calculationAnchorDate);
   const isMidMonthAnchor = parseCalendarDate(ctx.calculationAnchorDate).day > 1;
   if (bounds.priorMonthKey !== anchorMonthKey || !isMidMonthAnchor) {
     return payout.unroundedAmount;
@@ -101,7 +109,7 @@ const scaleMinMonthlyAmount = (
 
 // attribute min_monthly_balance 1st-of-month payouts back to their accrual month
 export const computeMinMonthlyAttribution = (
-  ctx: AggregationContext,
+  ctx: NativeAggregationContext,
   snapshotMonthKeys: ReadonlySet<string>,
 ): MinMonthlyAttributionMap => {
   const byMonthAndCurrency = new Map<string, Map<CurrencyCode, number>>();
@@ -129,19 +137,13 @@ export const computeMinMonthlyAttribution = (
 
 // compute unrounded monthly accrued interest for non-min_monthly_balance instruments
 export const computeNonMinMonthlyAccrued = (
-  ctx: AggregationContext,
+  ctx: NativeAggregationContext,
   input: MonthlyAccrualInput,
   currency: CurrencyCode,
 ): number => {
-  const monthKey = input.snapshot.date.slice(0, 7);
-  const prevAccruedById = new Map<InstrumentId, number>(
-    input.prevInstruments.map((s) => [s.id, s.unroundedAccrued]),
-  );
   const paidInMonthById = new Map<InstrumentId, number>();
-  for (const payout of ctx.accrualResult.payoutEvents) {
-    if (payout.currency !== currency || payout.date.slice(0, 7) !== monthKey) {
-      continue;
-    }
+  for (const payout of input.monthPayouts) {
+    if (payout.currency !== currency) continue;
     paidInMonthById.set(
       payout.sourceInstrumentId,
       (paidInMonthById.get(payout.sourceInstrumentId) ?? 0) +
@@ -154,7 +156,7 @@ export const computeNonMinMonthlyAccrued = (
     if (instrument.currency !== currency || isMinMonthlySavings(instrument)) {
       continue;
     }
-    const prevAccrued = prevAccruedById.get(endSnap.id) ?? 0;
+    const prevAccrued = input.prevAccruedById.get(endSnap.id) ?? 0;
     const paidInMonth = paidInMonthById.get(endSnap.id) ?? 0;
     accruedSum += endSnap.unroundedAccrued - prevAccrued + paidInMonth;
   }
@@ -162,22 +164,20 @@ export const computeNonMinMonthlyAccrued = (
 };
 
 // sum cumulative withdrawn interest and monthly paid interest for one currency
-export const computeMonthlyPayoutSums = (
-  ctx: AggregationContext,
-  snapshotDate: CalendarDate,
-  currency: CurrencyCode,
-): MonthlyPayoutSums => {
-  const monthKey = snapshotDate.slice(0, 7);
-  let cumulativeWithdrawn = 0;
+export const computeMonthlyPayoutSums = ({
+  snapshotDate,
+  monthPayouts,
+  priorWithdrawn,
+  currency,
+}: MonthlyPayoutSumsInput): MonthlyPayoutSums => {
+  let cumulativeWithdrawn = priorWithdrawn;
   let monthlyPaid = 0;
-  for (const payout of ctx.accrualResult.payoutEvents) {
-    if (payout.currency !== currency) continue;
-    if (payout.date <= snapshotDate && isWithdrawnPayout(payout)) {
+  for (const payout of monthPayouts) {
+    if (payout.currency !== currency || payout.date > snapshotDate) continue;
+    if (isWithdrawnPayout(payout)) {
       cumulativeWithdrawn += payout.amount;
     }
-    if (payout.date.slice(0, 7) === monthKey) {
-      monthlyPaid += payout.amount;
-    }
+    monthlyPaid += payout.amount;
   }
   return { cumulativeWithdrawn, monthlyPaid };
 };
