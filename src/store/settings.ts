@@ -1,10 +1,8 @@
 import {
-  CURRENCY_CODES,
   DEFAULT_DISPLAY_CURRENCY,
   DEFAULT_FX_RATES,
 } from "@/constants/currencies";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
-import type { FxRateTable } from "@/models/currency";
 import { SETTINGS_STORAGE_KEY } from "@/store/constants/persistence";
 import type {
   PersistedSettingsData,
@@ -20,15 +18,12 @@ import {
   savePersistedState,
 } from "@/store/storage/persistence";
 import { syncStorage } from "@/store/storage/sync-storage";
-import { resetFxRates, updateFxRate } from "@/utils/fx-rates";
+import {
+  areFxRateTablesEqual,
+  resetFxRates,
+  updateFxRate,
+} from "@/utils/fx-rates";
 import { create, type StoreApi, type UseBoundStore } from "zustand";
-
-// compare fx rate tables by value across registered currencies
-const areFxRateTablesEqual = (a: FxRateTable, b: FxRateTable): boolean => {
-  if (a === b) return true;
-  if (a.baseCurrency !== b.baseCurrency) return false;
-  return CURRENCY_CODES.every((code) => a.rates[code] === b.rates[code]);
-};
 
 const createDefaultSettingsEnvelope = (): PersistedSettingsEnvelope => ({
   schemaVersion: SETTINGS_SCHEMA_VERSION,

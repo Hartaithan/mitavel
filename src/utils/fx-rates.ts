@@ -117,3 +117,13 @@ export const resetFxRates = (): FxRateTable =>
     baseCurrency: DEFAULT_FX_RATES.baseCurrency,
     rates: Object.freeze({ ...DEFAULT_FX_RATES.rates }),
   });
+
+// compare fx rate tables by value across registered currencies
+export const areFxRateTablesEqual = (
+  a: FxRateTable,
+  b: FxRateTable,
+): boolean => {
+  if (a === b) return true;
+  if (a.baseCurrency !== b.baseCurrency) return false;
+  return CURRENCY_CODES.every((code) => a.rates[code] === b.rates[code]);
+};

@@ -58,8 +58,11 @@ flowchart TD
 ```text
 src/
 +-- providers/
-|   +-- query-provider.tsx                 # TanStack QueryClient (offline-first profile)
-|   +-- read-model-provider.tsx            # opens ReadModelRepository, starts ProjectionCoordinator, AppState/pagehide flush
+|   +-- root.tsx                           # composes all app providers
+|   +-- query-provider.tsx                 # TanStack QueryClientProvider wired to singleton getQueryClient()
+|   +-- read-model-provider.tsx            # opens ReadModelRepository, starts ProjectionCoordinator, registers QueryCache callbacks
++-- hooks/
+|   +-- use-persistence-flush.ts           # AppState / visibilitychange + pagehide persistence flush hook
 +-- store/                                 # Write layer (Zustand + Zod + sync-storage; zero database/Drizzle imports)
 |   +-- portfolio.ts                       # savedBaseline, workingDraft, isDirty, draftStatusById, debounced save + flush()
 |   +-- settings.ts                        # locale, displayCurrency, fxRates
@@ -97,14 +100,24 @@ src/
 +-- features/
 |   +-- projection-engine/                 # pure TS core + runNativePortfolioProjection + PROJECTION_ENGINE_VERSION
 |   +-- read-model/                        # sole orchestrator bridging store, engine, database, and UI
-|   |   +-- coordinator.ts                 # serialized latest-wins queue for sim & fx
-|   |   +-- status-store.ts                # readModelStatus ('hydrating' | 'ready' | 'error') + __DEV__ metrics
-|   |   +-- query-keys.ts                  # rmKeys.all, rmKeys.sim.*, rmKeys.fx.*
-|   |   +-- hooks/                         # use-read-model-status, use-portfolio-summary, use-portfolio-instruments,
-|   |   |                                  # use-filter-counts, use-forecast-series, use-maturity-events
+|   |   +-- constants/
+|   |   |   +-- query-keys.ts              # RM_ROOT_KEY, rmKeys.all, rmKeys.sim.*, rmKeys.fx.*, normalizePortfolioInstrumentsParams
+|   |   +-- coordinator/
+|   |   |   +-- pass-queue.ts              # serialized latest-wins queue (priority: recover > init > update)
+|   |   |   +-- recovery-guard.ts          # 1-shot consecutive-failure recovery guard
+|   |   |   +-- projection-sync.ts         # cold-start, recovery, and incremental fx/sim sync passes
+|   |   |   +-- projection-coordinator.ts  # thin ProjectionCoordinator facade & store subscriptions
+|   |   |   +-- query-client.ts            # offline-first singleton getQueryClient(), createAppQueryClient(), safe callback registration
+|   |   +-- hooks/                         # use-read-model-context, use-read-model-status, use-portfolio-summary,
+|   |   |                                  # use-portfolio-instruments, use-filter-counts, use-forecast-series, use-maturity-events
+|   |   +-- models/
+|   |   |   +-- coordinator.ts             # ProjectionCoordinator, ProjectionCoordinatorOptions, RunProjectionFn
+|   |   |   +-- status.ts                  # ReadModelStatus, ReadModelMetrics, ReadModelStatusState
 |   |   +-- modifiers/
-|   |       +-- horizon-summary.ts         # single-pass O(M) totals, per-month inflation discounting, tax hook
-|   |       +-- expenses-overlay.ts        # coverage %, surplus/shortfall, crossover
+|   |   |   +-- horizon-summary.ts         # single-pass O(M) totals, per-month inflation discounting, tax hook
+|   |   |   +-- expenses-overlay.ts        # coverage %, surplus/shortfall, crossover
+|   |   +-- store/
+|   |       +-- status-store.ts            # readModelStatus ('hydrating' | 'ready' | 'error') + typed metrics recorders
 |   +-- portfolio/                         # thin Portfolio list UI (~6-7 files)
 |   +-- instrument-editor/                 # extracted Instrument CRUD form & cross-validation (shared by Portfolio & Maturities)
 |   +-- balance-override/                  # extracted Force Balance Override (uses runNativePortfolioProjection)
