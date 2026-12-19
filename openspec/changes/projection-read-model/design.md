@@ -108,12 +108,14 @@ src/
 |   |   |   +-- projection-sync.ts         # cold-start, recovery, and incremental fx/sim sync passes
 |   |   |   +-- projection-coordinator.ts  # thin ProjectionCoordinator facade & store subscriptions
 |   |   |   +-- query-client.ts            # offline-first singleton getQueryClient(), createAppQueryClient(), safe callback registration
-|   |   +-- hooks/                         # use-read-model-context, use-read-model-status, use-portfolio-summary,
+|   |   +-- hooks/                         # use-read-model-context, use-read-model-query, use-read-model-status, use-portfolio-summary,
 |   |   |                                  # use-portfolio-instruments, use-filter-counts, use-forecast-series, use-maturity-events
 |   |   +-- models/
 |   |   |   +-- coordinator.ts             # ProjectionCoordinator, ProjectionCoordinatorOptions, RunProjectionFn
+|   |   |   +-- modifiers.ts               # HorizonSummary*, ExpensesOverlay*, ComputeAnnualTaxFn
 |   |   |   +-- status.ts                  # ReadModelStatus, ReadModelMetrics, ReadModelStatusState
 |   |   +-- modifiers/
+|   |   |   +-- inflation.ts               # shared inflation validation and compounding/discounting helpers
 |   |   |   +-- horizon-summary.ts         # single-pass O(M) totals, per-month inflation discounting, tax hook
 |   |   |   +-- expenses-overlay.ts        # coverage %, surplus/shortfall, crossover
 |   |   +-- store/

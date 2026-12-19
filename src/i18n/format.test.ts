@@ -161,3 +161,38 @@ describe("createFormatters", () => {
     );
   });
 });
+
+describe("Intl.NumberFormat cache reuse", () => {
+  it("reuses the cached Intl.NumberFormat instance for repeated identical locale and options", () => {
+    const OriginalNumberFormat = Intl.NumberFormat;
+    const numberFormatSpy = jest
+      .spyOn(Intl, "NumberFormat")
+      .mockImplementation(
+        (
+          locales?: Intl.LocalesArgument,
+          options?: Intl.NumberFormatOptions,
+        ): Intl.NumberFormat => new OriginalNumberFormat(locales, options),
+      );
+
+    formatCurrency(1000, "USD", "en", {
+      currencyDisplay: "name",
+      minimumFractionDigits: 3,
+      maximumFractionDigits: 3,
+    });
+    formatCurrency(2500, "USD", "en", {
+      currencyDisplay: "name",
+      minimumFractionDigits: 3,
+      maximumFractionDigits: 3,
+    });
+
+    expect(numberFormatSpy).toHaveBeenCalledTimes(1);
+
+    formatCurrency(2500, "USD", "en", {
+      currencyDisplay: "name",
+      minimumFractionDigits: 3,
+      maximumFractionDigits: 4,
+    });
+
+    expect(numberFormatSpy).toHaveBeenCalledTimes(2);
+  });
+});

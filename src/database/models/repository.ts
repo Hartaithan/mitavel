@@ -57,6 +57,11 @@ export interface PortfolioInstrumentsQueryParams {
   readonly search?: string;
 }
 
+export interface NormalizedPortfolioInstrumentsParams {
+  readonly filter: PortfolioFilterKey;
+  readonly search: string;
+}
+
 export interface PortfolioInstrumentRow {
   readonly instrumentId: InstrumentId;
   readonly name: string;

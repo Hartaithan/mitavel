@@ -1,15 +1,10 @@
 import type {
   MaturityEventsQueryParams,
-  PortfolioFilterKey,
+  NormalizedPortfolioInstrumentsParams,
   PortfolioInstrumentsQueryParams,
 } from "@/database/models/repository";
 
 const RM_ROOT_KEY = "rm" as const;
-
-interface NormalizedPortfolioInstrumentsParams {
-  readonly filter: PortfolioFilterKey;
-  readonly search: string;
-}
 
 export const normalizePortfolioInstrumentsParams = (
   params?: PortfolioInstrumentsQueryParams,
