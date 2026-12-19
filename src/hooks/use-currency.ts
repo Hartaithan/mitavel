@@ -68,9 +68,20 @@ export const useCurrencyActions = (): CurrencyActions =>
     })),
   );
 
+const converterCache = new WeakMap<FxRateTable, CurrencyConverter>();
+
+const getCachedConverter = (fxRates: FxRateTable): CurrencyConverter => {
+  const cached = converterCache.get(fxRates);
+  if (cached) return cached;
+
+  const converter = createCurrencyConverter(fxRates);
+  converterCache.set(fxRates, converter);
+  return converter;
+};
+
 export const useCurrencyConverter = (): CurrencyConverter => {
   const fxRates = useFxRates();
-  return createCurrencyConverter(fxRates);
+  return getCachedConverter(fxRates);
 };
 
 export const useDisplayMoney = (): DisplayMoneyHelpers => {
