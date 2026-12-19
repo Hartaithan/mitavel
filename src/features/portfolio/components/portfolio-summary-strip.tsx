@@ -1,7 +1,5 @@
-import type {
-  PortfolioLifecycleCounts,
-  PortfolioSummaryMetrics,
-} from "@/features/portfolio/models/portfolio";
+import type { PortfolioSummaryReadModel } from "@/database/models/repository";
+import type { PortfolioLifecycleCounts } from "@/features/portfolio/models/portfolio";
 import { useViewportLayout } from "@/hooks/use-viewport-layout";
 import type { LocaleFormatters } from "@/i18n/format";
 import { useFormatters, useT } from "@/i18n/hooks";
@@ -36,7 +34,7 @@ const formatActiveInstrumentsSubtitle = (
 };
 
 const formatPerCurrencyRatesSubtitle = (
-  rates: PortfolioSummaryMetrics["perCurrencyRates"],
+  rates: PortfolioSummaryReadModel["perCurrencyRates"],
   t: Translator,
   formatNumber: LocaleFormatters["formatNumber"],
 ): string => {
@@ -55,7 +53,7 @@ const formatPerCurrencyRatesSubtitle = (
 };
 
 interface SummaryCardProps {
-  readonly summary: PortfolioSummaryMetrics;
+  readonly summary: PortfolioSummaryReadModel;
   readonly className?: string;
 }
 
@@ -182,8 +180,8 @@ const IdleCapitalCard: FC<SummaryCardProps> = ({ summary, className }) => {
   );
 };
 
-export interface PortfolioSummaryStripProps {
-  readonly summary: PortfolioSummaryMetrics;
+interface PortfolioSummaryStripProps {
+  readonly summary: PortfolioSummaryReadModel;
   readonly counts: PortfolioLifecycleCounts;
 }
 

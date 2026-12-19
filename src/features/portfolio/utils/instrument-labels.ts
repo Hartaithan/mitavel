@@ -1,4 +1,4 @@
-import type { InstrumentLifecycleStatus } from "@/features/portfolio/models/portfolio";
+import type { ReadModelLifecycleStatus } from "@/database/models/read-model-types";
 import type {
   InstrumentId,
   PayoutSchedule,
@@ -21,7 +21,7 @@ export const getInstrumentDisplayName = (
 
 export const getInstrumentBadgeLabel = (
   instrument: ProjectionInstrument,
-  lifecycle: InstrumentLifecycleStatus,
+  lifecycle: ReadModelLifecycleStatus,
   t: Translator,
 ): string => {
   if (lifecycle === "planned") return t("portfolio.card.badges.planned");
@@ -33,7 +33,7 @@ export const getInstrumentBadgeLabel = (
 
 export const getInstrumentLifecycleLabel = (
   instrument: ProjectionInstrument,
-  lifecycle: InstrumentLifecycleStatus,
+  lifecycle: ReadModelLifecycleStatus,
   t: Translator,
   formatCalendarDate: LocaleFormatters["formatCalendarDate"],
 ): string => {

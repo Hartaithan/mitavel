@@ -11,16 +11,16 @@ import type {
   TermDepositFormValues,
   TermDepositPayoutFormFields,
   TermDepositSpecificFormFields,
-} from "@/features/portfolio/models/instrument-form";
+} from "@/features/instrument-editor/models/instrument-form";
 import {
   formatPlainDecimal,
   formatRatioAsPercentInput,
-} from "@/features/portfolio/utils/decimal-input";
+} from "@/features/instrument-editor/utils/decimal-input";
 import {
   getMaturityTargetId,
   getRoutingTargetId,
   isDateAfter,
-} from "@/features/portfolio/utils/portfolio-predicates";
+} from "@/features/instrument-editor/utils/instrument-predicates";
 import { isTermDeposit } from "@/features/projection-engine/engine/predicates";
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type {

@@ -1,7 +1,7 @@
 import type {
-  InstrumentFilterCounts,
+  FilterCountsReadModel,
   PortfolioFilterKey,
-} from "@/features/portfolio/models/portfolio";
+} from "@/database/models/repository";
 import { useViewportLayout } from "@/hooks/use-viewport-layout";
 import { useT } from "@/i18n/hooks";
 import { FilterChips, FilterChipsItem } from "@/ui/filter-chips";
@@ -34,10 +34,10 @@ const FILTER_OPTIONS: readonly FilterOptionConfig[] = [
 const isPortfolioFilterKey = (value: string): value is PortfolioFilterKey =>
   FILTER_OPTIONS.some((option) => option.key === value);
 
-export interface InstrumentFilterBarProps {
+interface InstrumentFilterBarProps {
   readonly filter: PortfolioFilterKey;
   readonly onFilterChange: (filter: PortfolioFilterKey) => void;
-  readonly counts: InstrumentFilterCounts;
+  readonly counts: FilterCountsReadModel;
   readonly searchQuery: string;
   readonly onSearchQueryChange: (query: string) => void;
 }

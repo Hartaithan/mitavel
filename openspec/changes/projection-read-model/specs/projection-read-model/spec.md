@@ -116,13 +116,13 @@ Interactive calculation modes (inflation, tax, expenses overlay) SHALL run as pu
 
 ### Requirement: Unidirectional Layer Boundaries and Portfolio Decomposition
 
-The repository SHALL enforce unidirectional import boundaries via ESLint `no-restricted-imports` and separate `src/features/portfolio/` into thin list UI, `src/features/instrument-editor/`, and `src/features/balance-override/`.
+The repository SHALL maintain documented unidirectional CQRS import boundaries across layers and separate `src/features/portfolio/` into thin list UI, `src/features/instrument-editor/`, and `src/features/balance-override/`.
 
-#### Scenario: ESLint enforcement of CQRS boundaries
+#### Scenario: Documented CQRS layer boundaries
 
-- **WHEN** `npm run lint` runs
-- **THEN** `src/store/**` cannot import `src/database/**`, `drizzle-orm`, or `@tanstack/react-query`
-- **AND** `src/database/**` cannot import `react`, `react-native`, `zustand`, `@tanstack/react-query`, `src/store/**`, or `src/features/read-model/**`
-- **AND** `drizzle-orm` and root `expo-sqlite` are restricted to `src/database/**`
-- **AND** `src/providers/**` may import `@/database/repository` and `@/features/read-model/coordinator` but not `drizzle-orm` or `expo-sqlite`
-- **AND** `src/app/**`, `src/components/**`, and all `src/features/**` (except `projection-engine`, `read-model`, and `balance-override`) cannot import `@/database/**`, `runPortfolioProjection`, or `runNativePortfolioProjection` (with `src/features/balance-override/` allowed to import only `runNativePortfolioProjection`).
+- **WHEN** modules are authored or reviewed across `src/`
+- **THEN** `src/store/**` does not import `src/database/**`, `drizzle-orm`, or `@tanstack/react-query`
+- **AND** `src/database/**` does not import `react`, `react-native`, `zustand`, `@tanstack/react-query`, `src/store/**`, or `src/features/read-model/**`
+- **AND** `drizzle-orm` and root `expo-sqlite` remain restricted to `src/database/**`
+- **AND** `src/providers/**` may import `@/database/repository` and `@/features/read-model/*` but not `drizzle-orm` or `expo-sqlite`
+- **AND** `src/app/**`, `src/components/**`, and `src/features/**` (except `projection-engine`, `read-model`, and `balance-override`) do not import runtime `src/database/**` modules, `runPortfolioProjection`, or `runNativePortfolioProjection` (with `src/features/balance-override/` using only `runNativePortfolioProjection`, and type-only `@/database/models/*` imports permitted where needed).

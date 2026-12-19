@@ -1,4 +1,7 @@
-import type { SparklineTrend } from "@/features/portfolio/models/portfolio";
+import type {
+  ReadModelSparklineTrend,
+  SparklinePoints,
+} from "@/database/models/read-model-types";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import type { FC } from "react";
 import Svg, { Polyline } from "react-native-svg";
@@ -13,7 +16,7 @@ const TREND_CSS_VARS = [
   "--color-chart-nominal",
 ] as const;
 
-const FALLBACK_COLORS: Readonly<Record<SparklineTrend, string>> = {
+const FALLBACK_COLORS: Readonly<Record<ReadModelSparklineTrend, string>> = {
   positive: "#34D399",
   negative: "#F06464",
   nominal: "#5B8BFF",
@@ -25,7 +28,7 @@ const buildBaselinePoints = (width: number, height: number): string => {
 };
 
 export const buildSparklinePolylinePoints = (
-  points: readonly number[],
+  points: SparklinePoints,
   width: number,
   height: number,
 ): string => {
@@ -51,9 +54,9 @@ export const buildSparklinePolylinePoints = (
     .join(" ");
 };
 
-export interface InstrumentSparklineProps {
-  readonly points: readonly number[];
-  readonly trend: SparklineTrend;
+interface InstrumentSparklineProps {
+  readonly points: SparklinePoints;
+  readonly trend: ReadModelSparklineTrend;
   readonly width?: number;
   readonly height?: number;
 }
@@ -67,7 +70,7 @@ export const InstrumentSparkline: FC<InstrumentSparklineProps> = ({
   const [positiveColor, negativeColor, nominalColor] =
     useThemeColor(TREND_CSS_VARS);
 
-  const strokeByTrend: Readonly<Record<SparklineTrend, string>> = {
+  const strokeByTrend: Readonly<Record<ReadModelSparklineTrend, string>> = {
     positive: positiveColor ?? FALLBACK_COLORS.positive,
     negative: negativeColor ?? FALLBACK_COLORS.negative,
     nominal: nominalColor ?? FALLBACK_COLORS.nominal,

@@ -1,4 +1,3 @@
-import type { InstrumentFormError } from "@/features/portfolio/models/instrument-form";
 import type {
   BalanceOverrideValidationResult,
   ComputeSimulatedBalanceParams,
@@ -6,19 +5,20 @@ import type {
   OverrideAnchorDateBounds,
   SimulatedBalanceResult,
   ValidateBalanceOverrideParams,
-} from "@/features/portfolio/models/override-balance";
-import { parseDecimalInput } from "@/features/portfolio/utils/decimal-input";
+} from "@/features/balance-override/models/override-balance";
+import type { InstrumentFormError } from "@/features/instrument-editor/models/instrument-form";
+import { parseDecimalInput } from "@/features/instrument-editor/utils/decimal-input";
 import {
   getMinAllowedBalanceAnchorDate,
   validateActiveAnchorDate,
   validateNonNegativeBalance,
-} from "@/features/portfolio/utils/portfolio-field-validation";
+} from "@/features/instrument-editor/utils/instrument-field-validation";
 import {
   getMaturityTargetId,
   getRoutingTargetId,
   isPlannedInstrument,
-} from "@/features/portfolio/utils/portfolio-predicates";
-import { runPortfolioProjection } from "@/features/projection-engine/engine/portfolio-projection";
+} from "@/features/instrument-editor/utils/instrument-predicates";
+import { runNativePortfolioProjection } from "@/features/projection-engine/engine/portfolio-projection";
 import { isTermDeposit } from "@/features/projection-engine/engine/predicates";
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type {
@@ -65,6 +65,7 @@ const addIncomingEdge = (
   }
 };
 
+// index interest routing and maturity transfers targeting each instrument
 const buildIncomingEdgeMap = (
   instruments: readonly ProjectionInstrument[],
   targetDate: CalendarDate,
@@ -88,6 +89,7 @@ const buildIncomingEdgeMap = (
   return edges;
 };
 
+// traverse upstream transfer and maturity sources with cycle protection
 const findUpstreamSourceIds = (
   instruments: readonly ProjectionInstrument[],
   instrumentId: InstrumentId,
@@ -115,6 +117,7 @@ const findUpstreamSourceIds = (
   return upstreamIds;
 };
 
+// exclude instruments anchored or starting after targetDate and collect excluded upstream sources
 const sanitizeSnapshotForTargetDate = (
   snapshot: PortfolioSnapshot,
   instrumentId: InstrumentId,
@@ -168,8 +171,6 @@ export const computeSimulatedBalanceOnDate = ({
   snapshot,
   instrumentId,
   targetDate,
-  displayCurrency,
-  fxRates,
   fallbackSourceName,
 }: ComputeSimulatedBalanceParams): SimulatedBalanceResult => {
   const validTargetDate = assertCalendarDate(targetDate, "targetDate");
@@ -187,6 +188,7 @@ export const computeSimulatedBalanceOnDate = ({
     return { kind: "exact", balance: normalizeZero(instrument.balance) };
   }
 
+  // strip future-anchored instruments and orphaned cash-flow rules before roll-forward
   const { sanitizedSnapshot, excludedSourceNames } =
     sanitizeSnapshotForTargetDate(
       snapshot,
@@ -195,13 +197,12 @@ export const computeSimulatedBalanceOnDate = ({
       fallbackSourceName,
     );
 
-  const projection = runPortfolioProjection({
+  // roll sanitized snapshot forward to targetDate using openingSnapshot as simulated balance
+  const projection = runNativePortfolioProjection({
     instruments: sanitizedSnapshot.instruments,
     cashFlowRules: sanitizedSnapshot.cashFlowRules,
     calculationAnchorDate: validTargetDate,
     horizonMonths: 1,
-    displayCurrency,
-    fxRates,
   });
 
   const openingEntry = projection.openingSnapshot.instruments.find(
@@ -220,6 +221,7 @@ export const computeSimulatedBalanceOnDate = ({
   return { kind: "exact", balance };
 };
 
+// normalize deltas within precision limit to 10 decimal places
 export const computeOverrideDelta = (
   simulatedResult: SimulatedBalanceResult,
   actualBalanceInput: string,

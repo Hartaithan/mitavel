@@ -128,11 +128,10 @@ src/
 
 ---
 
-## 4. ESLint Import Boundaries (`eslint.config.js`)
+## 4. Documented Import Boundaries (Convention, Not ESLint Rules)
 
 - `src/features/projection-engine/**`: forbids `react`, `zustand`, `expo-sqlite`, `drizzle-orm`, `@tanstack/react-query`, `@/store/*`, `@/database/*`, `@/features/read-model/*`.
 - `src/store/**`: forbids root `expo-sqlite` (allows `expo-sqlite/kv-store` only in `src/store/storage/`), `drizzle-orm`, `@tanstack/react-query`, `@/database/*`, `@/features/read-model/*`.
 - `src/database/**`: forbids `react`, `react-native`, `zustand`, `@tanstack/react-query`, `@/store/*`, `@/features/read-model/*`, `@/app/*`.
-- `src/providers/**`: allows `@/database/repository` and `@/features/read-model/*`; forbids `drizzle-orm`, `expo-sqlite`, and internal `@/database/*` files.
-- `src/features/read-model/**`: forbids `drizzle-orm`, `expo-sqlite`, and internal `@/database/*` files other than `@/database/repository` and `@/database/models/*`.
-- `src/app/**`, `src/components/**`, and `src/features/**` (except `projection-engine`, `read-model`, and `balance-override`): forbids `@/database/*`, `drizzle-orm`, `expo-sqlite`, `runPortfolioProjection`, and `runNativePortfolioProjection` (`src/features/balance-override/` is permitted to import only `runNativePortfolioProjection`).
+- `src/providers/**` and `src/features/read-model/**`: allow `@/database/repository` and type-only `@/database/models/*`; avoid `drizzle-orm`, `expo-sqlite`, and internal runtime `@/database/*` files.
+- `src/app/**`, `src/components/**`, and `src/features/**` (except `projection-engine`, `read-model`, and `balance-override`): allow type-only `@/database/models/*`; avoid runtime `@/database/*`, `drizzle-orm`, `expo-sqlite`, `runPortfolioProjection`, and `runNativePortfolioProjection` (`src/features/balance-override/` uses only `runNativePortfolioProjection`).

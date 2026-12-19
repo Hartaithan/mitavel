@@ -1,10 +1,9 @@
-import type { InstrumentFormError } from "@/features/portfolio/models/instrument-form";
+import type { InstrumentFormError } from "@/features/instrument-editor/models/instrument-form";
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type {
   InstrumentId,
   ProjectionInstrument,
 } from "@/features/projection-engine/models/instrument";
-import type { CurrencyCode, FxRateTable } from "@/models/currency";
 import type { PortfolioSnapshot } from "@/store/models/portfolio";
 
 export interface ExactSimulatedBalanceResult {
@@ -35,8 +34,6 @@ export interface ComputeSimulatedBalanceParams {
   readonly snapshot: PortfolioSnapshot;
   readonly instrumentId: InstrumentId;
   readonly targetDate: CalendarDate;
-  readonly displayCurrency: CurrencyCode;
-  readonly fxRates: FxRateTable;
   readonly fallbackSourceName?: FallbackSourceNameResolver;
 }
 

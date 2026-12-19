@@ -1,13 +1,13 @@
+import type { ReadModelLifecycleStatus } from "@/database/models/read-model-types";
+import type { PortfolioInstrumentRow } from "@/database/models/repository";
 import {
-  type CardBadgeVariant,
   CardFinancialSection,
   CardFooterSection,
   CardIdentitySection,
-  type IdentityIconConfig,
 } from "@/features/portfolio/components/instrument-card-sections";
 import type {
-  InstrumentLifecycleStatus,
-  InstrumentMetricSummary,
+  CardBadgeVariant,
+  IdentityIconConfig,
 } from "@/features/portfolio/models/portfolio";
 import {
   getInstrumentBadgeLabel,
@@ -20,24 +20,20 @@ import type {
   InstrumentId,
   ProjectionInstrument,
 } from "@/features/projection-engine/models/instrument";
-import { useDisplayCurrency, useFxRates } from "@/hooks/use-currency";
 import { useViewportLayout } from "@/hooks/use-viewport-layout";
 import type { LocaleFormatters } from "@/i18n/format";
 import { useFormatters, useT } from "@/i18n/hooks";
 import type { Translator } from "@/i18n/types";
-import type { CurrencyCode, FxRateTable } from "@/models/currency";
+import type { CurrencyCode } from "@/models/currency";
+import type { InstrumentDraftStatus } from "@/store/models/portfolio";
 import { Card } from "@/ui/card";
-import { getFxRate } from "@/utils/fx-rates";
 import { cn } from "@/utils/styles";
 import { CalendarClock, Landmark, PiggyBank } from "lucide-react-native";
 import type { FC } from "react";
 import { View } from "react-native";
 
-export type InstrumentDraftStatus = "new" | "edited";
-
 interface CardFormatContext {
   readonly displayCurrency: CurrencyCode;
-  readonly fxRates: FxRateTable;
   readonly t: Translator;
   readonly formatCurrency: LocaleFormatters["formatCurrency"];
   readonly formatNumber: LocaleFormatters["formatNumber"];
@@ -45,7 +41,7 @@ interface CardFormatContext {
 
 const getBadgeVariant = (
   instrument: ProjectionInstrument,
-  lifecycle: InstrumentLifecycleStatus,
+  lifecycle: ReadModelLifecycleStatus,
 ): CardBadgeVariant => {
   if (lifecycle === "planned") return "primary";
   if (lifecycle === "matured") return "warning";
@@ -54,7 +50,7 @@ const getBadgeVariant = (
 
 const getIdentityIconConfig = (
   instrument: ProjectionInstrument,
-  lifecycle: InstrumentLifecycleStatus,
+  lifecycle: ReadModelLifecycleStatus,
 ): IdentityIconConfig => {
   if (lifecycle === "planned") {
     return {
@@ -81,42 +77,41 @@ const formatRateLabel = (
   return `${formattedRate}% ${ctx.t("portfolio.summary.ratePerAnnumUnit")}`;
 };
 
+// format display-currency equivalent and multiplier from the same snapshot
 const formatFxEquivalentText = (
   instrument: ProjectionInstrument,
-  metrics: InstrumentMetricSummary,
+  row: PortfolioInstrumentRow,
   ctx: CardFormatContext,
 ): string | undefined => {
   if (instrument.currency === ctx.displayCurrency) return undefined;
   return ctx.t("portfolio.card.fxEquivalent", {
-    amount: ctx.formatCurrency(
-      metrics.openingBalanceDisplay,
-      ctx.displayCurrency,
-      { maximumFractionDigits: 0 },
-    ),
-    rate: ctx.formatNumber(
-      getFxRate(instrument.currency, ctx.displayCurrency, ctx.fxRates),
-      { maximumFractionDigits: 4 },
-    ),
+    amount: ctx.formatCurrency(row.openingBalanceDisplay, ctx.displayCurrency, {
+      maximumFractionDigits: 0,
+    }),
+    rate: ctx.formatNumber(row.toDisplayMultiplier, {
+      maximumFractionDigits: 4,
+    }),
   });
 };
 
+// show projected monthly yield only for active instruments
 const formatMonthlyYieldText = (
-  metrics: InstrumentMetricSummary,
+  row: PortfolioInstrumentRow,
   ctx: CardFormatContext,
 ): string | undefined => {
-  if (metrics.lifecycle !== "active") return undefined;
+  if (row.status !== "active") return undefined;
   return ctx.t("portfolio.card.monthlyYield", {
-    amount: ctx.formatCurrency(
-      metrics.monthlyYieldDisplay,
-      ctx.displayCurrency,
-      { maximumFractionDigits: 0, signed: true },
-    ),
+    amount: ctx.formatCurrency(row.monthlyYieldDisplay, ctx.displayCurrency, {
+      maximumFractionDigits: 0,
+      signed: true,
+    }),
   });
 };
 
-export interface InstrumentCardProps {
+interface InstrumentCardProps {
   readonly instrument: ProjectionInstrument;
-  readonly metrics: InstrumentMetricSummary;
+  readonly row: PortfolioInstrumentRow;
+  readonly displayCurrency: CurrencyCode;
   readonly instrumentsById: ReadonlyMap<InstrumentId, ProjectionInstrument>;
   readonly draftStatus?: InstrumentDraftStatus;
   readonly onEdit: (instrument: ProjectionInstrument) => void;
@@ -125,7 +120,8 @@ export interface InstrumentCardProps {
 
 export const InstrumentCard: FC<InstrumentCardProps> = ({
   instrument,
-  metrics,
+  row,
+  displayCurrency,
   instrumentsById,
   draftStatus,
   onEdit,
@@ -133,13 +129,10 @@ export const InstrumentCard: FC<InstrumentCardProps> = ({
 }) => {
   const t = useT();
   const { formatCurrency, formatNumber, formatCalendarDate } = useFormatters();
-  const displayCurrency = useDisplayCurrency();
-  const fxRates = useFxRates();
   const { isMobile } = useViewportLayout();
 
   const formatCtx: CardFormatContext = {
     displayCurrency,
-    fxRates,
     t,
     formatCurrency,
     formatNumber,
@@ -149,7 +142,10 @@ export const InstrumentCard: FC<InstrumentCardProps> = ({
     <Card
       className={cn(
         "gap-0 rounded-card border-border-subtle bg-card p-4 shadow-none sm:p-5",
-        draftStatus !== undefined && "border-warning/45 bg-warning-muted/15",
+        // highlight instruments with unsaved draft changes
+        draftStatus !== undefined &&
+          draftStatus !== "unchanged" &&
+          "border-warning/45 bg-warning-muted/15",
       )}
     >
       <View
@@ -162,37 +158,33 @@ export const InstrumentCard: FC<InstrumentCardProps> = ({
         <CardIdentitySection
           isMobile={isMobile}
           displayName={getInstrumentDisplayName(instrument, t)}
-          badgeLabel={getInstrumentBadgeLabel(instrument, metrics.lifecycle, t)}
-          badgeVariant={getBadgeVariant(instrument, metrics.lifecycle)}
-          iconConfig={getIdentityIconConfig(instrument, metrics.lifecycle)}
+          badgeLabel={getInstrumentBadgeLabel(instrument, row.status, t)}
+          badgeVariant={getBadgeVariant(instrument, row.status)}
+          iconConfig={getIdentityIconConfig(instrument, row.status)}
           rateLabel={formatRateLabel(instrument.annualRate, formatCtx)}
           lifecycleLabel={getInstrumentLifecycleLabel(
             instrument,
-            metrics.lifecycle,
+            row.status,
             t,
             formatCalendarDate,
           )}
         />
         <CardFinancialSection
           isMobile={isMobile}
-          metrics={metrics}
+          row={row}
           nativeBalanceText={formatCurrency(
-            metrics.openingBalanceNative,
+            row.openingBalanceNative,
             instrument.currency,
           )}
-          fxEquivalentText={formatFxEquivalentText(
-            instrument,
-            metrics,
-            formatCtx,
-          )}
-          monthlyYieldText={formatMonthlyYieldText(metrics, formatCtx)}
+          fxEquivalentText={formatFxEquivalentText(instrument, row, formatCtx)}
+          monthlyYieldText={formatMonthlyYieldText(row, formatCtx)}
         />
       </View>
 
       <CardFooterSection
         isMobile={isMobile}
         instrument={instrument}
-        canOverride={metrics.lifecycle === "active"}
+        canOverride={row.status === "active"}
         routingLabel={getInstrumentRoutingLabel(instrument, instrumentsById, t)}
         scheduleSummary={getInstrumentScheduleSummary(instrument, t)}
         anchorLabel={t("portfolio.card.balanceAnchor", {

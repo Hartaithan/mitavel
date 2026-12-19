@@ -74,6 +74,7 @@ export interface PortfolioInstrumentRow {
   readonly openingBalanceDisplay: number;
   readonly monthlyYieldNative: number;
   readonly monthlyYieldDisplay: number;
+  readonly toDisplayMultiplier: number;
   readonly sparklinePoints: SparklinePoints;
   readonly sparklineTrend: ReadModelSparklineTrend;
   readonly maturityDate: CalendarDate | null;

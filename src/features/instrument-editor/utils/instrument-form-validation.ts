@@ -11,18 +11,18 @@ import type {
   TermDepositFormValues,
   TermDepositPayoutFormFields,
   TermDepositSpecificFormFields,
-} from "@/features/portfolio/models/instrument-form";
+} from "@/features/instrument-editor/models/instrument-form";
 import {
   parseDecimalInput,
   parsePositiveIntInput,
   shiftDecimalExponent,
-} from "@/features/portfolio/utils/decimal-input";
-import { collectCrossInstrumentErrors } from "@/features/portfolio/utils/instrument-form-cross-validation";
+} from "@/features/instrument-editor/utils/decimal-input";
 import {
   getMinAllowedBalanceAnchorDate,
   validateActiveAnchorDate,
   validateNonNegativeBalance,
-} from "@/features/portfolio/utils/portfolio-field-validation";
+} from "@/features/instrument-editor/utils/instrument-field-validation";
+import { collectCrossInstrumentErrors } from "@/features/instrument-editor/utils/instrument-form-cross-validation";
 import { validateInstrumentInvariants } from "@/features/projection-engine/engine/validation";
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type {
@@ -63,11 +63,6 @@ interface PhaseOneFailure {
 }
 
 type PhaseOneResult = PhaseOneSuccess | PhaseOneFailure;
-
-export interface ValidateInstrumentFormParams {
-  readonly state: InstrumentFormState;
-  readonly snapshot: PortfolioSnapshot;
-}
 
 const parseBalanceField = (
   raw: string,
@@ -441,6 +436,11 @@ const runPhaseOneValidation = (
   }
   return { ok: true, candidate };
 };
+
+interface ValidateInstrumentFormParams {
+  readonly state: InstrumentFormState;
+  readonly snapshot: PortfolioSnapshot;
+}
 
 export const validateInstrumentForm = ({
   state,

@@ -1,5 +1,9 @@
+import type { PortfolioInstrumentRow } from "@/database/models/repository";
 import { InstrumentSparkline } from "@/features/portfolio/components/instrument-sparkline";
-import type { InstrumentMetricSummary } from "@/features/portfolio/models/portfolio";
+import type {
+  CardBadgeVariant,
+  IdentityIconConfig,
+} from "@/features/portfolio/models/portfolio";
 import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";
 import { useT } from "@/i18n/hooks";
 import { Badge } from "@/ui/badge";
@@ -16,15 +20,7 @@ import {
 import type { FC } from "react";
 import { View } from "react-native";
 
-export type CardBadgeVariant = "primary" | "warning" | "positive" | "secondary";
-
-export interface IdentityIconConfig {
-  readonly icon: LucideIcon;
-  readonly containerClassName: string;
-  readonly iconClassName: string;
-}
-
-export interface CardIdentitySectionProps {
+interface CardIdentitySectionProps {
   readonly isMobile: boolean;
   readonly displayName: string;
   readonly badgeLabel: string;
@@ -113,9 +109,9 @@ const CardBalanceStack: FC<CardBalanceStackProps> = ({
   </View>
 );
 
-export interface CardFinancialSectionProps {
+interface CardFinancialSectionProps {
   readonly isMobile: boolean;
-  readonly metrics: InstrumentMetricSummary;
+  readonly row: PortfolioInstrumentRow;
   readonly nativeBalanceText: string;
   readonly fxEquivalentText?: string;
   readonly monthlyYieldText?: string;
@@ -123,7 +119,7 @@ export interface CardFinancialSectionProps {
 
 export const CardFinancialSection: FC<CardFinancialSectionProps> = ({
   isMobile,
-  metrics,
+  row,
   nativeBalanceText,
   fxEquivalentText,
   monthlyYieldText,
@@ -138,8 +134,8 @@ export const CardFinancialSection: FC<CardFinancialSectionProps> = ({
         />
         <View className="flex-row items-center gap-2.5">
           <InstrumentSparkline
-            points={metrics.sparklinePoints}
-            trend={metrics.sparklineTrend}
+            points={row.sparklinePoints}
+            trend={row.sparklineTrend}
           />
           {monthlyYieldText !== undefined && (
             <Text className="font-sans-semibold text-xs text-positive tabular-nums">
@@ -154,8 +150,8 @@ export const CardFinancialSection: FC<CardFinancialSectionProps> = ({
   return (
     <View className="shrink-0 flex-row items-center justify-end gap-3.5">
       <InstrumentSparkline
-        points={metrics.sparklinePoints}
-        trend={metrics.sparklineTrend}
+        points={row.sparklinePoints}
+        trend={row.sparklineTrend}
       />
       <CardBalanceStack
         isMobile={false}
@@ -206,7 +202,7 @@ const CardActionButton: FC<CardActionButtonProps> = ({
   </Button>
 );
 
-export interface CardFooterSectionProps {
+interface CardFooterSectionProps {
   readonly isMobile: boolean;
   readonly instrument: ProjectionInstrument;
   readonly canOverride: boolean;

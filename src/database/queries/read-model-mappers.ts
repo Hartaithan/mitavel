@@ -155,6 +155,7 @@ export const buildPortfolioInstrumentRow = (
     raw.monthlyYieldNative * raw.toDisplayMultiplier,
     displayCurrency,
   ),
+  toDisplayMultiplier: raw.toDisplayMultiplier,
   sparklinePoints: raw.sparklinePoints,
   sparklineTrend: raw.sparklineTrend,
   maturityDate: raw.maturityDate,

@@ -1,18 +1,34 @@
+import { CURRENCY_CODES } from "@/constants/currencies";
 import { createBetterSqlite3Executor } from "@/database/executor/better-sqlite3";
 import { openSqlJsExecutor } from "@/database/executor/sql-js.web";
-import type { ReadModelRepository } from "@/database/models/repository";
+import type {
+  ReadModelLifecycleStatus,
+  ReadModelSparklineTrend,
+} from "@/database/models/read-model-types";
+import type {
+  PortfolioSummaryPerCurrencyRate,
+  ReadModelRepository,
+} from "@/database/models/repository";
 import { createSqliteReadModelRepository } from "@/database/repository";
 import { SPARKLINE_HORIZON_MONTHS } from "@/database/writers/materialize-projection";
-import { computePortfolioMetrics } from "@/features/portfolio/utils/portfolio-metrics";
 import {
   PROJECTION_ENGINE_VERSION,
   runNativePortfolioProjection,
   runPortfolioProjection,
 } from "@/features/projection-engine/engine/portfolio-projection";
 import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
-import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";
-import type { CurrencyCode, FxRateTable } from "@/models/currency";
+import type {
+  InstrumentId,
+  ProjectionInstrument,
+} from "@/features/projection-engine/models/instrument";
+import type { PortfolioProjectionResult } from "@/features/projection-engine/models/portfolio-projection";
+import type {
+  CurrencyCode,
+  CurrencyConverter,
+  FxRateTable,
+} from "@/models/currency";
 import { roundToCurrencyMinorUnits } from "@/utils/currency";
+import { createCurrencyConverter } from "@/utils/currency-converter";
 import {
   CANONICAL_ANCHOR_DATE,
   CANONICAL_DISPLAY_CURRENCY,
@@ -24,10 +40,146 @@ import {
   createTermDeposit,
 } from "../../tests/fixtures/instruments";
 
+const SPARKLINE_TREND_EPSILON = 1e-9;
+
 interface RepositoryBackend {
   readonly label: string;
   readonly create: () => Promise<ReadModelRepository>;
 }
+
+interface ExpectedInstrumentMetrics {
+  readonly lifecycle: ReadModelLifecycleStatus;
+  readonly openingBalanceNative: number;
+  readonly openingBalanceDisplay: number;
+  readonly monthlyYieldNative: number;
+  readonly monthlyYieldDisplay: number;
+  readonly sparklinePoints: readonly number[];
+  readonly sparklineTrend: ReadModelSparklineTrend;
+}
+
+interface MonthlyYieldPair {
+  readonly native: number;
+  readonly display: number;
+}
+
+interface ExpectedMonthlyYieldInput {
+  readonly instrument: ProjectionInstrument;
+  readonly lifecycle: ReadModelLifecycleStatus;
+  readonly openingBalanceNative: number;
+  readonly displayCurrency: CurrencyCode;
+  readonly converter: CurrencyConverter;
+}
+
+// preserve display-currency-first ordering defined by summary queries
+const computeExpectedPerCurrencyRates = (
+  projection: PortfolioProjectionResult,
+): readonly PortfolioSummaryPerCurrencyRate[] => {
+  const orderedCurrencies = [
+    projection.displayCurrency,
+    ...CURRENCY_CODES.filter((code) => code !== projection.displayCurrency),
+  ];
+  const { byCurrency } = projection.openingSnapshot.metrics;
+  const rates: PortfolioSummaryPerCurrencyRate[] = [];
+  for (const currency of orderedCurrencies) {
+    const metrics = byCurrency[currency];
+    if (metrics === undefined || metrics.activeBalance <= 0) continue;
+    rates.push({
+      currency,
+      weightedRate: metrics.weightedAverageRate,
+      totalBalanceNative: metrics.activeBalance,
+    });
+  }
+  return rates;
+};
+
+// evaluate trend direction strictly across active months
+const computeExpectedSparklineTrend = (
+  activeBalances: readonly number[],
+): ReadModelSparklineTrend => {
+  if (activeBalances.length < 2) return "nominal";
+  const first = activeBalances[0];
+  const last = activeBalances[activeBalances.length - 1];
+  if (last - first > SPARKLINE_TREND_EPSILON) return "positive";
+  if (first - last > SPARKLINE_TREND_EPSILON) return "negative";
+  return "nominal";
+};
+
+// compute native and display monthly yield only when instrument is active at anchor
+const computeExpectedMonthlyYield = ({
+  instrument,
+  lifecycle,
+  openingBalanceNative,
+  displayCurrency,
+  converter,
+}: ExpectedMonthlyYieldInput): MonthlyYieldPair => {
+  if (lifecycle !== "active") return { native: 0, display: 0 };
+  const native = roundToCurrencyMinorUnits(
+    (openingBalanceNative * instrument.annualRate) / 12,
+    instrument.currency,
+  );
+  const display = converter.convert(
+    native,
+    instrument.currency,
+    displayCurrency,
+    { round: true },
+  );
+  return { native, display };
+};
+
+const computeExpectedInstrumentMetrics = (
+  projection18: PortfolioProjectionResult,
+  instruments: readonly ProjectionInstrument[],
+): ReadonlyMap<InstrumentId, ExpectedInstrumentMetrics> => {
+  const converter = createCurrencyConverter(projection18.fxRates);
+  const snapshots = [
+    projection18.openingSnapshot,
+    ...projection18.monthlySnapshots,
+  ];
+  const result = new Map<InstrumentId, ExpectedInstrumentMetrics>();
+
+  for (const instrument of instruments) {
+    const openingEntry = projection18.openingSnapshot.instruments.find(
+      (item) => item.id === instrument.id,
+    );
+    // map engine "dormant" status to read-model "planned" lifecycle
+    const engineStatus = openingEntry?.status ?? "dormant";
+    const lifecycle: ReadModelLifecycleStatus =
+      engineStatus === "dormant" ? "planned" : engineStatus;
+    const openingBalanceNative = openingEntry?.balance ?? instrument.balance;
+    const openingBalanceDisplay = converter.convert(
+      openingBalanceNative,
+      instrument.currency,
+      projection18.displayCurrency,
+      { round: true },
+    );
+    const monthlyYield = computeExpectedMonthlyYield({
+      instrument,
+      lifecycle,
+      openingBalanceNative,
+      displayCurrency: projection18.displayCurrency,
+      converter,
+    });
+    // collect full 18-month trajectory including opening snapshot
+    const trajectory = snapshots
+      .map((snap) => snap.instruments.find((item) => item.id === instrument.id))
+      .filter((item) => item !== undefined);
+    const activeBalances = trajectory
+      .filter((item) => item.status === "active")
+      .map((item) => item.balance);
+
+    result.set(instrument.id, {
+      lifecycle,
+      openingBalanceNative,
+      openingBalanceDisplay,
+      monthlyYieldNative: monthlyYield.native,
+      monthlyYieldDisplay: monthlyYield.display,
+      sparklinePoints: trajectory.map((item) => item.balance),
+      sparklineTrend: computeExpectedSparklineTrend(activeBalances),
+    });
+  }
+
+  return result;
+};
 
 const BACKENDS: readonly RepositoryBackend[] = [
   {
@@ -106,12 +258,11 @@ describe.each(BACKENDS)("ReadModelRepository parity ($label)", ({ create }) => {
 
     const summary = await repo.queryPortfolioSummary();
     const openingDisplay = full120.openingSnapshot.metrics.inDisplayCurrency;
-    const expectedMetrics = computePortfolioMetrics(full18, {
+    const expectedPerCurrencyRates = computeExpectedPerCurrencyRates(full120);
+    const expectedByInstrumentId = computeExpectedInstrumentMetrics(
+      full18,
       instruments,
-      calculationAnchorDate: CANONICAL_ANCHOR_DATE,
-      horizonMonths: 18,
-      cashFlowRules: [],
-    });
+    );
 
     expect(summary.displayCurrency).toBe(CANONICAL_DISPLAY_CURRENCY);
     expect(summary.totalActiveCapital).toBe(openingDisplay.activeBalance);
@@ -121,9 +272,7 @@ describe.each(BACKENDS)("ReadModelRepository parity ($label)", ({ create }) => {
       12,
     );
     expect(summary.idleCapital).toBe(openingDisplay.cumulativeIdleCapital);
-    expect(summary.perCurrencyRates).toEqual(
-      expectedMetrics.summary.perCurrencyRates,
-    );
+    expect(summary.perCurrencyRates).toEqual(expectedPerCurrencyRates);
 
     const forecast18 = await repo.queryForecastSeries(18);
     expect(forecast18.displayCurrency).toBe(CANONICAL_DISPLAY_CURRENCY);
@@ -162,7 +311,7 @@ describe.each(BACKENDS)("ReadModelRepository parity ($label)", ({ create }) => {
     expect(instResult.displayCurrency).toBe(CANONICAL_DISPLAY_CURRENCY);
     expect(instResult.rows).toHaveLength(instruments.length);
     for (const row of instResult.rows) {
-      const expected = expectedMetrics.byInstrumentId.get(row.instrumentId);
+      const expected = expectedByInstrumentId.get(row.instrumentId);
       expect(expected).toBeDefined();
       if (expected === undefined) continue;
       expect(row.status).toBe(expected.lifecycle);
@@ -262,6 +411,7 @@ describe.each(BACKENDS)("ReadModelRepository parity ($label)", ({ create }) => {
       updatedAt: 1_700_000_000_123,
     });
 
+    // upsert new display currency and fx rates without re-materializing projection tables
     const updatedFx: FxRateTable = {
       baseCurrency: "USD",
       rates: { USD: 1, RUB: 100 },
@@ -434,6 +584,7 @@ describe.each(BACKENDS)("ReadModelRepository parity ($label)", ({ create }) => {
       projection: native,
     });
 
+    // verify sql INSTR search matches literal "%" and "_" characters
     const pctMatch = await repo.queryPortfolioInstruments({ search: "18%" });
     expect(pctMatch.rows.map((r) => r.instrumentId)).toEqual(["inst-percent"]);
 

@@ -2,11 +2,11 @@ import type {
   GetCompatibleMaturityTargetsParams,
   GetCompatibleRoutingTargetsParams,
   InstrumentReferenceSummary,
-} from "@/features/portfolio/models/instrument-form";
+} from "@/features/instrument-editor/models/instrument-form";
 import {
   getMaturityTargetId,
   getRoutingTargetId,
-} from "@/features/portfolio/utils/portfolio-predicates";
+} from "@/features/instrument-editor/utils/instrument-predicates";
 import { isTermDeposit } from "@/features/projection-engine/engine/predicates";
 import type {
   InstrumentId,

@@ -2,7 +2,7 @@ import type {
   InstrumentFormError,
   InstrumentFormFieldErrors,
   InstrumentFormFieldName,
-} from "@/features/portfolio/models/instrument-form";
+} from "@/features/instrument-editor/models/instrument-form";
 import { isTermDeposit } from "@/features/projection-engine/engine/predicates";
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
@@ -246,7 +246,7 @@ const collectCashFlowErrors = (ctx: CrossValidationContext): void => {
   }
 };
 
-export interface CollectCrossInstrumentErrorsParams {
+interface CollectCrossInstrumentErrorsParams {
   readonly candidate: ProjectionInstrument;
   readonly previousInstrument: ProjectionInstrument | undefined;
   readonly candidateInstruments: readonly ProjectionInstrument[];
@@ -254,7 +254,7 @@ export interface CollectCrossInstrumentErrorsParams {
   readonly calculationAnchorDate: CalendarDate;
 }
 
-export interface CrossInstrumentValidationResult {
+interface CrossInstrumentValidationResult {
   readonly fieldErrors: InstrumentFormFieldErrors;
   readonly formErrors: readonly InstrumentFormError[];
 }

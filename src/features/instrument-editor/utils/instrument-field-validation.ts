@@ -1,5 +1,5 @@
-import type { InstrumentFormError } from "@/features/portfolio/models/instrument-form";
-import { parseDecimalInput } from "@/features/portfolio/utils/decimal-input";
+import type { FieldValidationResult } from "@/features/instrument-editor/models/instrument-form";
+import { parseDecimalInput } from "@/features/instrument-editor/utils/decimal-input";
 import {
   MAX_HORIZON_MONTHS,
   MIN_ROLL_FORWARD_BASE_YEAR,
@@ -10,19 +10,6 @@ import {
   isValidCalendarDate,
   parseCalendarDate,
 } from "@/features/projection-engine/utils/calendar-date";
-
-export interface FieldValidationSuccess<T> {
-  readonly ok: true;
-  readonly value: T;
-}
-
-export interface FieldValidationFailure {
-  readonly ok: false;
-  readonly error: InstrumentFormError;
-}
-
-export type FieldValidationResult<T> =
-  FieldValidationSuccess<T> | FieldValidationFailure;
 
 export const getMinAllowedBalanceAnchorDate = (
   calculationAnchorDate: CalendarDate,

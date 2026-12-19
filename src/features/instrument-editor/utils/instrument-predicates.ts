@@ -1,4 +1,4 @@
-import type { InstrumentLifecycleStatus } from "@/features/portfolio/models/portfolio";
+import type { ReadModelLifecycleStatus } from "@/database/models/read-model-types";
 import { isTermDeposit } from "@/features/projection-engine/engine/predicates";
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type {
@@ -11,7 +11,7 @@ import { isValidCalendarDate } from "@/features/projection-engine/utils/calendar
 export const classifyInstrumentLifecycle = (
   instrument: ProjectionInstrument,
   calculationAnchorDate: CalendarDate,
-): InstrumentLifecycleStatus => {
+): ReadModelLifecycleStatus => {
   if (instrument.startDate > calculationAnchorDate) return "planned";
   if (
     isTermDeposit(instrument) &&

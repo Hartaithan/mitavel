@@ -3,9 +3,8 @@ import {
   computeSimulatedBalanceOnDate,
   getOverrideAnchorDateBounds,
   validateBalanceOverride,
-} from "@/features/portfolio/utils/override-balance";
+} from "@/features/balance-override/utils/override-balance";
 import type { PortfolioSnapshot } from "@/store/models/portfolio";
-import { CANONICAL_FX_RATES } from "../../../../tests/fixtures/canonical-portfolio";
 import {
   createSavingsAccount,
   createTermDeposit,
@@ -44,8 +43,6 @@ describe("computeSimulatedBalanceOnDate", () => {
       snapshot,
       instrumentId: "sav-1",
       targetDate: "2026-10-01",
-      displayCurrency: "RUB",
-      fxRates: CANONICAL_FX_RATES,
     });
 
     expect(result).toEqual({
@@ -84,8 +81,6 @@ describe("computeSimulatedBalanceOnDate", () => {
       snapshot,
       instrumentId: "sav-1",
       targetDate: "2026-11-01",
-      displayCurrency: "RUB",
-      fxRates: CANONICAL_FX_RATES,
     });
 
     // 31 days in Oct 2026 (non-leap): savings 1019.18 + feeder 2038.36 = 103057.54
@@ -114,8 +109,6 @@ describe("computeSimulatedBalanceOnDate", () => {
       snapshot,
       instrumentId: "sav-leap",
       targetDate: "2024-03-01",
-      displayCurrency: "RUB",
-      fxRates: CANONICAL_FX_RATES,
     });
 
     // 29 days in Feb 2024 / 366 * 0.10 * 366000 = 2900
@@ -188,8 +181,6 @@ describe("computeSimulatedBalanceOnDate", () => {
       snapshot,
       instrumentId: "sav-target",
       targetDate: "2026-11-01",
-      displayCurrency: "RUB",
-      fxRates: CANONICAL_FX_RATES,
     });
 
     expect(result).toEqual({
@@ -230,8 +221,6 @@ describe("computeSimulatedBalanceOnDate", () => {
       snapshot,
       instrumentId: "sav-target",
       targetDate: "2026-11-01",
-      displayCurrency: "RUB",
-      fxRates: CANONICAL_FX_RATES,
       fallbackSourceName: () => "Unnamed Term Deposit",
     });
 
@@ -245,8 +234,6 @@ describe("computeSimulatedBalanceOnDate", () => {
       snapshot,
       instrumentId: "sav-target",
       targetDate: "2026-11-01",
-      displayCurrency: "RUB",
-      fxRates: CANONICAL_FX_RATES,
     });
 
     expect(withoutFallback).toEqual({
@@ -292,8 +279,6 @@ describe("computeSimulatedBalanceOnDate", () => {
         snapshot: snapshotWithMatured,
         instrumentId: "sav-target",
         targetDate: "2026-11-01",
-        displayCurrency: "RUB",
-        fxRates: CANONICAL_FX_RATES,
       }),
     ).toEqual({
       kind: "approximate",
@@ -310,8 +295,6 @@ describe("computeSimulatedBalanceOnDate", () => {
         snapshot: snapshotWithFutureMat,
         instrumentId: "sav-target",
         targetDate: "2026-11-01",
-        displayCurrency: "RUB",
-        fxRates: CANONICAL_FX_RATES,
       }),
     ).toEqual({
       kind: "exact",
@@ -359,8 +342,6 @@ describe("computeSimulatedBalanceOnDate", () => {
       snapshot,
       instrumentId: "sav-c",
       targetDate: "2026-11-01",
-      displayCurrency: "RUB",
-      fxRates: CANONICAL_FX_RATES,
     });
 
     expect(result).toEqual({
@@ -385,8 +366,6 @@ describe("computeSimulatedBalanceOnDate", () => {
       snapshot,
       instrumentId: "sav-1",
       targetDate: "2026-09-15",
-      displayCurrency: "RUB",
-      fxRates: CANONICAL_FX_RATES,
     });
 
     expect(result).toEqual({ kind: "unavailable_before_anchor" });
@@ -399,8 +378,6 @@ describe("computeSimulatedBalanceOnDate", () => {
         snapshot,
         instrumentId: "missing",
         targetDate: "2026-10-01",
-        displayCurrency: "RUB",
-        fxRates: CANONICAL_FX_RATES,
       }),
     ).toThrow(RangeError);
   });

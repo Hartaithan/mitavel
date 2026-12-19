@@ -3,7 +3,7 @@ import type {
   InstrumentFormState,
   SavingsAccountFormValues,
   TermDepositFormValues,
-} from "@/features/portfolio/models/instrument-form";
+} from "@/features/instrument-editor/models/instrument-form";
 import {
   applyAccrualBasisChange,
   applyInstrumentKindChange,
@@ -11,14 +11,14 @@ import {
   createInitialInstrumentFormState,
   isInstrumentFormDirty,
   isPlannedFormValues,
-} from "@/features/portfolio/utils/instrument-form";
+} from "@/features/instrument-editor/utils/instrument-form";
 import {
   findInstrumentReferences,
   getCompatibleMaturityTransferTargets,
   getCompatibleRolloverTargets,
   getCompatibleRoutingTargets,
-} from "@/features/portfolio/utils/instrument-form-targets";
-import { validateInstrumentForm } from "@/features/portfolio/utils/instrument-form-validation";
+} from "@/features/instrument-editor/utils/instrument-form-targets";
+import { validateInstrumentForm } from "@/features/instrument-editor/utils/instrument-form-validation";
 import * as engineValidation from "@/features/projection-engine/engine/validation";
 import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
 import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";

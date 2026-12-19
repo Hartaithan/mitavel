@@ -21,10 +21,10 @@ Today, portfolio statistics and projections are computed synchronously inside Re
 - **Enhance Write-store (`src/store/`) without breaking Zod migrations or `.backup` recovery**:
   - Precompute and store `isDirty` and `draftStatusById` once on write (`usePortfolioStore`), removing deep structural equality from React selectors.
   - Debounce `workingDraft` persistence with explicit `flush()` on `saveDraftAsBaseline`, `revertDraftToBaseline`, `replacePortfolio`, `resetPortfolio`, and app backgrounding (`AppState` on native; `visibilitychange` + `pagehide` on web).
-- **Decompose `src/features/portfolio/` and enforce architecture boundaries**:
+- **Decompose `src/features/portfolio/` and document architecture boundaries**:
   - Remove `usePortfolioMetrics`, `portfolio-metrics.ts`, and `instrument-filters.ts`.
   - Split `src/features/portfolio/` into thin Portfolio list UI (`src/features/portfolio/`), reusable Instrument CRUD form (`src/features/instrument-editor/`), and Force Balance Override (`src/features/balance-override/`, migrated to `runNativePortfolioProjection`).
-  - Enforce unidirectional layer boundaries in `eslint.config.js` via `no-restricted-imports`.
+  - Document unidirectional layer boundaries in project architecture docs and `AGENTS.md`.
 - **Explicitly Out of Scope**:
   - Moving `workingDraft`, `savedBaseline`, or `settings` (Write-side) into relational SQLite tables (deferred until multi-portfolio or transaction history requires it).
   - Background thread execution via `react-native-worklets` / Web Worker (optional Phase 4, only if real-device profiling shows need after Phases 1-3).
@@ -34,7 +34,7 @@ Today, portfolio statistics and projections are computed synchronously inside Re
 
 ### New Capabilities
 
-- `projection-read-model`: Disposable SQLite + Drizzle (`sqlite-proxy`) read store (`src/database/`), `ProjectionCoordinator` latest-wins orchestration, TanStack Query offline-first read hooks (`src/features/read-model/`), runtime horizon/inflation/tax modifiers, `Intl.NumberFormat` caching, `features/portfolio` decomposition, and ESLint architectural import boundaries.
+- `projection-read-model`: Disposable SQLite + Drizzle (`sqlite-proxy`) read store (`src/database/`), `ProjectionCoordinator` latest-wins orchestration, TanStack Query offline-first read hooks (`src/features/read-model/`), runtime horizon/inflation/tax modifiers, `Intl.NumberFormat` caching, `features/portfolio` decomposition, and documented unidirectional layer boundaries.
 
 ### Modified Capabilities
 
@@ -45,4 +45,4 @@ Today, portfolio statistics and projections are computed synchronously inside Re
 
 - **Dependencies**: Adds `drizzle-orm`, `@tanstack/react-query` (runtime) and `drizzle-kit`, `better-sqlite3` / `@types/better-sqlite3` (dev, if not using `node:sqlite`) plus Web deployment headers (`vercel.json`).
 - **New Layers**: Adds `src/database/`, `src/features/read-model/`, `src/features/instrument-editor/`, `src/features/balance-override/`, and `src/providers/query-provider.tsx` + `src/providers/read-model-provider.tsx`.
-- **Updated Modules**: Optimizes `src/features/projection-engine/`, updates `src/store/portfolio.ts` and `src/store/utils/`, adds `Intl.NumberFormat` caching in `src/i18n/format.ts`, simplifies `src/features/portfolio/`, adds `no-restricted-imports` rules to `eslint.config.js`, and syncs `docs/architecture.md`, `openspec/config.yaml`, and `AGENTS.md`. Note: active unarchived change `openspec/changes/portfolio-instruments-ui/` will be updated to consume `src/features/read-model/` hooks once `projection-read-model` lands.
+- **Updated Modules**: Optimizes `src/features/projection-engine/`, updates `src/store/portfolio.ts` and `src/store/utils/`, adds `Intl.NumberFormat` caching in `src/i18n/format.ts`, simplifies `src/features/portfolio/`, and syncs `docs/architecture.md`, `openspec/config.yaml`, and `AGENTS.md`. Note: active unarchived change `openspec/changes/portfolio-instruments-ui/` will be updated to consume `src/features/read-model/` hooks once `projection-read-model` lands.

@@ -1,21 +1,8 @@
+import type { NumberParseResult } from "@/features/instrument-editor/models/instrument-form";
 import { normalizeZero } from "@/utils/number";
 
 const DECIMAL_INPUT_PATTERN = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/;
 const POSITIVE_INT_PATTERN = /^\d+$/;
-
-export interface NumberParseSuccess {
-  readonly ok: true;
-  readonly value: number;
-}
-
-export type NumberParseFailureReason = "empty" | "invalid";
-
-export interface NumberParseFailure {
-  readonly ok: false;
-  readonly reason: NumberParseFailureReason;
-}
-
-export type NumberParseResult = NumberParseSuccess | NumberParseFailure;
 
 export const parseDecimalInput = (raw: string): NumberParseResult => {
   const stripped = raw.replace(/\s+/g, "");

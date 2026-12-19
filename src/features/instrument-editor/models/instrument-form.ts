@@ -13,6 +13,33 @@ import type { MaturityActionKind } from "@/features/projection-engine/models/mat
 import type { TranslationKey } from "@/i18n/types";
 import type { CurrencyCode } from "@/models/currency";
 
+export interface NumberParseSuccess {
+  readonly ok: true;
+  readonly value: number;
+}
+
+export type NumberParseFailureReason = "empty" | "invalid";
+
+export interface NumberParseFailure {
+  readonly ok: false;
+  readonly reason: NumberParseFailureReason;
+}
+
+export type NumberParseResult = NumberParseSuccess | NumberParseFailure;
+
+export interface FieldValidationSuccess<T> {
+  readonly ok: true;
+  readonly value: T;
+}
+
+export interface FieldValidationFailure {
+  readonly ok: false;
+  readonly error: InstrumentFormError;
+}
+
+export type FieldValidationResult<T> =
+  FieldValidationSuccess<T> | FieldValidationFailure;
+
 export type InstrumentFormFieldName =
   | "name"
   | "currency"
