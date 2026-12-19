@@ -41,12 +41,14 @@ mitavel/
 - Import leaf files directly via `@/*` (`./src/*`) and `@/assets/*`; skip barrel `index.ts` files (except locale registries).
 - Split files by responsibility (e.g. validation, predicates, execution) into sibling files once a module grows past ~250-300 lines.
 - Keep `src/features/projection-engine/` (and pure utils in `src/utils/`, `src/i18n/translator.ts`, `src/i18n/format.ts`) strictly pure TypeScript with zero React, Expo, Zustand, or storage imports.
+- Keep `src/providers/` strictly for React providers (no utilities, hooks, or non-React singletons like `QueryClient`) and compose all app-level providers inside `src/providers/root.tsx` so `src/app/_layout.tsx` renders only `<RootProvider>`.
+- Organize every feature under `src/features/<feature>/` into slice subdirectories (`components/`, `constants/`, `hooks/`, `models/`, `utils/`, etc.) with no loose source files in the feature root.
 - Keep `src/app/` routes thin (compose feature components + `useT()`, zero domain logic); install `src/ui/` primitives via `@react-native-reusables/cli` and leave CLI-generated files untouched until customized.
 
 ### Types, Functions & Clean Code
 
 - Use `const` arrow functions and named exports everywhere (`export default` only in `src/app/` routes/layouts).
-- Put reusable/domain types in `models/*.ts`; keep local `*Params`, `*Props`, `*Options`, and helper result interfaces directly above the function or component that uses them (never dumped in one top-of-file block).
+- Never export `interface`s or `type`s from runtime files: keep file-local `*Params`, `*Props`, `*Options`, `*Deps`, union branches, and helper result types private (non-exported) directly above the function or component that uses them (never dumped in one top-of-file block), and move every type that genuinely needs to be shared across files into `models/*.ts`.
 - Extract named `interface`s for every object shape, function parameter object, and union branch, and named `type` aliases for unions (discriminated via `kind`/`outcome`); write zero inline object or union types in signatures or bodies.
 - Default to `readonly` on fields, arrays, maps, and sets; prefix intentionally mutable internal state with `Mutable*`/`Internal*` and never expose it outside module boundaries.
 - Keep functions short (~40 lines max, single responsibility): extract each branch or multi-step phase into a focused named helper instead of writing long orchestrator functions.
