@@ -6,7 +6,7 @@ import type {
 import {
   getMaturityTargetId,
   getRoutingTargetId,
-} from "@/features/instrument-editor/utils/instrument-predicates";
+} from "@/features/portfolio/utils/instrument-predicates";
 import { isTermDeposit } from "@/features/projection-engine/engine/predicates";
 import type {
   InstrumentId,

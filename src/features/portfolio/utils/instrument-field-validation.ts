@@ -1,5 +1,5 @@
-import type { FieldValidationResult } from "@/features/instrument-editor/models/instrument-form";
-import { parseDecimalInput } from "@/features/instrument-editor/utils/decimal-input";
+import type { FieldValidationResult } from "@/features/form/models/form";
+import { parseDecimalInput } from "@/features/form/utils/decimal-input";
 import {
   MAX_HORIZON_MONTHS,
   MIN_ROLL_FORWARD_BASE_YEAR,

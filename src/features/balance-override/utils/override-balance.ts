@@ -6,18 +6,18 @@ import type {
   SimulatedBalanceResult,
   ValidateBalanceOverrideParams,
 } from "@/features/balance-override/models/override-balance";
-import type { InstrumentFormError } from "@/features/instrument-editor/models/instrument-form";
-import { parseDecimalInput } from "@/features/instrument-editor/utils/decimal-input";
+import type { FormError } from "@/features/form/models/form";
+import { parseDecimalInput } from "@/features/form/utils/decimal-input";
 import {
   getMinAllowedBalanceAnchorDate,
   validateActiveAnchorDate,
   validateNonNegativeBalance,
-} from "@/features/instrument-editor/utils/instrument-field-validation";
+} from "@/features/portfolio/utils/instrument-field-validation";
 import {
   getMaturityTargetId,
   getRoutingTargetId,
   isPlannedInstrument,
-} from "@/features/instrument-editor/utils/instrument-predicates";
+} from "@/features/portfolio/utils/instrument-predicates";
 import { runNativePortfolioProjection } from "@/features/projection-engine/engine/portfolio-projection";
 import { isTermDeposit } from "@/features/projection-engine/engine/predicates";
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
@@ -38,8 +38,8 @@ interface SanitizedSnapshotResult {
 }
 
 interface MutableOverrideFieldErrors {
-  actualBalance?: InstrumentFormError;
-  balanceAnchorDate?: InstrumentFormError;
+  actualBalance?: FormError;
+  balanceAnchorDate?: FormError;
 }
 
 const resolveSourceDisplayName = (

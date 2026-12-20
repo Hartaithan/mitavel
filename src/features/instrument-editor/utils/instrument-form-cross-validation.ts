@@ -40,16 +40,16 @@ interface CrossValidationContext {
   readonly dependentGroups: Map<DependentErrorKey, string[]>;
 }
 
-const ROUTING_SOURCE_ERROR_KEYS: Readonly<
-  Record<RoutingValidationError["code"], TranslationKey>
-> = {
+const ROUTING_SOURCE_ERROR_KEYS = {
   missing_target: "portfolio.validation.routingTargetNotFound",
   self_cycle: "portfolio.validation.routingSelfTarget",
   currency_mismatch: "portfolio.validation.routingCurrencyMismatch",
   target_not_replenishable:
     "portfolio.validation.routingTargetNotReplenishable",
   routing_cycle: "portfolio.validation.routingCycleDetected",
-};
+} as const satisfies Readonly<
+  Record<RoutingValidationError["code"], TranslationKey>
+>;
 
 const ROUTING_DEPENDENT_KEYS: Readonly<
   Record<RoutingValidationError["code"], DependentErrorKey>
@@ -62,19 +62,18 @@ const ROUTING_DEPENDENT_KEYS: Readonly<
   routing_cycle: "portfolio.validation.dependentGeneric",
 };
 
-const MATURITY_SOURCE_ERROR_KEYS: Readonly<
-  Record<MaturityValidationError["code"], TranslationKey>
-> = {
+type MaturityKey = Exclude<
+  MaturityValidationError["code"],
+  "target_unavailable_on_maturity_date" | "rollover_start_date_mismatch"
+>;
+
+const MATURITY_STATIC_ERROR_KEYS = {
   missing_target: "portfolio.validation.maturityTargetNotFound",
   self_target: "portfolio.validation.maturitySelfTarget",
   currency_mismatch: "portfolio.validation.maturityCurrencyMismatch",
   target_not_replenishable:
     "portfolio.validation.maturityTargetNotReplenishable",
-  target_unavailable_on_maturity_date:
-    "portfolio.validation.maturityTargetUnavailable",
-  rollover_start_date_mismatch:
-    "portfolio.validation.rolloverStartDateMismatch",
-};
+} as const satisfies Readonly<Record<MaturityKey, TranslationKey>>;
 
 const MATURITY_DEPENDENT_KEYS: Readonly<
   Record<MaturityValidationError["code"], DependentErrorKey>
@@ -93,14 +92,19 @@ const buildMaturitySourceError = (
   code: MaturityValidationError["code"],
   maturityDate: CalendarDate,
 ): InstrumentFormError => {
-  const key = MATURITY_SOURCE_ERROR_KEYS[code];
-  if (
-    code === "target_unavailable_on_maturity_date" ||
-    code === "rollover_start_date_mismatch"
-  ) {
-    return { key, params: { date: maturityDate } };
+  if (code === "target_unavailable_on_maturity_date") {
+    return {
+      key: "portfolio.validation.maturityTargetUnavailable",
+      params: { date: maturityDate },
+    };
   }
-  return { key };
+  if (code === "rollover_start_date_mismatch") {
+    return {
+      key: "portfolio.validation.rolloverStartDateMismatch",
+      params: { date: maturityDate },
+    };
+  }
+  return { key: MATURITY_STATIC_ERROR_KEYS[code] };
 };
 
 const setFieldErrorIfAbsent = (

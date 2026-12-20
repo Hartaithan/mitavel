@@ -1,4 +1,4 @@
-import type { InstrumentFormError } from "@/features/instrument-editor/models/instrument-form";
+import type { FormError } from "@/features/form/models/form";
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type {
   InstrumentId,
@@ -43,8 +43,8 @@ export interface OverrideAnchorDateBounds {
 }
 
 export interface BalanceOverrideFieldErrors {
-  readonly actualBalance?: InstrumentFormError;
-  readonly balanceAnchorDate?: InstrumentFormError;
+  readonly actualBalance?: FormError;
+  readonly balanceAnchorDate?: FormError;
 }
 
 export interface ValidateBalanceOverrideParams {

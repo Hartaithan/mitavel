@@ -1,4 +1,9 @@
 import {
+  parseDecimalInput,
+  parsePositiveIntInput,
+  shiftDecimalExponent,
+} from "@/features/form/utils/decimal-input";
+import {
   MAX_ANNUAL_RATE_PERCENT,
   MAX_PAYOUT_DAY_OF_MONTH,
 } from "@/features/instrument-editor/constants/instrument-form";
@@ -9,16 +14,11 @@ import type {
   TermDepositPayoutFormFields,
   TermDepositSpecificFormFields,
 } from "@/features/instrument-editor/models/instrument-form";
-import {
-  parseDecimalInput,
-  parsePositiveIntInput,
-  shiftDecimalExponent,
-} from "@/features/instrument-editor/utils/decimal-input";
+import { isSavingsPayoutAllowedForAccrualBasis } from "@/features/instrument-editor/utils/instrument-predicates";
 import {
   validateActiveAnchorDate,
   validateNonNegativeBalance,
-} from "@/features/instrument-editor/utils/instrument-field-validation";
-import { isSavingsPayoutAllowedForAccrualBasis } from "@/features/instrument-editor/utils/instrument-predicates";
+} from "@/features/portfolio/utils/instrument-field-validation";
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type {
   InterestRouting,

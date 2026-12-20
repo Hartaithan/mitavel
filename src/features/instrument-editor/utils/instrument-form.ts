@@ -1,4 +1,8 @@
 import { DEFAULT_DISPLAY_CURRENCY } from "@/constants/currencies";
+import {
+  formatPlainDecimal,
+  formatRatioAsPercentInput,
+} from "@/features/form/utils/decimal-input";
 import { DEFAULT_TERM_MONTHS } from "@/features/instrument-editor/constants/instrument-form";
 import type {
   CreateInstrumentFormStateParams,
@@ -10,13 +14,9 @@ import type {
   TermDepositSpecificFormFields,
 } from "@/features/instrument-editor/models/instrument-form";
 import {
-  formatPlainDecimal,
-  formatRatioAsPercentInput,
-} from "@/features/instrument-editor/utils/decimal-input";
-import {
   getMaturityTargetId,
   getRoutingTargetId,
-} from "@/features/instrument-editor/utils/instrument-predicates";
+} from "@/features/portfolio/utils/instrument-predicates";
 import { isTermDeposit } from "@/features/projection-engine/engine/predicates";
 import type {
   InstrumentId,

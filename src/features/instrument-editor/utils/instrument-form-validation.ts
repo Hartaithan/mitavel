@@ -9,7 +9,6 @@ import type {
   SavingsAccountFormValues,
   TermDepositFormValues,
 } from "@/features/instrument-editor/models/instrument-form";
-import { getMinAllowedBalanceAnchorDate } from "@/features/instrument-editor/utils/instrument-field-validation";
 import { collectCrossInstrumentErrors } from "@/features/instrument-editor/utils/instrument-form-cross-validation";
 import {
   parseAnchorDateField,
@@ -23,6 +22,7 @@ import {
   parseStartDateField,
   parseTermDepositPayout,
 } from "@/features/instrument-editor/utils/instrument-form-field-parsers";
+import { getMinAllowedBalanceAnchorDate } from "@/features/portfolio/utils/instrument-field-validation";
 import { validateInstrumentInvariants } from "@/features/projection-engine/engine/validation";
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type {

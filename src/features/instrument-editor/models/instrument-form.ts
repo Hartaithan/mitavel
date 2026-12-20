@@ -1,3 +1,9 @@
+import type {
+  FormError,
+  FormMessageParams,
+  FieldValidationResult as SharedFieldValidationResult,
+  NumberParseResult as SharedNumberParseResult,
+} from "@/features/form/models/form";
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
 import type {
@@ -10,35 +16,11 @@ import type {
   TermDepositPayoutSchedule,
 } from "@/features/projection-engine/models/instrument";
 import type { MaturityActionKind } from "@/features/projection-engine/models/maturity";
-import type { TranslationKey } from "@/i18n/types";
 import type { CurrencyCode } from "@/models/currency";
 
-export interface NumberParseSuccess {
-  readonly ok: true;
-  readonly value: number;
-}
+export type NumberParseResult = SharedNumberParseResult;
 
-export type NumberParseFailureReason = "empty" | "invalid";
-
-export interface NumberParseFailure {
-  readonly ok: false;
-  readonly reason: NumberParseFailureReason;
-}
-
-export type NumberParseResult = NumberParseSuccess | NumberParseFailure;
-
-export interface FieldValidationSuccess<T> {
-  readonly ok: true;
-  readonly value: T;
-}
-
-export interface FieldValidationFailure {
-  readonly ok: false;
-  readonly error: InstrumentFormError;
-}
-
-export type FieldValidationResult<T> =
-  FieldValidationSuccess<T> | FieldValidationFailure;
+export type FieldValidationResult<T> = SharedFieldValidationResult<T>;
 
 export type InstrumentFormFieldName =
   | "name"
@@ -126,14 +108,9 @@ export interface InstrumentFormState {
   readonly values: InstrumentFormValues;
 }
 
-export type InstrumentFormMessageParams = Readonly<
-  Record<string, string | number>
->;
+export type InstrumentFormMessageParams = FormMessageParams;
 
-export interface InstrumentFormError {
-  readonly key: TranslationKey;
-  readonly params?: InstrumentFormMessageParams;
-}
+export type InstrumentFormError = FormError;
 
 export type InstrumentFormFieldErrors = Partial<
   Readonly<Record<InstrumentFormFieldName, InstrumentFormError>>

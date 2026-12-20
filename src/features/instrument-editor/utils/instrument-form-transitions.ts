@@ -9,10 +9,8 @@ import type {
   SavingsPayoutFormFields,
   TermDepositPayoutFormFields,
 } from "@/features/instrument-editor/models/instrument-form";
-import {
-  isDateAfter,
-  isPlannedFormValues,
-} from "@/features/instrument-editor/utils/instrument-predicates";
+import { isPlannedFormValues } from "@/features/instrument-editor/utils/instrument-predicates";
+import { isDateAfter } from "@/features/portfolio/utils/instrument-predicates";
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type {
   InstrumentKind,

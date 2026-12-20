@@ -57,6 +57,13 @@ mitavel/
 - Keep single-statement early returns (`if (state.unavailable) return true;`) and single-expression arrow functions (`setItem: (key, value) => storage.setItem(key, value)`) on one line whenever they fit cleanly instead of wrapping them in multi-line blocks.
 - In JSX/React: extract reusable markup into a named component (never store JSX blocks in local variables like `const component = (...)`), and use `{condition && <El />}` with an explicit boolean condition instead of `{condition ? <El /> : null}`.
 
+### React Compiler, Forms, Modals & i18n Boundaries
+
+- **React Compiler (`experiments.reactCompiler: true`)**: do not write manual `useMemo` or `useCallback` by default; React Compiler memoizes values, callbacks, and JSX automatically. Only add manual memoization when profiling proves a bailout on a heavy calculation or an external RN/UI library requires reference stability. Never read or write `ref.current` during render, and never use `useMemo` with dummy dependencies (e.g. `void locale`) to hide impure reads.
+- **i18n boundary**: pure logic modules (`utils/`, `projection-engine/`, `store/*-form-store.ts`) must never call `t()` or `getFormatters()` - return `TranslationKey`, `FormError`, or structured data instead. Render components must read `useT()` / `useFormatters()` (or `<FormErrorMessage />`) so React Compiler tracks reactivity. Imperative `t()` / `getFormatters()` from `@/i18n/hooks` are allowed only in non-render side-effect handlers (such as submit toasts).
+- **Forms & local Zustand stores**: build forms on `src/features/form/` (`FormTextField`, `FormSelectField`, `FormDateField`, `FormSwitchField`, `FormErrorMessage`), a flat `*Draft` input state, and a headless local Zustand `createStore` (`create*FormStore`). In components, subscribe only with primitive selectors (`useStore(store, (s) => s.draft.field)`) or `useShallow` when reading multiple fields - never return a fresh object literal from a selector directly.
+- **Modal lifecycle**: use mount-per-session (mount the modal body/session only while open, keyed by entity or session id) instead of keeping hidden modals mounted and resetting state via `useEffect` + `useRef` hacks.
+
 ## 3. OpenSpec + `design/` Workflow
 
 - `openspec/specs/` is the source of truth for implemented behavior; `docs/` holds high-level product/architecture/roadmap context; `design/` holds visual tokens and mockups.

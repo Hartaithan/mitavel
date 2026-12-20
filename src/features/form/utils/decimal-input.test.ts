@@ -4,7 +4,7 @@ import {
   parseDecimalInput,
   parsePositiveIntInput,
   shiftDecimalExponent,
-} from "@/features/instrument-editor/utils/decimal-input";
+} from "@/features/form/utils/decimal-input";
 
 describe("parseDecimalInput", () => {
   it("parses integer and decimal strings with dot or comma separators", () => {

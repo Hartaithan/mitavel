@@ -49,4 +49,7 @@ export const useFormatters = (): LocaleFormatters => {
 export const getT = (): Translator =>
   getCachedTranslator(useSettingsStore.getState().locale);
 
+export const getFormatters = (): LocaleFormatters =>
+  getCachedFormatters(useSettingsStore.getState().locale);
+
 export const t: Translator = (key, ...args) => getT()(key, ...args);

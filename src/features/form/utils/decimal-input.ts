@@ -1,4 +1,4 @@
-import type { NumberParseResult } from "@/features/instrument-editor/models/instrument-form";
+import type { NumberParseResult } from "@/features/form/models/form";
 import { normalizeZero } from "@/utils/number";
 
 const DECIMAL_INPUT_PATTERN = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/;
