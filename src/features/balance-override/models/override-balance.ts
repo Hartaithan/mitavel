@@ -26,6 +26,11 @@ export type SimulatedBalanceResult =
   | ApproximateSimulatedBalanceResult
   | UnavailableBeforeAnchorResult;
 
+export interface OverrideDeltaPreview {
+  readonly actualBalance: number;
+  readonly delta: number;
+}
+
 export type FallbackSourceNameResolver = (
   instrument: ProjectionInstrument,
 ) => string;

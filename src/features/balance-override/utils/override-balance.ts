@@ -3,6 +3,7 @@ import type {
   ComputeSimulatedBalanceParams,
   FallbackSourceNameResolver,
   OverrideAnchorDateBounds,
+  OverrideDeltaPreview,
   SimulatedBalanceResult,
   ValidateBalanceOverrideParams,
 } from "@/features/balance-override/models/override-balance";
@@ -222,19 +223,30 @@ export const computeSimulatedBalanceOnDate = ({
 };
 
 // normalize deltas within precision limit to 10 decimal places
-export const computeOverrideDelta = (
+export const resolveOverrideDeltaPreview = (
   simulatedResult: SimulatedBalanceResult,
   actualBalanceInput: string,
-): number | null => {
+): OverrideDeltaPreview | null => {
   if (simulatedResult.kind === "unavailable_before_anchor") return null;
   const parsed = parseDecimalInput(actualBalanceInput);
   if (!parsed.ok || parsed.value < 0) return null;
   const rawDelta = parsed.value - simulatedResult.balance;
-  if (Math.abs(rawDelta) < DELTA_PRECISION_LIMIT) {
-    return normalizeZero(Number(rawDelta.toFixed(DELTA_DECIMAL_DIGITS)));
-  }
-  return normalizeZero(rawDelta);
+  const delta =
+    Math.abs(rawDelta) < DELTA_PRECISION_LIMIT
+      ? normalizeZero(Number(rawDelta.toFixed(DELTA_DECIMAL_DIGITS)))
+      : normalizeZero(rawDelta);
+  return {
+    actualBalance: normalizeZero(parsed.value),
+    delta,
+  };
 };
+
+export const computeOverrideDelta = (
+  simulatedResult: SimulatedBalanceResult,
+  actualBalanceInput: string,
+): number | null =>
+  resolveOverrideDeltaPreview(simulatedResult, actualBalanceInput)?.delta ??
+  null;
 
 export const getOverrideAnchorDateBounds = (
   instrument: ProjectionInstrument,

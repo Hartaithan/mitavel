@@ -2,6 +2,7 @@ import {
   computeOverrideDelta,
   computeSimulatedBalanceOnDate,
   getOverrideAnchorDateBounds,
+  resolveOverrideDeltaPreview,
   validateBalanceOverride,
 } from "@/features/balance-override/utils/override-balance";
 import type { PortfolioSnapshot } from "@/store/models/portfolio";
@@ -380,6 +381,35 @@ describe("computeSimulatedBalanceOnDate", () => {
         targetDate: "2026-10-01",
       }),
     ).toThrow(RangeError);
+  });
+});
+
+describe("resolveOverrideDeltaPreview", () => {
+  it("returns normalized actualBalance and delta for valid inputs and null for invalid or unavailable inputs", () => {
+    const exact = { kind: "exact", balance: 100.12 } as const;
+
+    expect(resolveOverrideDeltaPreview(exact, "100,32")).toEqual({
+      actualBalance: 100.32,
+      delta: 0.2,
+    });
+
+    const zeroPreview = resolveOverrideDeltaPreview(
+      { kind: "exact", balance: 0 },
+      "-0",
+    );
+    expect(zeroPreview).toEqual({ actualBalance: 0, delta: 0 });
+    expect(Object.is(zeroPreview?.actualBalance, -0)).toBe(false);
+    expect(Object.is(zeroPreview?.delta, -0)).toBe(false);
+
+    expect(resolveOverrideDeltaPreview(exact, "")).toBeNull();
+    expect(resolveOverrideDeltaPreview(exact, "-10")).toBeNull();
+    expect(resolveOverrideDeltaPreview(exact, "1e5")).toBeNull();
+    expect(
+      resolveOverrideDeltaPreview(
+        { kind: "unavailable_before_anchor" },
+        "100.32",
+      ),
+    ).toBeNull();
   });
 });
 
