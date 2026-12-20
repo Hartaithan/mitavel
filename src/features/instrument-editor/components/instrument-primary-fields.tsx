@@ -1,12 +1,17 @@
+import { CURRENCY_CODES } from "@/constants/currencies";
 import { FormDateField } from "@/features/form/components/form-date-field";
-import { FormSelectField } from "@/features/form/components/form-select-field";
+import { FormErrorMessage } from "@/features/form/components/form-error-message";
 import { FormTextField } from "@/features/form/components/form-text-field";
+import {
+  FORM_LABEL_CLASS,
+  getFormColumnClassName,
+  getFormRowClassName,
+} from "@/features/form/utils/field-styles";
 import {
   useInstrumentFormActions,
   useInstrumentFormSelector,
 } from "@/features/instrument-editor/components/instrument-form-store-context";
 import {
-  buildCurrencyOptions,
   buildInstrumentKindOptions,
   resolveAnchorMinDate,
   resolveMaturityMinDate,
@@ -16,10 +21,10 @@ import { useCalculationAnchorDate } from "@/hooks/use-portfolio";
 import { useViewportLayout } from "@/hooks/use-viewport-layout";
 import { useT } from "@/i18n/hooks";
 import { Badge } from "@/ui/badge";
+import { FormField, FormFieldError, FormFieldLabel } from "@/ui/form-field";
 import { Label } from "@/ui/label";
 import { SegmentedControl, SegmentedControlItem } from "@/ui/segmented-control";
 import { Text } from "@/ui/text";
-import { cn } from "@/utils/styles";
 import type { FC } from "react";
 import { View } from "react-native";
 
@@ -49,7 +54,7 @@ const KindSelectorField: FC = () => {
   return (
     <View className="gap-1.5">
       <View className="flex-row items-center justify-between gap-2">
-        <Label className="text-xs text-muted-foreground">
+        <Label className={FORM_LABEL_CLASS}>
           {t("portfolio.form.kind.label")}
         </Label>
         {isPlanned && (
@@ -97,16 +102,37 @@ const CurrencyField: FC<FieldLayoutProps> = ({ className }) => {
   );
   const { setField } = useInstrumentFormActions();
 
+  const handleCurrencySelect = (nextValue: string): void => {
+    const matched = CURRENCY_CODES.find((code) => code === nextValue);
+    if (matched !== undefined) setField("currency", matched);
+  };
+
   return (
-    <FormSelectField
-      label={t("portfolio.form.currencyLabel")}
-      value={currency}
-      options={buildCurrencyOptions(t)}
-      placeholder={t("portfolio.form.currencyLabel")}
-      onValueChange={(nextCurrency) => setField("currency", nextCurrency)}
-      error={error}
-      className={className}
-    />
+    <FormField invalid={error !== undefined} className={className}>
+      <FormFieldLabel className={FORM_LABEL_CLASS}>
+        {t("portfolio.form.currencyLabel")}
+      </FormFieldLabel>
+      <SegmentedControl
+        value={currency}
+        onValueChange={handleCurrencySelect}
+        className="h-11 sm:h-10"
+      >
+        {CURRENCY_CODES.map((code) => (
+          <SegmentedControlItem
+            key={code}
+            value={code}
+            className="h-full min-h-0 px-2 py-0"
+          >
+            <Text>{code}</Text>
+          </SegmentedControlItem>
+        ))}
+      </SegmentedControl>
+      {error !== undefined && (
+        <FormFieldError>
+          <FormErrorMessage error={error} />
+        </FormFieldError>
+      )}
+    </FormField>
   );
 };
 
@@ -256,10 +282,9 @@ const BalanceAnchorDateField: FC = () => {
 
 export const InstrumentPrimaryFields: FC = () => {
   const { isMobile } = useViewportLayout();
-  const rowClassName = cn("gap-3", !isMobile && "flex-row items-start");
-  const nameClassName = isMobile ? undefined : "min-w-0 flex-3";
-  const currencyClassName = isMobile ? undefined : "min-w-0 flex-2";
-  const splitColumnClassName = isMobile ? undefined : "min-w-0 flex-1";
+  const rowClassName = getFormRowClassName(isMobile);
+  const nameClassName = isMobile ? undefined : "min-w-0 flex-2";
+  const currencyClassName = getFormColumnClassName(isMobile);
 
   return (
     <View className="gap-4">
@@ -268,13 +293,13 @@ export const InstrumentPrimaryFields: FC = () => {
         <NameField className={nameClassName} />
         <CurrencyField className={currencyClassName} />
       </View>
-      <View className={rowClassName}>
-        <BalanceField className={splitColumnClassName} />
-        <AnnualRateField className={splitColumnClassName} />
+      <View className="flex-row items-start gap-3">
+        <BalanceField className="min-w-0 flex-1" />
+        <AnnualRateField className="min-w-0 flex-1" />
       </View>
+      <BalanceAnchorDateField />
       <StartDateField />
       <MaturityOrPerpetualSection />
-      <BalanceAnchorDateField />
     </View>
   );
 };

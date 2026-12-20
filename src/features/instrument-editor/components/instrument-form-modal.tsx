@@ -26,6 +26,7 @@ import {
 } from "@/hooks/use-portfolio";
 import { useViewportLayout } from "@/hooks/use-viewport-layout";
 import { useT } from "@/i18n/hooks";
+import type { Translator } from "@/i18n/types";
 import {
   Banner,
   BannerContent,
@@ -40,6 +41,7 @@ import {
   SheetModalBody,
   SheetModalClose,
   SheetModalContent,
+  SheetModalDescription,
   SheetModalFooter,
   SheetModalHeader,
   SheetModalTitle,
@@ -140,21 +142,38 @@ const InstrumentFormFooter: FC<InstrumentFormFooterProps> = ({ onSubmit }) => {
   );
 };
 
+const resolveInstrumentFormTitle = (
+  instrument: ProjectionInstrument | undefined,
+  t: Translator,
+): string => {
+  if (instrument === undefined) return t("portfolio.form.addTitle");
+  if (instrument.name !== undefined && instrument.name.trim().length > 0) {
+    return t("portfolio.form.editTitleWithName", {
+      name: instrument.name.trim(),
+    });
+  }
+  return t("portfolio.form.editTitle");
+};
+
 interface InstrumentFormHeaderProps {
-  readonly isEdit: boolean;
+  readonly instrument?: ProjectionInstrument;
 }
 
-const InstrumentFormHeader: FC<InstrumentFormHeaderProps> = ({ isEdit }) => {
+const InstrumentFormHeader: FC<InstrumentFormHeaderProps> = ({
+  instrument,
+}) => {
   const t = useT();
-  const titleKey = isEdit
-    ? "portfolio.form.editTitle"
-    : "portfolio.form.addTitle";
 
   return (
-    <SheetModalHeader className="flex-row items-center justify-between gap-3">
-      <SheetModalTitle className="min-w-0 flex-1">
-        {t(titleKey)}
-      </SheetModalTitle>
+    <SheetModalHeader className="flex-row items-start justify-between gap-3">
+      <View className="min-w-0 flex-1 gap-1">
+        <SheetModalTitle>
+          {resolveInstrumentFormTitle(instrument, t)}
+        </SheetModalTitle>
+        <SheetModalDescription>
+          {t("portfolio.form.subtitle")}
+        </SheetModalDescription>
+      </View>
       <SheetModalClose />
     </SheetModalHeader>
   );
@@ -234,7 +253,7 @@ const InstrumentFormSession: FC<InstrumentFormSessionProps> = ({
     <InstrumentFormStoreProvider store={store}>
       <SheetModal open onRequestClose={handleRequestClose}>
         <SheetModalContent className={isDesktop ? "max-w-lg" : undefined}>
-          <InstrumentFormHeader isEdit={instrument !== undefined} />
+          <InstrumentFormHeader instrument={instrument} />
           <SheetModalBody contentContainerClassName="gap-4">
             <FormErrorsBanner />
             <InstrumentPrimaryFields />

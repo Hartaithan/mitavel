@@ -193,6 +193,8 @@ export const ru = {
     form: {
       addTitle: "Добавить инструмент",
       editTitle: "Изменить инструмент",
+      editTitleWithName: "Редактирование: {{name}}",
+      subtitle: "Изменения сразу обновляют прогноз черновика",
       createSubmit: "Создать инструмент",
       saveSubmit: "Сохранить изменения",
       kind: {
@@ -368,6 +370,11 @@ export const ru = {
       noMatchesTitle: "Ничего не найдено",
       noMatchesDescription: "Попробуйте изменить фильтр или поисковый запрос.",
       clearFilters: "Сбросить фильтры",
+    },
+    error: {
+      title: "Данные прогноза недоступны",
+      description:
+        "Не удалось загрузить расчеты портфеля. Перезапустите приложение или проверьте данные.",
     },
   },
 } as const satisfies TranslationDictionary;

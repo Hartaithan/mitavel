@@ -1,6 +1,11 @@
 import { FormSelectField } from "@/features/form/components/form-select-field";
 import { FormTextField } from "@/features/form/components/form-text-field";
 import {
+  FORM_CARD_SURFACE_CLASS,
+  getFormColumnClassName,
+  getFormRowClassName,
+} from "@/features/form/utils/field-styles";
+import {
   useInstrumentFormActions,
   useInstrumentFormSelector,
   useInstrumentFormShallowSelector,
@@ -18,6 +23,7 @@ import {
 } from "@/features/instrument-editor/utils/instrument-form-helpers";
 import { getCompatibleRoutingTargets } from "@/features/instrument-editor/utils/instrument-form-targets";
 import { useInstruments } from "@/hooks/use-portfolio";
+import { useViewportLayout } from "@/hooks/use-viewport-layout";
 import { useT } from "@/i18n/hooks";
 import {
   Collapsible,
@@ -26,9 +32,14 @@ import {
 } from "@/ui/collapsible";
 import { Icon } from "@/ui/icon";
 import { Text } from "@/ui/text";
+import { cn } from "@/utils/styles";
 import { ChevronDown, ChevronUp } from "lucide-react-native";
 import type { FC } from "react";
 import { View } from "react-native";
+
+interface FieldLayoutProps {
+  readonly className?: string;
+}
 
 const RulesSummaryText: FC = () => {
   const t = useT();
@@ -53,7 +64,7 @@ const RulesSummaryText: FC = () => {
   );
 };
 
-const AccrualBasisField: FC = () => {
+const AccrualBasisField: FC<FieldLayoutProps> = ({ className }) => {
   const t = useT();
   const accrualBasis = useInstrumentFormSelector(
     (state) => state.draft.accrualBasis,
@@ -77,11 +88,13 @@ const AccrualBasisField: FC = () => {
       onValueChange={changeAccrualBasis}
       description={description}
       error={error}
+      triggerClassName={FORM_CARD_SURFACE_CLASS}
+      className={className}
     />
   );
 };
 
-const PayoutScheduleField: FC = () => {
+const PayoutScheduleField: FC<FieldLayoutProps> = ({ className }) => {
   const t = useT();
   const kind = useInstrumentFormSelector((state) => state.draft.kind);
   const accrualBasis = useInstrumentFormSelector(
@@ -107,6 +120,8 @@ const PayoutScheduleField: FC = () => {
       onValueChange={(nextKind) => setField("payoutScheduleKind", nextKind)}
       disabled={isMinMonthlyBalance}
       error={error}
+      triggerClassName={FORM_CARD_SURFACE_CLASS}
+      className={className}
     />
   );
 };
@@ -129,12 +144,12 @@ const PayoutDayField: FC = () => {
       numeric
       keyboardType="number-pad"
       inputMode="numeric"
-      inputClassName="font-sans-semibold"
+      inputClassName={cn(FORM_CARD_SURFACE_CLASS, "font-sans-semibold")}
     />
   );
 };
 
-const InterestRoutingField: FC = () => {
+const InterestRoutingField: FC<FieldLayoutProps> = ({ className }) => {
   const t = useT();
   const interestRoutingKind = useInstrumentFormSelector(
     (state) => state.draft.interestRoutingKind,
@@ -152,11 +167,13 @@ const InterestRoutingField: FC = () => {
       placeholder={t("portfolio.form.rules.interestRoutingLabel")}
       onValueChange={(nextKind) => setField("interestRoutingKind", nextKind)}
       error={error}
+      triggerClassName={FORM_CARD_SURFACE_CLASS}
+      className={className}
     />
   );
 };
 
-const RoutingTargetField: FC = () => {
+const RoutingTargetField: FC<FieldLayoutProps> = ({ className }) => {
   const t = useT();
   const instruments = useInstruments();
   const id = useInstrumentFormSelector((state) => state.id);
@@ -190,12 +207,15 @@ const RoutingTargetField: FC = () => {
       disabled={targetOptions.items.length === 0}
       description={emptyDescription}
       error={error}
+      triggerClassName={FORM_CARD_SURFACE_CLASS}
+      className={className}
     />
   );
 };
 
 export const InstrumentRulesSection: FC = () => {
   const t = useT();
+  const { isMobile } = useViewportLayout();
   const rulesExpanded = useInstrumentFormSelector(
     (state) => state.rulesExpanded,
   );
@@ -208,6 +228,9 @@ export const InstrumentRulesSection: FC = () => {
   );
   const { setRulesExpanded } = useInstrumentFormActions();
 
+  const rowClassName = getFormRowClassName(isMobile);
+  const columnClassName = getFormColumnClassName(isMobile);
+
   return (
     <Collapsible
       open={rulesExpanded}
@@ -219,7 +242,7 @@ export const InstrumentRulesSection: FC = () => {
           <Text className="font-sans-semibold text-xs text-foreground">
             {t("portfolio.form.rules.title")}
           </Text>
-          {!rulesExpanded && <RulesSummaryText />}
+          <RulesSummaryText />
         </View>
         <Icon
           as={rulesExpanded ? ChevronUp : ChevronDown}
@@ -228,11 +251,19 @@ export const InstrumentRulesSection: FC = () => {
       </CollapsibleTrigger>
 
       <CollapsibleContent className="gap-3.5 border-t border-border/70 px-3.5 py-3.5">
-        {kind === "savings_account" && <AccrualBasisField />}
-        <PayoutScheduleField />
+        <View className={rowClassName}>
+          <PayoutScheduleField className={columnClassName} />
+          {kind === "savings_account" && (
+            <AccrualBasisField className={columnClassName} />
+          )}
+        </View>
         {payoutScheduleKind === "day_of_month" && <PayoutDayField />}
-        <InterestRoutingField />
-        {interestRoutingKind === "transfer" && <RoutingTargetField />}
+        <View className={rowClassName}>
+          <InterestRoutingField className={columnClassName} />
+          {interestRoutingKind === "transfer" && (
+            <RoutingTargetField className={columnClassName} />
+          )}
+        </View>
         {kind === "term_deposit" && <MaturityRulesFields />}
         <CapabilitySwitchesSection />
       </CollapsibleContent>

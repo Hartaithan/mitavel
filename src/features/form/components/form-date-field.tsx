@@ -1,6 +1,9 @@
 import { FormErrorMessage } from "@/features/form/components/form-error-message";
 import type { FormError } from "@/features/form/models/form";
-import { getFormSurfaceClassName } from "@/features/form/utils/field-styles";
+import {
+  FORM_LABEL_CLASS,
+  getFormSurfaceClassName,
+} from "@/features/form/utils/field-styles";
 import { useFormatters, useLocaleDefinition, useT } from "@/i18n/hooks";
 import {
   CalendarDateField,
@@ -46,9 +49,7 @@ export const FormDateField: FC<FormDateFieldProps> = ({
   const hasError = error !== undefined;
   return (
     <FormField invalid={hasError} className={className}>
-      <FormFieldLabel className="text-xs text-muted-foreground">
-        {label}
-      </FormFieldLabel>
+      <FormFieldLabel className={FORM_LABEL_CLASS}>{label}</FormFieldLabel>
       <CalendarDateField
         value={value}
         onChange={onChange}

@@ -1,17 +1,6 @@
-import { ScreenContainer } from "@/features/app-shell/components/screen-container";
-import { useT } from "@/i18n/hooks";
-import { Text } from "@/ui/text";
+import { PortfolioScreen } from "@/features/portfolio/components/screen";
 import { type FC } from "react";
 
-const PortfolioScreen: FC = () => {
-  const t = useT();
-  return (
-    <ScreenContainer title={t("nav.portfolio")}>
-      <Text className="text-sm text-muted-foreground">
-        {t("shell.placeholders.portfolio")}
-      </Text>
-    </ScreenContainer>
-  );
-};
+const PortfolioRoute: FC = () => <PortfolioScreen />;
 
-export default PortfolioScreen;
+export default PortfolioRoute;

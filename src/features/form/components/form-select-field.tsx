@@ -1,7 +1,10 @@
 import { FormErrorMessage } from "@/features/form/components/form-error-message";
 import type { FormError } from "@/features/form/models/form";
 import type { SelectOptionCollection } from "@/features/form/models/select";
-import { getFormControlClassName } from "@/features/form/utils/field-styles";
+import {
+  FORM_LABEL_CLASS,
+  getFormControlClassName,
+} from "@/features/form/utils/field-styles";
 import {
   FormField,
   FormFieldControl,
@@ -17,6 +20,7 @@ import {
   SelectValue,
   type Option,
 } from "@/ui/select";
+import { cn } from "@/utils/styles";
 import type { ReactNode } from "react";
 
 interface FormSelectFieldProps<TValue extends string> {
@@ -28,6 +32,7 @@ interface FormSelectFieldProps<TValue extends string> {
   readonly error?: FormError;
   readonly description?: string;
   readonly disabled?: boolean;
+  readonly triggerClassName?: string;
   readonly className?: string;
 }
 
@@ -40,6 +45,7 @@ export const FormSelectField = <TValue extends string>({
   error,
   description,
   disabled = false,
+  triggerClassName,
   className,
 }: FormSelectFieldProps<TValue>): ReactNode => {
   const hasError = error !== undefined;
@@ -54,9 +60,7 @@ export const FormSelectField = <TValue extends string>({
 
   return (
     <FormField invalid={hasError} className={className}>
-      <FormFieldLabel className="text-xs text-muted-foreground">
-        {label}
-      </FormFieldLabel>
+      <FormFieldLabel className={FORM_LABEL_CLASS}>{label}</FormFieldLabel>
       <Select
         value={options.getSelected(value)}
         onValueChange={handleValueChange}
@@ -64,7 +68,10 @@ export const FormSelectField = <TValue extends string>({
       >
         <FormFieldControl>
           <SelectTrigger
-            className={getFormControlClassName(hasError, "w-full")}
+            className={getFormControlClassName(
+              hasError,
+              cn("w-full", triggerClassName),
+            )}
           >
             <SelectValue placeholder={placeholder} className="flex-1 text-sm" />
           </SelectTrigger>

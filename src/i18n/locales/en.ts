@@ -177,6 +177,8 @@ export const en = {
     form: {
       addTitle: "Add Instrument",
       editTitle: "Edit Instrument",
+      editTitleWithName: "Edit {{name}}",
+      subtitle: "Changes update the live Working Draft projection immediately",
       createSubmit: "Create Instrument",
       saveSubmit: "Save Changes",
       kind: {
@@ -352,6 +354,11 @@ export const en = {
       noMatchesTitle: "No matching instruments",
       noMatchesDescription: "Try adjusting your filter or search query.",
       clearFilters: "Clear filters",
+    },
+    error: {
+      title: "Projection data unavailable",
+      description:
+        "Could not load portfolio calculations. Please restart the app or check your data.",
     },
   },
 } as const;

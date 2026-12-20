@@ -1,6 +1,9 @@
 import { FormErrorMessage } from "@/features/form/components/form-error-message";
 import type { FormError } from "@/features/form/models/form";
-import { getFormControlClassName } from "@/features/form/utils/field-styles";
+import {
+  FORM_LABEL_CLASS,
+  getFormControlClassName,
+} from "@/features/form/utils/field-styles";
 import {
   FormField,
   FormFieldControl,
@@ -55,9 +58,7 @@ export const FormTextField: FC<FormTextFieldProps> = ({
   const hasError = error !== undefined;
   return (
     <FormField invalid={hasError} className={className}>
-      <FormFieldLabel className="text-xs text-muted-foreground">
-        {label}
-      </FormFieldLabel>
+      <FormFieldLabel className={FORM_LABEL_CLASS}>{label}</FormFieldLabel>
       <FormFieldControl>
         <Input
           value={value}
