@@ -139,6 +139,11 @@ export type InstrumentFormFieldErrors = Partial<
   Readonly<Record<InstrumentFormFieldName, InstrumentFormError>>
 >;
 
+export type FieldErrorRecorder = (
+  field: InstrumentFormFieldName,
+  error: InstrumentFormError,
+) => void;
+
 export interface InstrumentFormValidationSuccess {
   readonly ok: true;
   readonly instrument: ProjectionInstrument;

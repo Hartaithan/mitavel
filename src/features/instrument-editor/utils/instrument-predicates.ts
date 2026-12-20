@@ -1,9 +1,13 @@
 import type { ReadModelLifecycleStatus } from "@/database/models/read-model-types";
+import { MIN_MONTHLY_REQUIRED_PAYOUT_KIND } from "@/features/instrument-editor/constants/instrument-form";
+import type { InstrumentFormValues } from "@/features/instrument-editor/models/instrument-form";
 import { isTermDeposit } from "@/features/projection-engine/engine/predicates";
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type {
   InstrumentId,
   ProjectionInstrument,
+  SavingsAccrualBasis,
+  SavingsPayoutSchedule,
 } from "@/features/projection-engine/models/instrument";
 import { isValidCalendarDate } from "@/features/projection-engine/utils/calendar-date";
 
@@ -37,6 +41,18 @@ export const isDateAfter = (
   date: string,
   bound: CalendarDate,
 ): date is CalendarDate => isValidCalendarDate(date) && date > bound;
+
+export const isPlannedFormValues = (
+  values: InstrumentFormValues,
+  calculationAnchorDate: CalendarDate,
+): boolean => isDateAfter(values.core.startDate, calculationAnchorDate);
+
+export const isSavingsPayoutAllowedForAccrualBasis = (
+  accrualBasis: SavingsAccrualBasis,
+  payoutKind: SavingsPayoutSchedule["kind"],
+): boolean =>
+  accrualBasis !== "min_monthly_balance" ||
+  payoutKind === MIN_MONTHLY_REQUIRED_PAYOUT_KIND;
 
 export const getRoutingTargetId = (
   instrument: ProjectionInstrument,

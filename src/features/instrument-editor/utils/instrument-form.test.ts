@@ -1,24 +1,28 @@
 import type {
+  FieldErrorRecorder,
   InstrumentFormCoreFields,
+  InstrumentFormFieldErrors,
+  InstrumentFormFieldName,
   InstrumentFormState,
   SavingsAccountFormValues,
   TermDepositFormValues,
 } from "@/features/instrument-editor/models/instrument-form";
-import {
-  applyAccrualBasisChange,
-  applyInstrumentKindChange,
-  applyInstrumentStartDateChange,
-  createInitialInstrumentFormState,
-  isInstrumentFormDirty,
-  isPlannedFormValues,
-} from "@/features/instrument-editor/utils/instrument-form";
+import { createInitialInstrumentFormState } from "@/features/instrument-editor/utils/instrument-form";
+import { isInstrumentFormDirty } from "@/features/instrument-editor/utils/instrument-form-equality";
+import { parseSavingsPayout } from "@/features/instrument-editor/utils/instrument-form-field-parsers";
 import {
   findInstrumentReferences,
   getCompatibleMaturityTransferTargets,
   getCompatibleRolloverTargets,
   getCompatibleRoutingTargets,
 } from "@/features/instrument-editor/utils/instrument-form-targets";
+import {
+  applyAccrualBasisChange,
+  applyInstrumentKindChange,
+  applyInstrumentStartDateChange,
+} from "@/features/instrument-editor/utils/instrument-form-transitions";
 import { validateInstrumentForm } from "@/features/instrument-editor/utils/instrument-form-validation";
+import { isPlannedFormValues } from "@/features/instrument-editor/utils/instrument-predicates";
 import * as engineValidation from "@/features/projection-engine/engine/validation";
 import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
 import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";
@@ -702,6 +706,60 @@ describe("validateInstrumentForm numeric, date, and schedule invariants", () => 
         "portfolio.validation.minMonthlyRequiresFirstDay",
       );
     }
+  });
+
+  it("parseSavingsPayout returns undefined and collects payoutScheduleKind and payoutDay errors for disallowed min_monthly_balance payouts", () => {
+    const recordTo = (
+      errors: Partial<
+        Record<
+          InstrumentFormFieldName,
+          InstrumentFormFieldErrors[InstrumentFormFieldName]
+        >
+      >,
+    ): FieldErrorRecorder => {
+      return (field, error) => {
+        errors[field] = error;
+      };
+    };
+
+    const lastDayErrors: Partial<
+      Record<
+        InstrumentFormFieldName,
+        InstrumentFormFieldErrors[InstrumentFormFieldName]
+      >
+    > = {};
+    const lastDayResult = parseSavingsPayout(
+      { kind: "last_day_of_month", day: "" },
+      "min_monthly_balance",
+      recordTo(lastDayErrors),
+    );
+    expect(lastDayResult).toBeUndefined();
+    expect(lastDayErrors).toEqual({
+      payoutScheduleKind: {
+        key: "portfolio.validation.minMonthlyRequiresFirstDay",
+      },
+    });
+
+    const dayOfMonthErrors: Partial<
+      Record<
+        InstrumentFormFieldName,
+        InstrumentFormFieldErrors[InstrumentFormFieldName]
+      >
+    > = {};
+    const dayOfMonthResult = parseSavingsPayout(
+      { kind: "day_of_month", day: "99" },
+      "min_monthly_balance",
+      recordTo(dayOfMonthErrors),
+    );
+    expect(dayOfMonthResult).toBeUndefined();
+    expect(dayOfMonthErrors).toEqual({
+      payoutScheduleKind: {
+        key: "portfolio.validation.minMonthlyRequiresFirstDay",
+      },
+      payoutDay: {
+        key: "portfolio.validation.payoutDayInvalid",
+      },
+    });
   });
 
   it("returns saveFailed form error instead of throwing if engine invariants fail defensively", () => {
