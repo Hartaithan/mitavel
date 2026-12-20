@@ -21,9 +21,9 @@ import {
   STATIC_PAYOUT_SUMMARY_KEYS,
 } from "@/features/instrument-editor/constants/instrument-form";
 import type {
-  InstrumentFormDraft,
   InstrumentFormError,
   InstrumentFormFieldErrors,
+  RulesSummaryDraftSlice,
 } from "@/features/instrument-editor/models/instrument-form";
 import { getMinAllowedBalanceAnchorDate } from "@/features/portfolio/utils/instrument-field-validation";
 import { getInstrumentDisplayName } from "@/features/portfolio/utils/instrument-labels";
@@ -123,7 +123,7 @@ export const buildTargetInstrumentOptions = (
   );
 
 const getPayoutSummaryLabel = (
-  draft: InstrumentFormDraft,
+  draft: RulesSummaryDraftSlice,
   t: Translator,
 ): string => {
   if (draft.payoutScheduleKind !== "day_of_month") {
@@ -140,7 +140,7 @@ const getPayoutSummaryLabel = (
 };
 
 const getRoutingSummaryLabel = (
-  draft: InstrumentFormDraft,
+  draft: RulesSummaryDraftSlice,
   instruments: readonly ProjectionInstrument[],
   t: Translator,
 ): string => {
@@ -162,7 +162,7 @@ const getRoutingSummaryLabel = (
 };
 
 export const buildRulesSummary = (
-  draft: InstrumentFormDraft,
+  draft: RulesSummaryDraftSlice,
   instruments: readonly ProjectionInstrument[],
   t: Translator,
 ): string => {

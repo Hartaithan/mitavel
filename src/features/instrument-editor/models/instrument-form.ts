@@ -50,6 +50,17 @@ export type InstrumentFormFieldName = Exclude<
   "kind"
 >;
 
+export type RulesSummaryDraftSlice = Pick<
+  InstrumentFormDraft,
+  | "kind"
+  | "payoutScheduleKind"
+  | "payoutDay"
+  | "accrualBasis"
+  | "interestRoutingKind"
+  | "routingTargetInstrumentId"
+  | "replenishable"
+>;
+
 export type InstrumentFieldAppliesTo = "all" | InstrumentKind;
 
 export type InstrumentFieldLayer = 1 | 2;
