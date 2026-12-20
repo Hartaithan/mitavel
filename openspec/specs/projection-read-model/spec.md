@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change projection-read-model. Update Purpose after archive.
+Defines the CQRS disposable SQLite Read Store (`src/database/`), serialized write-time `ProjectionCoordinator`, offline-first TanStack Query read hooks and `O(M)` runtime modifiers (`src/features/read-model/`), cached `Intl.NumberFormat` formatters, portfolio module decomposition, and unidirectional layer boundaries across the application.
 
 ## Requirements
 

@@ -21,7 +21,7 @@ rules:
     - Keep canonical examples anonymized (no real personal bank names or real user portfolio figures).
   design:
     - Keep simulation engine types and math pure TypeScript with zero React, Expo, or storage imports.
-    - For UI changes, reference design/DESIGN.md and the exact mockup path under design/mockups/<area>/, mapping mockup regions to React Native Reusables / Uniwind components and Zustand selectors.
+    - For UI changes, reference design/DESIGN.md and the exact mockup path under design/mockups/<area>/, mapping mockup regions to React Native Reusables / Uniwind components, read-model query hooks (src/features/read-model/), and Zustand write actions (src/store/).
     - Cover both mobile and web layouts, empty/error states, draft-dirty state, and en/ru localization.
   tasks:
     - Break implementation into small, atomic tasks sized for one clean commit per task.

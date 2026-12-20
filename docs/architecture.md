@@ -7,7 +7,7 @@
 
 - **Framework**: Expo (React Native + Expo Router) targeting **iOS, Android, and Web** from a single codebase.
 - **Routing & Language**: `src/app/` file-based routing with typed routes, strict TypeScript (`strict: true`), and React Compiler enabled.
-- **Web Output Mode**: Local-first client-side web output (`single` SPA) hosted with `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: credentialless` so `expo-sqlite` (`wa-sqlite` + OPFS) runs cleanly alongside browser persistence without SSR hydration mismatches.
+- **Web Output Mode**: Local-first client-side web output (`single` SPA) hosted with `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` (`vercel.json`) so `expo-sqlite` (`wa-sqlite` + OPFS) runs cleanly alongside browser persistence without SSR hydration mismatches.
 
 ## 2. UI & Design System Layer
 
@@ -26,7 +26,7 @@
 - `src/components/` - Shared app-level composite components.
 - `src/store/` - Write layer: Zustand stores, Zod versioned schema and migrations, sync storage adapters, and draft/baseline state (`workingDraft`, `savedBaseline`, `isDirty`, `draftStatusById`). Has zero imports from `src/database/` or `src/features/read-model/`.
 - `src/database/` - Read layer: Disposable local SQLite + Drizzle (`drizzle-orm/sqlite-proxy`) read store exposing a typed `ReadModelRepository` facade (`executor/`, `schema/`, `writers/`, `queries/`, `lifecycle.ts`). Has zero imports from React, Zustand, TanStack Query, or `src/store/`.
-- `src/providers/` - App-level React providers (`QueryProvider` with offline-first TanStack Query profile, `ReadModelProvider`).
+- `src/providers/` - App-level React providers composed inside `RootProvider` (`QueryProvider` with offline-first TanStack Query profile, `ReadModelProvider`).
 - `src/i18n/` - Localization dictionaries, runtime setup, and cached `Intl.NumberFormat` formatters.
 - `tests/` - Cross-feature integration tests, canonical anonymized fixtures, mocks, and test helpers.
 

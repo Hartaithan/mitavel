@@ -8,26 +8,26 @@ Provides the Portfolio screen instrument management experience, enabling users t
 
 ### Requirement: Portfolio Summary Metrics
 
-The Portfolio screen SHALL compute and display live summary metrics from `workingDraft` anchored at `calculationAnchorDate` in the active `displayCurrency`, including total active capital, monthly passive income run rate, active-balance-weighted nominal annual yield (with per-currency breakdown when multiple currencies are active), and idle capital (`0%`).
+The Portfolio screen SHALL display materialized summary metrics from the CQRS read model anchored at `calculationAnchorDate` in the active `displayCurrency` (from the same database snapshot), including total active capital, monthly passive income run rate, active-balance-weighted nominal annual yield (with per-currency breakdown when multiple currencies are active), and idle capital (`0%`).
 
 #### Scenario: Rendering summary metrics for a multi-currency portfolio
 
 - **WHEN** `workingDraft` contains active RUB term deposits (`Bank A` - `Bank D`), an active RUB savings account (`Bank E`), a planned RUB rollover deposit (`Bank C Rollover Deposit`), and an active USD deposit (`Bank F USD Deposit`) with `displayCurrency: "RUB"` and `1 USD = 90 RUB`
 - **THEN** the summary displays the active capital and monthly run rate aggregated in RUB, the weighted nominal yield in RUB alongside per-currency RUB and USD weighted rates, the active and planned instrument counts, and the current idle capital at `calculationAnchorDate`
 
-#### Scenario: Updating summary metrics immediately after a draft edit
+#### Scenario: Updating summary metrics after a draft edit
 
 - **WHEN** the user adds, edits, deletes, or overrides the balance of an instrument in `workingDraft`
-- **THEN** the summary metrics recalculate immediately from the updated `workingDraft` without modifying `savedBaseline`
+- **THEN** `ProjectionCoordinator` materializes the updated read model and the summary metrics update automatically from the refreshed read-model query without modifying `savedBaseline`
 
 ### Requirement: Instrument Type Filtering and Search
 
-The Portfolio screen SHALL partition instruments into `All`, `Deposits` (`term_deposit` with `startDate <= calculationAnchorDate`, including already-matured deposits with `maturityDate < calculationAnchorDate`), `Savings` (`savings_account` with `startDate <= calculationAnchorDate`), and `Planned` (`startDate > calculationAnchorDate`) with live counts, ordered stably as `Active -> Planned -> Matured`, combined with case-insensitive search across name, currency, routing, and type label.
+The Portfolio screen SHALL partition instruments into `All`, `Deposits`, `Savings`, and `Planned` with live read-model counts, order results deterministically (`Active -> Planned -> Matured`, then by display balance descending, name ascending, and id ascending), and support case-insensitive literal substring search across instrument name and currency code.
 
 #### Scenario: Filtering by instrument type and search query
 
 - **WHEN** the user selects the `Deposits` filter and enters `"USD"` in the search input
-- **THEN** only active term deposits matching `"USD"` (such as `Bank F USD Deposit`) remain visible, while filter counts continue to reflect the full portfolio breakdown
+- **THEN** only non-planned term deposits matching `"USD"` by name or currency code (such as `Bank F USD Deposit`) remain visible, while filter counts continue to reflect the full portfolio breakdown
 
 #### Scenario: Recovering from an empty filter or search result
 
