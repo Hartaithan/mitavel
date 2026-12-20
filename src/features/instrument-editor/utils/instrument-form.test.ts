@@ -1,15 +1,28 @@
 import type {
   FieldErrorRecorder,
-  InstrumentFormCoreFields,
+  InstrumentFormDraft,
   InstrumentFormFieldErrors,
   InstrumentFormFieldName,
   InstrumentFormState,
-  SavingsAccountFormValues,
-  TermDepositFormValues,
 } from "@/features/instrument-editor/models/instrument-form";
 import { createInitialInstrumentFormState } from "@/features/instrument-editor/utils/instrument-form";
-import { isInstrumentFormDirty } from "@/features/instrument-editor/utils/instrument-form-equality";
+import { isInstrumentDraftDirty } from "@/features/instrument-editor/utils/instrument-form-equality";
 import { parseSavingsPayout } from "@/features/instrument-editor/utils/instrument-form-field-parsers";
+import {
+  buildAccrualBasisOptions,
+  buildCurrencyOptions,
+  buildInstrumentKindOptions,
+  buildInterestRoutingOptions,
+  buildMaturityActionOptions,
+  buildPayoutScheduleOptions,
+  buildRulesSummary,
+  buildTargetInstrumentOptions,
+  getFormErrorKey,
+  hasDependentFormError,
+  hasLayerTwoFieldError,
+  resolveAnchorMinDate,
+  resolveMaturityMinDate,
+} from "@/features/instrument-editor/utils/instrument-form-helpers";
 import {
   findInstrumentReferences,
   getCompatibleMaturityTransferTargets,
@@ -18,14 +31,16 @@ import {
 } from "@/features/instrument-editor/utils/instrument-form-targets";
 import {
   applyAccrualBasisChange,
+  applyDraftFieldChange,
   applyInstrumentKindChange,
   applyInstrumentStartDateChange,
 } from "@/features/instrument-editor/utils/instrument-form-transitions";
 import { validateInstrumentForm } from "@/features/instrument-editor/utils/instrument-form-validation";
-import { isPlannedFormValues } from "@/features/instrument-editor/utils/instrument-predicates";
+import { isPlannedFormDraft } from "@/features/instrument-editor/utils/instrument-predicates";
 import * as engineValidation from "@/features/projection-engine/engine/validation";
 import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
 import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";
+import { createTranslator } from "@/i18n/translator";
 import type { PortfolioSnapshot } from "@/store/models/portfolio";
 import {
   CANONICAL_ANCHOR_DATE,
@@ -36,61 +51,13 @@ import {
   createTermDeposit,
 } from "../../../../tests/fixtures/instruments";
 
-interface TermDepositFormPatch {
-  readonly core?: Partial<InstrumentFormCoreFields>;
-  readonly payout?: Partial<TermDepositFormValues["payout"]>;
-  readonly routing?: Partial<TermDepositFormValues["routing"]>;
-  readonly capabilities?: Partial<TermDepositFormValues["capabilities"]>;
-  readonly deposit?: Partial<TermDepositFormValues["deposit"]>;
-}
-
-interface SavingsFormPatch {
-  readonly core?: Partial<InstrumentFormCoreFields>;
-  readonly payout?: Partial<SavingsAccountFormValues["payout"]>;
-  readonly routing?: Partial<SavingsAccountFormValues["routing"]>;
-  readonly capabilities?: Partial<SavingsAccountFormValues["capabilities"]>;
-  readonly savings?: Partial<SavingsAccountFormValues["savings"]>;
-}
-
-const withTermDepositPatch = (
+const withDraftPatch = (
   state: InstrumentFormState,
-  patch: TermDepositFormPatch,
-): InstrumentFormState => {
-  if (state.values.kind !== "term_deposit") {
-    throw new Error("Expected term_deposit form state");
-  }
-  return {
-    ...state,
-    values: {
-      ...state.values,
-      core: { ...state.values.core, ...patch.core },
-      payout: { ...state.values.payout, ...patch.payout },
-      routing: { ...state.values.routing, ...patch.routing },
-      capabilities: { ...state.values.capabilities, ...patch.capabilities },
-      deposit: { ...state.values.deposit, ...patch.deposit },
-    },
-  };
-};
-
-const withSavingsPatch = (
-  state: InstrumentFormState,
-  patch: SavingsFormPatch,
-): InstrumentFormState => {
-  if (state.values.kind !== "savings_account") {
-    throw new Error("Expected savings_account form state");
-  }
-  return {
-    ...state,
-    values: {
-      ...state.values,
-      core: { ...state.values.core, ...patch.core },
-      payout: { ...state.values.payout, ...patch.payout },
-      routing: { ...state.values.routing, ...patch.routing },
-      capabilities: { ...state.values.capabilities, ...patch.capabilities },
-      savings: { ...state.values.savings, ...patch.savings },
-    },
-  };
-};
+  patch: Partial<InstrumentFormDraft>,
+): InstrumentFormState => ({
+  ...state,
+  draft: { ...state.draft, ...patch },
+});
 
 const createSnapshot = (
   overrides: Partial<PortfolioSnapshot> = {},
@@ -144,36 +111,33 @@ describe("createInitialInstrumentFormState", () => {
 
     expect(initial.id).toBe("new-dep");
     expect(initial.isEdit).toBe(false);
-    expect(isPlannedFormValues(initial.values, "2026-10-01")).toBe(false);
-    expect(initial.values.kind).toBe("term_deposit");
-    if (initial.values.kind !== "term_deposit") return;
-    expect(initial.values.core.currency).toBe("USD");
-    expect(initial.values.core.startDate).toBe("2026-10-01");
-    expect(initial.values.core.balanceAnchorDate).toBe("2026-10-01");
-    expect(initial.values.core.balance).toBe("");
-    expect(initial.values.core.annualRate).toBe("");
-    expect(initial.values.payout).toEqual({
-      kind: "last_day_of_month",
-      day: "",
-    });
-    expect(initial.values.routing).toEqual({
-      kind: "withdraw",
-      targetInstrumentId: "",
-    });
-    expect(initial.values.deposit).toEqual({
+    expect(isPlannedFormDraft(initial.draft, "2026-10-01")).toBe(false);
+    expect(initial.draft).toEqual({
+      kind: "term_deposit",
+      name: "",
+      currency: "USD",
+      balance: "",
+      annualRate: "",
+      startDate: "2026-10-01",
+      balanceAnchorDate: "2026-10-01",
       maturityDate: "2027-04-01",
+      payoutScheduleKind: "last_day_of_month",
+      payoutDay: "",
+      accrualBasis: "daily_balance",
+      interestRoutingKind: "withdraw",
+      routingTargetInstrumentId: "",
       maturityActionKind: "withdraw",
       maturityTargetInstrumentId: "",
       rolloverAmount: "",
+      replenishable: false,
+      partialWithdrawalAllowed: false,
     });
 
     const result = validateInstrumentForm({
-      state: withTermDepositPatch(initial, {
-        core: {
-          name: "   ",
-          balance: "1 500,25",
-          annualRate: "4,5",
-        },
+      state: withDraftPatch(initial, {
+        name: "   ",
+        balance: "1 500,25",
+        annualRate: "4,5",
       }),
       snapshot: createSnapshot(),
     });
@@ -209,22 +173,17 @@ describe("createInitialInstrumentFormState", () => {
     });
 
     expect(depositState.isEdit).toBe(true);
-    expect(isPlannedFormValues(depositState.values, "2026-10-01")).toBe(true);
-    expect(depositState.values.kind).toBe("term_deposit");
-    if (depositState.values.kind === "term_deposit") {
-      expect(depositState.values.core.balance).toBe("250000");
-      expect(depositState.values.core.annualRate).toBe("14");
-      expect(depositState.values.payout).toEqual({
-        kind: "day_of_month",
-        day: "15",
-      });
-      expect(depositState.values.deposit).toEqual({
-        maturityDate: "2027-09-30",
-        maturityActionKind: "rollover",
-        maturityTargetInstrumentId: "next-1",
-        rolloverAmount: "100000",
-      });
-    }
+    expect(isPlannedFormDraft(depositState.draft, "2026-10-01")).toBe(true);
+    expect(depositState.draft.kind).toBe("term_deposit");
+    expect(depositState.draft.balance).toBe("250000");
+    expect(depositState.draft.annualRate).toBe("14");
+    expect(depositState.draft.payoutScheduleKind).toBe("day_of_month");
+    expect(depositState.draft.payoutDay).toBe("15");
+    expect(depositState.draft.accrualBasis).toBe("daily_balance");
+    expect(depositState.draft.maturityDate).toBe("2027-09-30");
+    expect(depositState.draft.maturityActionKind).toBe("rollover");
+    expect(depositState.draft.maturityTargetInstrumentId).toBe("next-1");
+    expect(depositState.draft.rolloverAmount).toBe("100000");
 
     const savings = createSavingsAccount({
       id: "sav-edit",
@@ -240,81 +199,72 @@ describe("createInitialInstrumentFormState", () => {
     });
 
     expect(savingsState.isEdit).toBe(true);
-    expect(isPlannedFormValues(savingsState.values, "2026-10-01")).toBe(false);
-    expect(savingsState.values.kind).toBe("savings_account");
-    if (savingsState.values.kind === "savings_account") {
-      expect(savingsState.values.savings.accrualBasis).toBe(
-        "min_monthly_balance",
-      );
-      expect(savingsState.values.payout).toEqual({
-        kind: "first_day_of_month",
-        day: "",
-      });
-      expect(savingsState.values.routing).toEqual({
-        kind: "capitalize",
-        targetInstrumentId: "",
-      });
-    }
+    expect(isPlannedFormDraft(savingsState.draft, "2026-10-01")).toBe(false);
+    expect(savingsState.draft.kind).toBe("savings_account");
+    expect(savingsState.draft.accrualBasis).toBe("min_monthly_balance");
+    expect(savingsState.draft.payoutScheduleKind).toBe("first_day_of_month");
+    expect(savingsState.draft.payoutDay).toBe("");
+    expect(savingsState.draft.interestRoutingKind).toBe("capitalize");
+    expect(savingsState.draft.routingTargetInstrumentId).toBe("");
+    expect(savingsState.draft.maturityDate).toBe("");
+    expect(savingsState.draft.maturityActionKind).toBe("withdraw");
+    expect(savingsState.draft.maturityTargetInstrumentId).toBe("");
+    expect(savingsState.draft.rolloverAmount).toBe("");
   });
 });
 
 describe("Variant A transitions and dirty tracking", () => {
   it("applies savings smart defaults in create mode and preserves fields on edit-mode kind switches", () => {
-    const createDeposit = withTermDepositPatch(
+    const createDeposit = withDraftPatch(
       createInitialInstrumentFormState({
         calculationAnchorDate: "2026-10-01",
         createId: () => "sav-new",
       }),
-      { core: { balance: "50000" } },
-    );
+      { balance: "50000" },
+    ).draft;
 
     expect(
-      applyInstrumentKindChange(createDeposit, "term_deposit", "2026-10-01"),
+      applyInstrumentKindChange(
+        createDeposit,
+        false,
+        "term_deposit",
+        "2026-10-01",
+      ),
     ).toBe(createDeposit);
 
     const createSavings = applyInstrumentKindChange(
       createDeposit,
+      false,
       "savings_account",
       "2026-10-01",
     );
-    expect(createSavings.values.kind).toBe("savings_account");
-    if (createSavings.values.kind === "savings_account") {
-      expect(createSavings.values.core.balance).toBe("50000");
-      expect(createSavings.values.savings.accrualBasis).toBe("daily_balance");
-      expect(createSavings.values.payout).toEqual({
-        kind: "first_day_of_month",
-        day: "",
-      });
-      expect(createSavings.values.capabilities).toEqual({
-        replenishable: true,
-        partialWithdrawalAllowed: true,
-      });
-      expect(createSavings.values.routing).toEqual({
-        kind: "capitalize",
-        targetInstrumentId: "",
-      });
-    }
+    expect(createSavings.kind).toBe("savings_account");
+    expect(createSavings.balance).toBe("50000");
+    expect(createSavings.accrualBasis).toBe("daily_balance");
+    expect(createSavings.payoutScheduleKind).toBe("first_day_of_month");
+    expect(createSavings.payoutDay).toBe("");
+    expect(createSavings.replenishable).toBe(true);
+    expect(createSavings.partialWithdrawalAllowed).toBe(true);
+    expect(createSavings.interestRoutingKind).toBe("capitalize");
+    expect(createSavings.routingTargetInstrumentId).toBe("");
 
     const backToDeposit = applyInstrumentKindChange(
       createSavings,
+      false,
       "term_deposit",
       "2026-10-01",
     );
-    expect(backToDeposit.values.kind).toBe("term_deposit");
-    if (backToDeposit.values.kind === "term_deposit") {
-      expect(backToDeposit.values.core.balance).toBe("50000");
-      expect(backToDeposit.values.payout).toEqual({
-        kind: "first_day_of_month",
-        day: "",
-      });
-      expect(backToDeposit.values.routing.kind).toBe("capitalize");
-      expect(backToDeposit.values.deposit).toEqual({
-        maturityDate: "2027-04-01",
-        maturityActionKind: "withdraw",
-        maturityTargetInstrumentId: "",
-        rolloverAmount: "",
-      });
-    }
+    expect(backToDeposit.kind).toBe("term_deposit");
+    expect(backToDeposit.balance).toBe("50000");
+    expect(backToDeposit.payoutScheduleKind).toBe("last_day_of_month");
+    expect(backToDeposit.payoutDay).toBe("");
+    expect(backToDeposit.interestRoutingKind).toBe("withdraw");
+    expect(backToDeposit.replenishable).toBe(false);
+    expect(backToDeposit.partialWithdrawalAllowed).toBe(false);
+    expect(backToDeposit.maturityDate).toBe("2027-04-01");
+    expect(backToDeposit.maturityActionKind).toBe("withdraw");
+    expect(backToDeposit.maturityTargetInstrumentId).toBe("");
+    expect(backToDeposit.rolloverAmount).toBe("");
 
     const atMaturityDeposit = createTermDeposit({
       id: "dep-mat",
@@ -327,22 +277,17 @@ describe("Variant A transitions and dirty tracking", () => {
       instrument: atMaturityDeposit,
     });
     const convertedEdit = applyInstrumentKindChange(
-      editDeposit,
+      editDeposit.draft,
+      true,
       "savings_account",
       "2026-10-01",
     );
-    expect(convertedEdit.values.kind).toBe("savings_account");
-    if (convertedEdit.values.kind === "savings_account") {
-      expect(convertedEdit.values.payout).toEqual({
-        kind: "first_day_of_month",
-        day: "",
-      });
-      expect(convertedEdit.values.routing.kind).toBe("withdraw");
-      expect(convertedEdit.values.capabilities).toEqual({
-        replenishable: false,
-        partialWithdrawalAllowed: false,
-      });
-    }
+    expect(convertedEdit.kind).toBe("savings_account");
+    expect(convertedEdit.payoutScheduleKind).toBe("first_day_of_month");
+    expect(convertedEdit.payoutDay).toBe("");
+    expect(convertedEdit.interestRoutingKind).toBe("withdraw");
+    expect(convertedEdit.replenishable).toBe(false);
+    expect(convertedEdit.partialWithdrawalAllowed).toBe(false);
 
     const dayOfMonthDeposit = createTermDeposit({
       id: "dep-day",
@@ -352,100 +297,177 @@ describe("Variant A transitions and dirty tracking", () => {
       createInitialInstrumentFormState({
         calculationAnchorDate: "2026-10-01",
         instrument: dayOfMonthDeposit,
-      }),
+      }).draft,
+      true,
       "savings_account",
       "2026-10-01",
     );
-    expect(convertedDayEdit.values.payout).toEqual({
-      kind: "day_of_month",
-      day: "12",
-    });
+    expect(convertedDayEdit.payoutScheduleKind).toBe("day_of_month");
+    expect(convertedDayEdit.payoutDay).toBe("12");
+  });
+
+  it("enforces appliesTo guards and dependent resets in applyDraftFieldChange", () => {
+    const createDeposit = createInitialInstrumentFormState({
+      calculationAnchorDate: "2026-10-01",
+      createId: () => "draft-field",
+    }).draft;
+
+    expect(
+      applyDraftFieldChange(
+        createDeposit,
+        "accrualBasis",
+        "min_monthly_balance",
+      ),
+    ).toBe(createDeposit);
+
+    const withDay = applyDraftFieldChange(
+      applyDraftFieldChange(
+        createDeposit,
+        "payoutScheduleKind",
+        "day_of_month",
+      ),
+      "payoutDay",
+      "15",
+    );
+    expect(withDay.payoutDay).toBe("15");
+    expect(
+      applyDraftFieldChange(withDay, "payoutScheduleKind", "day_of_month")
+        .payoutDay,
+    ).toBe("15");
+    const resetDay = applyDraftFieldChange(
+      withDay,
+      "payoutScheduleKind",
+      "last_day_of_month",
+    );
+    expect(resetDay.payoutDay).toBe("");
+
+    const withRoutingTarget = applyDraftFieldChange(
+      applyDraftFieldChange(createDeposit, "interestRoutingKind", "transfer"),
+      "routingTargetInstrumentId",
+      "sav-1",
+    );
+    expect(
+      applyDraftFieldChange(
+        withRoutingTarget,
+        "interestRoutingKind",
+        "capitalize",
+      ).routingTargetInstrumentId,
+    ).toBe("");
+
+    const withRollover = applyDraftFieldChange(
+      applyDraftFieldChange(
+        applyDraftFieldChange(createDeposit, "maturityActionKind", "rollover"),
+        "maturityTargetInstrumentId",
+        "dep-next",
+      ),
+      "rolloverAmount",
+      "50000",
+    );
+    const toTransfer = applyDraftFieldChange(
+      withRollover,
+      "maturityActionKind",
+      "transfer",
+    );
+    expect(toTransfer.maturityTargetInstrumentId).toBe("dep-next");
+    expect(toTransfer.rolloverAmount).toBe("");
+
+    const toWithdraw = applyDraftFieldChange(
+      withRollover,
+      "maturityActionKind",
+      "withdraw",
+    );
+    expect(toWithdraw.maturityTargetInstrumentId).toBe("");
+    expect(toWithdraw.rolloverAmount).toBe("");
+
+    const savingsDraft = applyInstrumentKindChange(
+      createDeposit,
+      false,
+      "savings_account",
+      "2026-10-01",
+    );
+    expect(
+      applyDraftFieldChange(savingsDraft, "maturityDate", "2028-01-01"),
+    ).toBe(savingsDraft);
+    expect(
+      applyDraftFieldChange(savingsDraft, "payoutScheduleKind", "at_maturity"),
+    ).toBe(savingsDraft);
   });
 
   it("synchronizes planned state, balanceAnchorDate, and maturityDate on startDate edits and enforces min_monthly_balance pairing", () => {
-    const base = withTermDepositPatch(
+    const base = withDraftPatch(
       createInitialInstrumentFormState({
         calculationAnchorDate: "2026-10-01",
         createId: () => "inst-sync",
       }),
       {
-        core: {
-          startDate: "2026-08-01",
-          balanceAnchorDate: "2026-09-20",
-          balance: "75000",
-        },
-        deposit: { maturityDate: "2026-11-01" },
+        startDate: "2026-08-01",
+        balanceAnchorDate: "2026-09-20",
+        balance: "75000",
+        maturityDate: "2026-11-01",
       },
-    );
+    ).draft;
 
     const activeShift = applyInstrumentStartDateChange(
       base,
       "2026-09-01",
       "2026-10-01",
     );
-    expect(activeShift.values.core.balanceAnchorDate).toBe("2026-09-20");
-    if (activeShift.values.kind === "term_deposit") {
-      expect(activeShift.values.deposit.maturityDate).toBe("2026-11-01");
-    }
+    expect(activeShift.balanceAnchorDate).toBe("2026-09-20");
+    expect(activeShift.maturityDate).toBe("2026-11-01");
 
     const invalidDate = applyInstrumentStartDateChange(
       activeShift,
       "2026-02-30",
       "2026-10-01",
     );
-    expect(invalidDate.values.core.startDate).toBe("2026-02-30");
-    expect(invalidDate.values.core.balanceAnchorDate).toBe("2026-09-20");
+    expect(invalidDate.startDate).toBe("2026-02-30");
+    expect(invalidDate.balanceAnchorDate).toBe("2026-09-20");
 
     const futureStart = applyInstrumentStartDateChange(
       activeShift,
       "2026-12-15",
       "2026-10-01",
     );
-    expect(isPlannedFormValues(futureStart.values, "2026-10-01")).toBe(true);
-    expect(futureStart.values.core.balanceAnchorDate).toBe("2026-12-15");
-    expect(futureStart.values.core.balance).toBe("75000");
-    if (futureStart.values.kind === "term_deposit") {
-      expect(futureStart.values.deposit.maturityDate).toBe("2027-06-15");
-    }
+    expect(isPlannedFormDraft(futureStart, "2026-10-01")).toBe(true);
+    expect(futureStart.balanceAnchorDate).toBe("2026-12-15");
+    expect(futureStart.balance).toBe("75000");
+    expect(futureStart.maturityDate).toBe("2027-06-15");
 
     const backToActive = applyInstrumentStartDateChange(
       futureStart,
       "2026-09-01",
       "2026-10-01",
     );
-    expect(isPlannedFormValues(backToActive.values, "2026-10-01")).toBe(false);
-    expect(backToActive.values.core.balanceAnchorDate).toBe("2026-10-01");
+    expect(isPlannedFormDraft(backToActive, "2026-10-01")).toBe(false);
+    expect(backToActive.balanceAnchorDate).toBe("2026-10-01");
 
     const plannedSavings = applyInstrumentKindChange(
       futureStart,
+      false,
       "savings_account",
       "2026-10-01",
     );
-    expect(isPlannedFormValues(plannedSavings.values, "2026-10-01")).toBe(true);
+    expect(isPlannedFormDraft(plannedSavings, "2026-10-01")).toBe(true);
 
     const minMonthly = applyAccrualBasisChange(
-      withSavingsPatch(plannedSavings, {
-        payout: { kind: "last_day_of_month", day: "" },
-      }),
+      {
+        ...plannedSavings,
+        payoutScheduleKind: "last_day_of_month",
+        payoutDay: "",
+      },
       "min_monthly_balance",
     );
-    expect(minMonthly.values.kind).toBe("savings_account");
-    if (minMonthly.values.kind === "savings_account") {
-      expect(minMonthly.values.savings.accrualBasis).toBe(
-        "min_monthly_balance",
-      );
-      expect(minMonthly.values.payout).toEqual({
-        kind: "first_day_of_month",
-        day: "",
-      });
-    }
+    expect(minMonthly.kind).toBe("savings_account");
+    expect(minMonthly.accrualBasis).toBe("min_monthly_balance");
+    expect(minMonthly.payoutScheduleKind).toBe("first_day_of_month");
+    expect(minMonthly.payoutDay).toBe("");
 
     expect(applyAccrualBasisChange(futureStart, "min_monthly_balance")).toBe(
       futureStart,
     );
   });
 
-  it("ignores inactive sub-fields and detects active edits in isInstrumentFormDirty", () => {
+  it("ignores inactive and kind-inapplicable fields and handles kind round-trips in isInstrumentDraftDirty", () => {
     const deposit = createTermDeposit({
       id: "dep-dirty",
       payoutSchedule: { kind: "last_day_of_month" },
@@ -455,32 +477,66 @@ describe("Variant A transitions and dirty tracking", () => {
     const depositInitial = createInitialInstrumentFormState({
       calculationAnchorDate: "2026-10-01",
       instrument: deposit,
-    });
-    const depositWithHiddenEdits = withTermDepositPatch(depositInitial, {
-      payout: { day: "15" },
-      routing: { targetInstrumentId: "sav-other" },
-      deposit: {
-        maturityTargetInstrumentId: "sav-other",
-        rolloverAmount: "50000",
-      },
-    });
-    expect(isInstrumentFormDirty(depositInitial, depositWithHiddenEdits)).toBe(
+    }).draft;
+    const depositWithHiddenEdits: InstrumentFormDraft = {
+      ...depositInitial,
+      payoutDay: "15",
+      routingTargetInstrumentId: "sav-other",
+      maturityTargetInstrumentId: "sav-other",
+      rolloverAmount: "50000",
+    };
+    expect(isInstrumentDraftDirty(depositInitial, depositWithHiddenEdits)).toBe(
       false,
     );
 
     const depositWithKindChange = applyInstrumentKindChange(
       depositInitial,
+      true,
       "savings_account",
       "2026-10-01",
     );
-    expect(isInstrumentFormDirty(depositInitial, depositWithKindChange)).toBe(
+    expect(isInstrumentDraftDirty(depositInitial, depositWithKindChange)).toBe(
       true,
     );
+    expect(
+      isInstrumentDraftDirty(depositInitial, {
+        ...depositWithKindChange,
+        name: "Renamed Savings",
+      }),
+    ).toBe(true);
 
-    const depositWithNameEdit = withTermDepositPatch(depositInitial, {
-      core: { name: "Renamed" },
-    });
-    expect(isInstrumentFormDirty(depositInitial, depositWithNameEdit)).toBe(
+    const depositRoundTrip = applyInstrumentKindChange(
+      depositWithKindChange,
+      true,
+      "term_deposit",
+      "2026-10-01",
+    );
+    expect(isInstrumentDraftDirty(depositInitial, depositRoundTrip)).toBe(
+      false,
+    );
+
+    const createInitial = createInitialInstrumentFormState({
+      calculationAnchorDate: "2026-10-01",
+      createId: () => "dep-roundtrip",
+    }).draft;
+    const createRoundTrip = applyInstrumentKindChange(
+      applyInstrumentKindChange(
+        createInitial,
+        false,
+        "savings_account",
+        "2026-10-01",
+      ),
+      false,
+      "term_deposit",
+      "2026-10-01",
+    );
+    expect(isInstrumentDraftDirty(createInitial, createRoundTrip)).toBe(false);
+
+    const depositWithNameEdit: InstrumentFormDraft = {
+      ...depositInitial,
+      name: "Renamed",
+    };
+    expect(isInstrumentDraftDirty(depositInitial, depositWithNameEdit)).toBe(
       true,
     );
 
@@ -492,12 +548,32 @@ describe("Variant A transitions and dirty tracking", () => {
     const savingsInitial = createInitialInstrumentFormState({
       calculationAnchorDate: "2026-10-01",
       instrument: savings,
-    });
-    const savingsWithHiddenEdits = withSavingsPatch(savingsInitial, {
-      payout: { day: "10" },
-      routing: { targetInstrumentId: "sav-other" },
-    });
-    expect(isInstrumentFormDirty(savingsInitial, savingsWithHiddenEdits)).toBe(
+    }).draft;
+    const savingsWithHiddenEdits: InstrumentFormDraft = {
+      ...savingsInitial,
+      payoutDay: "10",
+      routingTargetInstrumentId: "sav-other",
+      maturityDate: "2030-01-01",
+      maturityActionKind: "rollover",
+      maturityTargetInstrumentId: "dep-other",
+      rolloverAmount: "10000",
+    };
+    expect(isInstrumentDraftDirty(savingsInitial, savingsWithHiddenEdits)).toBe(
+      false,
+    );
+
+    const savingsRoundTrip = applyInstrumentKindChange(
+      applyInstrumentKindChange(
+        savingsInitial,
+        true,
+        "term_deposit",
+        "2026-10-01",
+      ),
+      true,
+      "savings_account",
+      "2026-10-01",
+    );
+    expect(isInstrumentDraftDirty(savingsInitial, savingsRoundTrip)).toBe(
       false,
     );
 
@@ -505,7 +581,7 @@ describe("Variant A transitions and dirty tracking", () => {
       savingsInitial,
       "min_monthly_balance",
     );
-    expect(isInstrumentFormDirty(savingsInitial, savingsWithBasisEdit)).toBe(
+    expect(isInstrumentDraftDirty(savingsInitial, savingsWithBasisEdit)).toBe(
       true,
     );
   });
@@ -532,9 +608,7 @@ describe("validateInstrumentForm numeric, date, and schedule invariants", () => 
     );
 
     const badValues = validateInstrumentForm({
-      state: withTermDepositPatch(base, {
-        core: { balance: "-10", annualRate: "1000.01" },
-      }),
+      state: withDraftPatch(base, { balance: "-10", annualRate: "1000.01" }),
       snapshot: createSnapshot(),
     });
     expect(badValues.ok).toBe(false);
@@ -547,9 +621,7 @@ describe("validateInstrumentForm numeric, date, and schedule invariants", () => 
     );
 
     const sciValues = validateInstrumentForm({
-      state: withTermDepositPatch(base, {
-        core: { balance: "1e5", annualRate: "NaN" },
-      }),
+      state: withDraftPatch(base, { balance: "1e5", annualRate: "NaN" }),
       snapshot: createSnapshot(),
     });
     expect(sciValues.ok).toBe(false);
@@ -562,9 +634,7 @@ describe("validateInstrumentForm numeric, date, and schedule invariants", () => 
     );
 
     const maxRateValid = validateInstrumentForm({
-      state: withTermDepositPatch(base, {
-        core: { balance: "0", annualRate: "1000" },
-      }),
+      state: withDraftPatch(base, { balance: "0", annualRate: "1000" }),
       snapshot: createSnapshot(),
     });
     expect(maxRateValid.ok).toBe(true);
@@ -575,14 +645,13 @@ describe("validateInstrumentForm numeric, date, and schedule invariants", () => 
       calculationAnchorDate: "2026-10-01",
       createId: () => "dep-dates",
     });
-    const validBase = withTermDepositPatch(base, {
-      core: { balance: "10000", annualRate: "10" },
+    const validBase = withDraftPatch(base, {
+      balance: "10000",
+      annualRate: "10",
     });
 
     const maturityBeforeStart = validateInstrumentForm({
-      state: withTermDepositPatch(validBase, {
-        deposit: { maturityDate: "2026-10-01" },
-      }),
+      state: withDraftPatch(validBase, { maturityDate: "2026-10-01" }),
       snapshot: createSnapshot(),
     });
     expect(maturityBeforeStart.ok).toBe(false);
@@ -593,11 +662,9 @@ describe("validateInstrumentForm numeric, date, and schedule invariants", () => 
     }
 
     const anchorBeforeStart = validateInstrumentForm({
-      state: withTermDepositPatch(validBase, {
-        core: {
-          startDate: "2026-08-01",
-          balanceAnchorDate: "2026-07-31",
-        },
+      state: withDraftPatch(validBase, {
+        startDate: "2026-08-01",
+        balanceAnchorDate: "2026-07-31",
       }),
       snapshot: createSnapshot(),
     });
@@ -609,11 +676,9 @@ describe("validateInstrumentForm numeric, date, and schedule invariants", () => 
     }
 
     const anchorAfterCalc = validateInstrumentForm({
-      state: withTermDepositPatch(validBase, {
-        core: {
-          startDate: "2026-08-01",
-          balanceAnchorDate: "2026-10-02",
-        },
+      state: withDraftPatch(validBase, {
+        startDate: "2026-08-01",
+        balanceAnchorDate: "2026-10-02",
       }),
       snapshot: createSnapshot(),
     });
@@ -626,11 +691,9 @@ describe("validateInstrumentForm numeric, date, and schedule invariants", () => 
     }
 
     const anchorTooOld = validateInstrumentForm({
-      state: withTermDepositPatch(validBase, {
-        core: {
-          startDate: "2016-01-01",
-          balanceAnchorDate: "2016-09-30",
-        },
+      state: withDraftPatch(validBase, {
+        startDate: "2016-01-01",
+        balanceAnchorDate: "2016-09-30",
       }),
       snapshot: createSnapshot(),
     });
@@ -643,22 +706,18 @@ describe("validateInstrumentForm numeric, date, and schedule invariants", () => 
     }
 
     const anchorExactBoundary = validateInstrumentForm({
-      state: withTermDepositPatch(validBase, {
-        core: {
-          startDate: "2016-01-01",
-          balanceAnchorDate: "2016-10-01",
-        },
+      state: withDraftPatch(validBase, {
+        startDate: "2016-01-01",
+        balanceAnchorDate: "2016-10-01",
       }),
       snapshot: createSnapshot(),
     });
     expect(anchorExactBoundary.ok).toBe(true);
 
     const plannedMismatch = validateInstrumentForm({
-      state: withTermDepositPatch(validBase, {
-        core: {
-          startDate: "2026-11-01",
-          balanceAnchorDate: "2026-10-01",
-        },
+      state: withDraftPatch(validBase, {
+        startDate: "2026-11-01",
+        balanceAnchorDate: "2026-10-01",
       }),
       snapshot: createSnapshot(),
     });
@@ -675,14 +734,21 @@ describe("validateInstrumentForm numeric, date, and schedule invariants", () => 
       calculationAnchorDate: "2026-10-01",
       createId: () => "sav-sched",
     });
-    const savings = withSavingsPatch(
-      applyInstrumentKindChange(base, "savings_account", "2026-10-01"),
-      { core: { balance: "50000", annualRate: "12" } },
+    const savingsDraft = applyInstrumentKindChange(
+      base.draft,
+      false,
+      "savings_account",
+      "2026-10-01",
+    );
+    const savings = withDraftPatch(
+      { ...base, draft: savingsDraft },
+      { balance: "50000", annualRate: "12" },
     );
 
     const invalidDay = validateInstrumentForm({
-      state: withSavingsPatch(savings, {
-        payout: { kind: "day_of_month", day: "32" },
+      state: withDraftPatch(savings, {
+        payoutScheduleKind: "day_of_month",
+        payoutDay: "32",
       }),
       snapshot: createSnapshot(),
     });
@@ -694,9 +760,10 @@ describe("validateInstrumentForm numeric, date, and schedule invariants", () => 
     }
 
     const invalidMinMonthly = validateInstrumentForm({
-      state: withSavingsPatch(savings, {
-        savings: { accrualBasis: "min_monthly_balance" },
-        payout: { kind: "last_day_of_month", day: "" },
+      state: withDraftPatch(savings, {
+        accrualBasis: "min_monthly_balance",
+        payoutScheduleKind: "last_day_of_month",
+        payoutDay: "",
       }),
       snapshot: createSnapshot(),
     });
@@ -708,7 +775,7 @@ describe("validateInstrumentForm numeric, date, and schedule invariants", () => 
     }
   });
 
-  it("parseSavingsPayout returns undefined and collects payoutScheduleKind and payoutDay errors for disallowed min_monthly_balance payouts", () => {
+  it("parseSavingsPayout rejects at_maturity defensively and collects payoutScheduleKind and payoutDay errors for disallowed min_monthly_balance payouts", () => {
     const recordTo = (
       errors: Partial<
         Record<
@@ -722,6 +789,33 @@ describe("validateInstrumentForm numeric, date, and schedule invariants", () => 
       };
     };
 
+    const baseSavingsDraft = applyInstrumentKindChange(
+      createInitialInstrumentFormState({
+        calculationAnchorDate: "2026-10-01",
+        createId: () => "sav-parse",
+      }).draft,
+      false,
+      "savings_account",
+      "2026-10-01",
+    );
+
+    const atMaturityErrors: Partial<
+      Record<
+        InstrumentFormFieldName,
+        InstrumentFormFieldErrors[InstrumentFormFieldName]
+      >
+    > = {};
+    const atMaturityResult = parseSavingsPayout(
+      { ...baseSavingsDraft, payoutScheduleKind: "at_maturity" },
+      recordTo(atMaturityErrors),
+    );
+    expect(atMaturityResult).toBeUndefined();
+    expect(atMaturityErrors).toEqual({
+      payoutScheduleKind: {
+        key: "portfolio.validation.savingsAtMaturityInvalid",
+      },
+    });
+
     const lastDayErrors: Partial<
       Record<
         InstrumentFormFieldName,
@@ -729,8 +823,12 @@ describe("validateInstrumentForm numeric, date, and schedule invariants", () => 
       >
     > = {};
     const lastDayResult = parseSavingsPayout(
-      { kind: "last_day_of_month", day: "" },
-      "min_monthly_balance",
+      {
+        ...baseSavingsDraft,
+        accrualBasis: "min_monthly_balance",
+        payoutScheduleKind: "last_day_of_month",
+        payoutDay: "",
+      },
       recordTo(lastDayErrors),
     );
     expect(lastDayResult).toBeUndefined();
@@ -747,8 +845,12 @@ describe("validateInstrumentForm numeric, date, and schedule invariants", () => 
       >
     > = {};
     const dayOfMonthResult = parseSavingsPayout(
-      { kind: "day_of_month", day: "99" },
-      "min_monthly_balance",
+      {
+        ...baseSavingsDraft,
+        accrualBasis: "min_monthly_balance",
+        payoutScheduleKind: "day_of_month",
+        payoutDay: "99",
+      },
       recordTo(dayOfMonthErrors),
     );
     expect(dayOfMonthResult).toBeUndefined();
@@ -769,12 +871,12 @@ describe("validateInstrumentForm numeric, date, and schedule invariants", () => 
         throw new RangeError("Unexpected invariant mismatch");
       });
 
-    const validState = withTermDepositPatch(
+    const validState = withDraftPatch(
       createInitialInstrumentFormState({
         calculationAnchorDate: "2026-10-01",
         createId: () => "dep-defensive",
       }),
-      { core: { balance: "10000", annualRate: "10" } },
+      { balance: "10000", annualRate: "10" },
     );
 
     const result = validateInstrumentForm({
@@ -889,8 +991,9 @@ describe("compatible target filtering and routing/maturity validation", () => {
       instrument: savB,
     });
     const cycleResult = validateInstrumentForm({
-      state: withSavingsPatch(savBEdit, {
-        routing: { kind: "transfer", targetInstrumentId: "sav-a" },
+      state: withDraftPatch(savBEdit, {
+        interestRoutingKind: "transfer",
+        routingTargetInstrumentId: "sav-a",
       }),
       snapshot: createSnapshot({ instruments: [savA, savB] }),
     });
@@ -906,11 +1009,9 @@ describe("compatible target filtering and routing/maturity validation", () => {
       instrument: dep,
     });
     const badTransfer = validateInstrumentForm({
-      state: withTermDepositPatch(depEdit, {
-        deposit: {
-          maturityActionKind: "transfer",
-          maturityTargetInstrumentId: "sav-future",
-        },
+      state: withDraftPatch(depEdit, {
+        maturityActionKind: "transfer",
+        maturityTargetInstrumentId: "sav-future",
       }),
       snapshot: createSnapshot({ instruments: [dep, futureSavings] }),
     });
@@ -923,12 +1024,10 @@ describe("compatible target filtering and routing/maturity validation", () => {
     }
 
     const phaseOneBlocked = validateInstrumentForm({
-      state: withTermDepositPatch(depEdit, {
-        deposit: {
-          maturityActionKind: "rollover",
-          maturityTargetInstrumentId: "sav-future",
-          rolloverAmount: "0",
-        },
+      state: withDraftPatch(depEdit, {
+        maturityActionKind: "rollover",
+        maturityTargetInstrumentId: "sav-future",
+        rolloverAmount: "0",
       }),
       snapshot: createSnapshot({ instruments: [dep, futureSavings] }),
     });
@@ -941,12 +1040,10 @@ describe("compatible target filtering and routing/maturity validation", () => {
     }
 
     const phaseTwoRollover = validateInstrumentForm({
-      state: withTermDepositPatch(depEdit, {
-        deposit: {
-          maturityActionKind: "rollover",
-          maturityTargetInstrumentId: "sav-future",
-          rolloverAmount: "50000",
-        },
+      state: withDraftPatch(depEdit, {
+        maturityActionKind: "rollover",
+        maturityTargetInstrumentId: "sav-future",
+        rolloverAmount: "50000",
       }),
       snapshot: createSnapshot({ instruments: [dep, futureSavings] }),
     });
@@ -978,12 +1075,10 @@ describe("scoped cross-instrument and cashFlowRules validation", () => {
     });
 
     const brokenEdit = validateInstrumentForm({
-      state: withSavingsPatch(editBankE, {
-        core: { currency: "USD" },
-        capabilities: {
-          replenishable: false,
-          partialWithdrawalAllowed: false,
-        },
+      state: withDraftPatch(editBankE, {
+        currency: "USD",
+        replenishable: false,
+        partialWithdrawalAllowed: false,
       }),
       snapshot,
     });
@@ -1031,11 +1126,9 @@ describe("scoped cross-instrument and cashFlowRules validation", () => {
     });
 
     const shifted = validateInstrumentForm({
-      state: withTermDepositPatch(editRollover, {
-        core: {
-          startDate: "2027-01-05",
-          balanceAnchorDate: "2027-01-05",
-        },
+      state: withDraftPatch(editRollover, {
+        startDate: "2027-01-05",
+        balanceAnchorDate: "2027-01-05",
       }),
       snapshot: createSnapshot({ instruments }),
     });
@@ -1070,9 +1163,7 @@ describe("scoped cross-instrument and cashFlowRules validation", () => {
     });
 
     const result = validateInstrumentForm({
-      state: withSavingsPatch(editUnrelated, {
-        core: { annualRate: "12.5" },
-      }),
+      state: withDraftPatch(editUnrelated, { annualRate: "12.5" }),
       snapshot,
     });
 
@@ -1125,5 +1216,149 @@ describe("findInstrumentReferences", () => {
       maturitySources: [],
       cashFlowRules: [],
     });
+  });
+});
+
+describe("instrument-form-helpers", () => {
+  it("detects layer-2 field errors, dependent form errors, and builds stable error keys", () => {
+    expect(
+      hasLayerTwoFieldError({
+        balance: { key: "portfolio.validation.balanceRequired" },
+      }),
+    ).toBe(false);
+    expect(
+      hasLayerTwoFieldError({
+        balance: { key: "portfolio.validation.balanceRequired" },
+        payoutDay: { key: "portfolio.validation.payoutDayInvalid" },
+      }),
+    ).toBe(true);
+
+    expect(hasDependentFormError([{ key: "portfolio.toast.saveFailed" }])).toBe(
+      false,
+    );
+    expect(
+      hasDependentFormError([
+        {
+          key: "portfolio.validation.dependentCurrencyChange",
+          params: { dependents: "Bank A" },
+        },
+      ]),
+    ).toBe(true);
+
+    expect(getFormErrorKey({ key: "portfolio.toast.saveFailed" })).toBe(
+      "portfolio.toast.saveFailed",
+    );
+    expect(
+      getFormErrorKey({
+        key: "portfolio.validation.maturityTargetUnavailable",
+        params: { date: "2027-01-15" },
+      }),
+    ).toBe("portfolio.validation.maturityTargetUnavailable:date=2027-01-15");
+  });
+
+  it("builds pure localized select options without global translator state", () => {
+    const enT = createTranslator("en");
+    const ruT = createTranslator("ru");
+
+    const kindOptions = buildInstrumentKindOptions(enT);
+    expect(kindOptions.items.map((item) => item.value)).toEqual([
+      "term_deposit",
+      "savings_account",
+    ]);
+    expect(kindOptions.getSelected("savings_account")?.label).toBe(
+      enT("portfolio.form.kind.savings"),
+    );
+
+    const ruCurrencyOptions = buildCurrencyOptions(ruT);
+    expect(ruCurrencyOptions.getSelected("RUB")?.label).toBe(
+      `RUB - ${ruT("currencies.RUB")}`,
+    );
+
+    expect(
+      buildPayoutScheduleOptions("term_deposit", enT).items.map(
+        (item) => item.value,
+      ),
+    ).toEqual([
+      "first_day_of_month",
+      "last_day_of_month",
+      "day_of_month",
+      "at_maturity",
+    ]);
+    expect(
+      buildPayoutScheduleOptions("savings_account", enT).items.map(
+        (item) => item.value,
+      ),
+    ).toEqual(["first_day_of_month", "last_day_of_month", "day_of_month"]);
+
+    expect(
+      buildAccrualBasisOptions(enT).items.map((item) => item.value),
+    ).toEqual(["daily_balance", "min_monthly_balance"]);
+    expect(
+      buildInterestRoutingOptions(enT).items.map((item) => item.value),
+    ).toEqual(["capitalize", "transfer", "withdraw"]);
+    expect(
+      buildMaturityActionOptions(enT).items.map((item) => item.value),
+    ).toEqual(["withdraw", "transfer", "rollover"]);
+
+    const savTarget = createSavingsAccount({
+      id: "sav-target",
+      name: "Main Savings",
+      currency: "RUB",
+    });
+    const targetOptions = buildTargetInstrumentOptions([savTarget], enT);
+    expect(targetOptions.items).toEqual([
+      { value: "sav-target", label: "Main Savings (RUB)" },
+    ]);
+  });
+
+  it("builds rules summaries and resolves anchor/maturity minimum dates", () => {
+    const enT = createTranslator("en");
+    const target = createSavingsAccount({
+      id: "sav-1",
+      name: "Reserve",
+      currency: "RUB",
+    });
+    const baseDeposit = createInitialInstrumentFormState({
+      calculationAnchorDate: "2026-10-01",
+      createId: () => "dep-sum",
+    }).draft;
+
+    expect(buildRulesSummary(baseDeposit, [target], enT)).toBe(
+      "Last day of month · Withdraws to idle cash · Fixed principal",
+    );
+
+    const savingsTransfer: InstrumentFormDraft = {
+      ...applyInstrumentKindChange(
+        baseDeposit,
+        false,
+        "savings_account",
+        "2026-10-01",
+      ),
+      payoutScheduleKind: "day_of_month",
+      payoutDay: "15",
+      accrualBasis: "min_monthly_balance",
+      interestRoutingKind: "transfer",
+      routingTargetInstrumentId: "sav-1",
+      replenishable: true,
+    };
+    expect(buildRulesSummary(savingsTransfer, [target], enT)).toBe(
+      "Day 15 of month · Min monthly balance · Transfers to Reserve · Replenishable",
+    );
+
+    const missingTransferTarget: InstrumentFormDraft = {
+      ...savingsTransfer,
+      payoutDay: "99",
+      routingTargetInstrumentId: "missing",
+    };
+    expect(buildRulesSummary(missingTransferTarget, [target], enT)).toBe(
+      "Day of month · Min monthly balance · Transfer to target · Replenishable",
+    );
+
+    expect(resolveAnchorMinDate("2026-08-01", "2026-10-01")).toBe("2026-08-01");
+    expect(resolveAnchorMinDate("2010-01-01", "2026-10-01")).toBe("2016-10-01");
+    expect(resolveAnchorMinDate("invalid", "2026-10-01")).toBe("2016-10-01");
+    expect(resolveMaturityMinDate("2026-10-01")).toBe("2026-10-02");
+    expect(resolveMaturityMinDate("9999-12-31")).toBeUndefined();
+    expect(resolveMaturityMinDate("invalid")).toBeUndefined();
   });
 });

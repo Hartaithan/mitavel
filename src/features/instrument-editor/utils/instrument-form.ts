@@ -3,15 +3,14 @@ import {
   formatPlainDecimal,
   formatRatioAsPercentInput,
 } from "@/features/form/utils/decimal-input";
-import { DEFAULT_TERM_MONTHS } from "@/features/instrument-editor/constants/instrument-form";
+import {
+  DEFAULT_TERM_MONTHS,
+  TERM_DEPOSIT_CREATE_DEFAULTS,
+} from "@/features/instrument-editor/constants/instrument-form";
 import type {
   CreateInstrumentFormStateParams,
-  InstrumentFormCoreFields,
-  InstrumentFormRoutingFields,
+  InstrumentFormDraft,
   InstrumentFormState,
-  SavingsAccountFormValues,
-  TermDepositFormValues,
-  TermDepositSpecificFormFields,
 } from "@/features/instrument-editor/models/instrument-form";
 import {
   getMaturityTargetId,
@@ -22,9 +21,9 @@ import type {
   InstrumentId,
   PayoutSchedule,
   ProjectionInstrument,
-  SavingsAccountInstrument,
   TermDepositInstrument,
 } from "@/features/projection-engine/models/instrument";
+import type { MaturityActionKind } from "@/features/projection-engine/models/maturity";
 import { addMonths } from "@/features/projection-engine/utils/calendar-date";
 import type { CurrencyCode } from "@/models/currency";
 import { isCurrencyCode } from "@/utils/currency";
@@ -39,24 +38,6 @@ const generateInstrumentId = (): InstrumentId => {
   return `inst-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 };
 
-const extractCoreFields = (
-  instrument: ProjectionInstrument,
-): InstrumentFormCoreFields => ({
-  name: instrument.name ?? "",
-  currency: instrument.currency,
-  balance: formatPlainDecimal(instrument.balance),
-  annualRate: formatRatioAsPercentInput(instrument.annualRate),
-  startDate: instrument.startDate,
-  balanceAnchorDate: instrument.balanceAnchorDate,
-});
-
-const extractRoutingFields = (
-  instrument: ProjectionInstrument,
-): InstrumentFormRoutingFields => ({
-  kind: instrument.interestRouting.kind,
-  targetInstrumentId: getRoutingTargetId(instrument) ?? "",
-});
-
 const extractPayoutDay = (payoutSchedule: PayoutSchedule): string => {
   if (payoutSchedule.kind === "day_of_month") {
     return String(payoutSchedule.day);
@@ -64,9 +45,16 @@ const extractPayoutDay = (payoutSchedule: PayoutSchedule): string => {
   return "";
 };
 
-const extractDepositFields = (
+interface ExtractedMaturityFields {
+  readonly maturityDate: string;
+  readonly maturityActionKind: MaturityActionKind;
+  readonly maturityTargetInstrumentId: string;
+  readonly rolloverAmount: string;
+}
+
+const extractMaturityFields = (
   instrument: TermDepositInstrument,
-): TermDepositSpecificFormFields => {
+): ExtractedMaturityFields => {
   const action = instrument.maturityAction;
   if (action === undefined) {
     return {
@@ -88,41 +76,43 @@ const extractDepositFields = (
   };
 };
 
-const createTermDepositFormValues = (
-  instrument: TermDepositInstrument,
-): TermDepositFormValues => ({
-  kind: "term_deposit",
-  core: extractCoreFields(instrument),
-  routing: extractRoutingFields(instrument),
-  capabilities: {
+const createDraftFromInstrument = (
+  instrument: ProjectionInstrument,
+): InstrumentFormDraft => {
+  const shared = {
+    name: instrument.name ?? "",
+    currency: instrument.currency,
+    balance: formatPlainDecimal(instrument.balance),
+    annualRate: formatRatioAsPercentInput(instrument.annualRate),
+    startDate: instrument.startDate,
+    balanceAnchorDate: instrument.balanceAnchorDate,
+    payoutScheduleKind: instrument.payoutSchedule.kind,
+    payoutDay: extractPayoutDay(instrument.payoutSchedule),
+    interestRoutingKind: instrument.interestRouting.kind,
+    routingTargetInstrumentId: getRoutingTargetId(instrument) ?? "",
     replenishable: instrument.capabilities.replenishable,
     partialWithdrawalAllowed: instrument.capabilities.partialWithdrawalAllowed,
-  },
-  payout: {
-    kind: instrument.payoutSchedule.kind,
-    day: extractPayoutDay(instrument.payoutSchedule),
-  },
-  deposit: extractDepositFields(instrument),
-});
+  };
 
-const createSavingsFormValues = (
-  instrument: SavingsAccountInstrument,
-): SavingsAccountFormValues => ({
-  kind: "savings_account",
-  core: extractCoreFields(instrument),
-  routing: extractRoutingFields(instrument),
-  capabilities: {
-    replenishable: instrument.capabilities.replenishable,
-    partialWithdrawalAllowed: instrument.capabilities.partialWithdrawalAllowed,
-  },
-  payout: {
-    kind: instrument.payoutSchedule.kind,
-    day: extractPayoutDay(instrument.payoutSchedule),
-  },
-  savings: {
+  if (isTermDeposit(instrument)) {
+    return {
+      ...shared,
+      kind: "term_deposit",
+      accrualBasis: "daily_balance",
+      ...extractMaturityFields(instrument),
+    };
+  }
+
+  return {
+    ...shared,
+    kind: "savings_account",
     accrualBasis: instrument.accrualBasis,
-  },
-});
+    maturityDate: "",
+    maturityActionKind: "withdraw",
+    maturityTargetInstrumentId: "",
+    rolloverAmount: "",
+  };
+};
 
 const resolveDefaultCurrency = (
   displayCurrency: CurrencyCode | undefined,
@@ -140,17 +130,10 @@ export const createInitialInstrumentFormState = ({
   createId,
 }: CreateInstrumentFormStateParams): InstrumentFormState => {
   if (instrument !== undefined) {
-    if (isTermDeposit(instrument)) {
-      return {
-        id: instrument.id,
-        isEdit: true,
-        values: createTermDepositFormValues(instrument),
-      };
-    }
     return {
       id: instrument.id,
       isEdit: true,
-      values: createSavingsFormValues(instrument),
+      draft: createDraftFromInstrument(instrument),
     };
   }
 
@@ -158,28 +141,16 @@ export const createInitialInstrumentFormState = ({
   return {
     id,
     isEdit: false,
-    values: {
+    draft: {
       kind: "term_deposit",
-      core: {
-        name: "",
-        currency: resolveDefaultCurrency(displayCurrency),
-        balance: "",
-        annualRate: "",
-        startDate: calculationAnchorDate,
-        balanceAnchorDate: calculationAnchorDate,
-      },
-      payout: { kind: "last_day_of_month", day: "" },
-      routing: { kind: "withdraw", targetInstrumentId: "" },
-      capabilities: {
-        replenishable: false,
-        partialWithdrawalAllowed: false,
-      },
-      deposit: {
-        maturityDate: addMonths(calculationAnchorDate, DEFAULT_TERM_MONTHS),
-        maturityActionKind: "withdraw",
-        maturityTargetInstrumentId: "",
-        rolloverAmount: "",
-      },
+      name: "",
+      currency: resolveDefaultCurrency(displayCurrency),
+      balance: "",
+      annualRate: "",
+      startDate: calculationAnchorDate,
+      balanceAnchorDate: calculationAnchorDate,
+      maturityDate: addMonths(calculationAnchorDate, DEFAULT_TERM_MONTHS),
+      ...TERM_DEPOSIT_CREATE_DEFAULTS,
     },
   };
 };

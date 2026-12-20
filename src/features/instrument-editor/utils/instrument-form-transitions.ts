@@ -1,15 +1,20 @@
 import {
   DEFAULT_TERM_MONTHS,
+  INSTRUMENT_FIELD_CONFIG,
+  INSTRUMENT_FORM_FIELD_NAMES,
+  KIND_RESET_FIELD_DEFAULTS,
   MIN_MONTHLY_REQUIRED_PAYOUT_KIND,
+  SAVINGS_CREATE_DEFAULTS,
+  TERM_DEPOSIT_CREATE_DEFAULTS,
 } from "@/features/instrument-editor/constants/instrument-form";
 import type {
-  InstrumentFormCoreFields,
-  InstrumentFormState,
-  InstrumentFormValues,
-  SavingsPayoutFormFields,
-  TermDepositPayoutFormFields,
+  InstrumentFormDraft,
+  InstrumentFormFieldName,
 } from "@/features/instrument-editor/models/instrument-form";
-import { isPlannedFormValues } from "@/features/instrument-editor/utils/instrument-predicates";
+import {
+  isFieldActiveInDraft,
+  isPlannedFormDraft,
+} from "@/features/instrument-editor/utils/instrument-predicates";
 import { isDateAfter } from "@/features/portfolio/utils/instrument-predicates";
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type {
@@ -20,6 +25,13 @@ import {
   addMonths,
   isValidCalendarDate,
 } from "@/features/projection-engine/utils/calendar-date";
+
+const DEPENDENT_BRANCH_FIELDS = [
+  "payoutDay",
+  "routingTargetInstrumentId",
+  "maturityTargetInstrumentId",
+  "rolloverAmount",
+] as const satisfies readonly InstrumentFormFieldName[];
 
 export const resolveMaturityDateAfterStart = (
   startDate: string,
@@ -35,165 +47,191 @@ export const resolveMaturityDateAfterStart = (
   return addMonths(validStart, DEFAULT_TERM_MONTHS);
 };
 
-const toSavingsPayoutFields = (
-  payout: TermDepositPayoutFormFields,
-): SavingsPayoutFormFields => {
-  if (payout.kind === "at_maturity") {
-    return { kind: "first_day_of_month", day: "" };
+export const applyDraftFieldChange = <K extends InstrumentFormFieldName>(
+  draft: InstrumentFormDraft,
+  field: K,
+  value: InstrumentFormDraft[K],
+): InstrumentFormDraft => {
+  const { appliesTo } = INSTRUMENT_FIELD_CONFIG[field];
+  if (appliesTo !== "all" && appliesTo !== draft.kind) return draft;
+
+  const nextDraft: InstrumentFormDraft = { ...draft, [field]: value };
+  if (
+    nextDraft.kind === "savings_account" &&
+    nextDraft.payoutScheduleKind === "at_maturity"
+  ) {
+    return draft;
   }
-  return { kind: payout.kind, day: payout.day };
+
+  let cleanedDraft: InstrumentFormDraft | undefined;
+  for (const dep of DEPENDENT_BRANCH_FIELDS) {
+    if (nextDraft[dep] === "" || isFieldActiveInDraft(dep, nextDraft)) continue;
+    cleanedDraft = { ...(cleanedDraft ?? nextDraft), [dep]: "" };
+  }
+  return cleanedDraft ?? nextDraft;
+};
+
+type KindResetField = keyof typeof KIND_RESET_FIELD_DEFAULTS;
+
+const isKindResetField = (
+  field: InstrumentFormFieldName,
+): field is KindResetField => field in KIND_RESET_FIELD_DEFAULTS;
+
+const applyKindResetDefault = <K extends KindResetField>(
+  draft: InstrumentFormDraft,
+  field: K,
+): InstrumentFormDraft => ({
+  ...draft,
+  [field]: KIND_RESET_FIELD_DEFAULTS[field],
+});
+
+const resetKindSpecificFields = (
+  draft: InstrumentFormDraft,
+  nextKind: InstrumentKind,
+): InstrumentFormDraft => {
+  let nextDraft = draft;
+  for (const field of INSTRUMENT_FORM_FIELD_NAMES) {
+    const meta = INSTRUMENT_FIELD_CONFIG[field];
+    if (
+      meta.resetOnKindChange !== true ||
+      meta.appliesTo !== nextKind ||
+      !isKindResetField(field)
+    ) {
+      continue;
+    }
+    nextDraft = applyKindResetDefault(nextDraft, field);
+  }
+  return nextDraft;
+};
+
+const toSavingsDraft = (
+  draft: InstrumentFormDraft,
+  isEdit: boolean,
+): InstrumentFormDraft => {
+  const resetDraft = resetKindSpecificFields(draft, "savings_account");
+  if (!isEdit) {
+    return {
+      ...resetDraft,
+      ...SAVINGS_CREATE_DEFAULTS,
+      kind: "savings_account",
+    };
+  }
+  const isAtMaturity = resetDraft.payoutScheduleKind === "at_maturity";
+  return {
+    ...resetDraft,
+    kind: "savings_account",
+    payoutScheduleKind: isAtMaturity
+      ? SAVINGS_CREATE_DEFAULTS.payoutScheduleKind
+      : resetDraft.payoutScheduleKind,
+    payoutDay: isAtMaturity ? "" : resetDraft.payoutDay,
+  };
+};
+
+const toTermDepositDraft = (
+  draft: InstrumentFormDraft,
+  isEdit: boolean,
+  calculationAnchorDate: CalendarDate,
+): InstrumentFormDraft => {
+  const resetDraft = resetKindSpecificFields(draft, "term_deposit");
+  const maturityDate = resolveMaturityDateAfterStart(
+    draft.startDate,
+    resetDraft.maturityDate,
+    calculationAnchorDate,
+  );
+  if (!isEdit) {
+    return {
+      ...resetDraft,
+      ...TERM_DEPOSIT_CREATE_DEFAULTS,
+      kind: "term_deposit",
+      maturityDate,
+    };
+  }
+  return {
+    ...resetDraft,
+    kind: "term_deposit",
+    maturityDate,
+  };
 };
 
 export const applyInstrumentKindChange = (
-  state: InstrumentFormState,
+  draft: InstrumentFormDraft,
+  isEdit: boolean,
   nextKind: InstrumentKind,
   calculationAnchorDate: CalendarDate,
-): InstrumentFormState => {
-  const { values } = state;
-  if (values.kind === nextKind) return state;
-
-  if (values.kind === "term_deposit") {
-    if (!state.isEdit) {
-      return {
-        ...state,
-        values: {
-          kind: "savings_account",
-          core: values.core,
-          payout: { kind: "first_day_of_month", day: "" },
-          routing: { kind: "capitalize", targetInstrumentId: "" },
-          capabilities: { replenishable: true, partialWithdrawalAllowed: true },
-          savings: { accrualBasis: "daily_balance" },
-        },
-      };
-    }
-    return {
-      ...state,
-      values: {
-        kind: "savings_account",
-        core: values.core,
-        payout: toSavingsPayoutFields(values.payout),
-        routing: values.routing,
-        capabilities: values.capabilities,
-        savings: { accrualBasis: "daily_balance" },
-      },
-    };
-  }
-
-  return {
-    ...state,
-    values: {
-      kind: "term_deposit",
-      core: values.core,
-      payout: values.payout,
-      routing: values.routing,
-      capabilities: values.capabilities,
-      deposit: {
-        maturityDate: resolveMaturityDateAfterStart(
-          values.core.startDate,
-          "",
-          calculationAnchorDate,
-        ),
-        maturityActionKind: "withdraw",
-        maturityTargetInstrumentId: "",
-        rolloverAmount: "",
-      },
-    },
-  };
+): InstrumentFormDraft => {
+  if (draft.kind === nextKind) return draft;
+  if (nextKind === "savings_account") return toSavingsDraft(draft, isEdit);
+  return toTermDepositDraft(draft, isEdit, calculationAnchorDate);
 };
 
-const updateStartDateValues = (
-  values: InstrumentFormValues,
+const updateStartDateDraft = (
+  draft: InstrumentFormDraft,
   nextStartDate: CalendarDate,
   nextBalanceAnchorDate: string,
   calculationAnchorDate: CalendarDate,
-): InstrumentFormValues => {
-  const core: InstrumentFormCoreFields = {
-    ...values.core,
-    startDate: nextStartDate,
-    balanceAnchorDate: nextBalanceAnchorDate,
-  };
-  if (values.kind === "term_deposit") {
+): InstrumentFormDraft => {
+  if (draft.kind === "term_deposit") {
     return {
-      ...values,
-      core,
-      deposit: {
-        ...values.deposit,
-        maturityDate: resolveMaturityDateAfterStart(
-          nextStartDate,
-          values.deposit.maturityDate,
-          calculationAnchorDate,
-        ),
-      },
-    };
-  }
-  return { ...values, core };
-};
-
-export const applyInstrumentStartDateChange = (
-  state: InstrumentFormState,
-  nextStartDate: string,
-  calculationAnchorDate: CalendarDate,
-): InstrumentFormState => {
-  const { values } = state;
-  if (isDateAfter(nextStartDate, calculationAnchorDate)) {
-    return {
-      ...state,
-      values: updateStartDateValues(
-        values,
+      ...draft,
+      startDate: nextStartDate,
+      balanceAnchorDate: nextBalanceAnchorDate,
+      maturityDate: resolveMaturityDateAfterStart(
         nextStartDate,
-        nextStartDate,
+        draft.maturityDate,
         calculationAnchorDate,
       ),
     };
   }
-
-  if (!isValidCalendarDate(nextStartDate)) {
-    return {
-      ...state,
-      values: {
-        ...values,
-        core: { ...values.core, startDate: nextStartDate },
-      },
-    };
-  }
-
-  let nextBalanceAnchorDate = values.core.balanceAnchorDate;
-  if (isPlannedFormValues(values, calculationAnchorDate)) {
-    nextBalanceAnchorDate = calculationAnchorDate;
-  }
-
   return {
-    ...state,
-    values: updateStartDateValues(
-      values,
-      nextStartDate,
-      nextBalanceAnchorDate,
-      calculationAnchorDate,
-    ),
+    ...draft,
+    startDate: nextStartDate,
+    balanceAnchorDate: nextBalanceAnchorDate,
   };
 };
 
+export const applyInstrumentStartDateChange = (
+  draft: InstrumentFormDraft,
+  nextStartDate: string,
+  calculationAnchorDate: CalendarDate,
+): InstrumentFormDraft => {
+  if (isDateAfter(nextStartDate, calculationAnchorDate)) {
+    return updateStartDateDraft(
+      draft,
+      nextStartDate,
+      nextStartDate,
+      calculationAnchorDate,
+    );
+  }
+
+  if (!isValidCalendarDate(nextStartDate)) {
+    return { ...draft, startDate: nextStartDate };
+  }
+
+  const nextBalanceAnchorDate = isPlannedFormDraft(draft, calculationAnchorDate)
+    ? calculationAnchorDate
+    : draft.balanceAnchorDate;
+
+  return updateStartDateDraft(
+    draft,
+    nextStartDate,
+    nextBalanceAnchorDate,
+    calculationAnchorDate,
+  );
+};
+
 export const applyAccrualBasisChange = (
-  state: InstrumentFormState,
+  draft: InstrumentFormDraft,
   nextBasis: SavingsAccrualBasis,
-): InstrumentFormState => {
-  if (state.values.kind !== "savings_account") return state;
+): InstrumentFormDraft => {
+  if (draft.kind !== "savings_account") return draft;
 
   if (nextBasis === "min_monthly_balance") {
     return {
-      ...state,
-      values: {
-        ...state.values,
-        payout: { kind: MIN_MONTHLY_REQUIRED_PAYOUT_KIND, day: "" },
-        savings: { accrualBasis: "min_monthly_balance" },
-      },
+      ...draft,
+      accrualBasis: "min_monthly_balance",
+      payoutScheduleKind: MIN_MONTHLY_REQUIRED_PAYOUT_KIND,
+      payoutDay: "",
     };
   }
-  return {
-    ...state,
-    values: {
-      ...state.values,
-      savings: { accrualBasis: nextBasis },
-    },
-  };
+  return { ...draft, accrualBasis: nextBasis };
 };

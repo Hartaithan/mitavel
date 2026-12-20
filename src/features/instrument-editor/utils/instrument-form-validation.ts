@@ -1,13 +1,11 @@
 import type {
   FieldErrorRecorder,
+  InstrumentFormDraft,
   InstrumentFormError,
   InstrumentFormFieldErrors,
   InstrumentFormFieldName,
   InstrumentFormState,
   InstrumentFormValidationResult,
-  InstrumentFormValues,
-  SavingsAccountFormValues,
-  TermDepositFormValues,
 } from "@/features/instrument-editor/models/instrument-form";
 import { collectCrossInstrumentErrors } from "@/features/instrument-editor/utils/instrument-form-cross-validation";
 import {
@@ -58,52 +56,44 @@ type PhaseOneResult = PhaseOneSuccess | PhaseOneFailure;
 
 const buildBaseInstrument = (
   id: string,
-  values: InstrumentFormValues,
+  draft: InstrumentFormDraft,
   currency: CurrencyCode,
   balance: number,
   annualRate: number,
   dates: ParsedCoreDates,
   interestRouting: InterestRouting,
 ): BaseInstrument => {
-  const trimmedName = values.core.name.trim();
-  if (trimmedName.length > 0) {
-    return {
-      id,
-      name: trimmedName,
-      currency,
-      balance,
-      annualRate,
-      startDate: dates.startDate,
-      balanceAnchorDate: dates.balanceAnchorDate,
-      capabilities: values.capabilities,
-      interestRouting,
-    };
-  }
+  const capabilities = {
+    replenishable: draft.replenishable,
+    partialWithdrawalAllowed: draft.partialWithdrawalAllowed,
+  };
+  const trimmedName = draft.name.trim();
   return {
     id,
+    ...(trimmedName.length > 0 ? { name: trimmedName } : {}),
     currency,
     balance,
     annualRate,
     startDate: dates.startDate,
     balanceAnchorDate: dates.balanceAnchorDate,
-    capabilities: values.capabilities,
+    capabilities,
     interestRouting,
   };
 };
 
 const validateTermDepositPhaseOne = (
   base: BaseInstrument | undefined,
-  values: TermDepositFormValues,
+  draft: InstrumentFormDraft,
   startDate: CalendarDate | undefined,
   recordError: FieldErrorRecorder,
 ): TermDepositInstrument | undefined => {
   const maturityDate = parseMaturityDate(
-    values.deposit.maturityDate,
+    draft.maturityDate,
     startDate,
     recordError,
   );
-  const payoutSchedule = parseTermDepositPayout(values.payout, recordError);
-  const maturityAction = parseMaturityAction(values.deposit, recordError);
+  const payoutSchedule = parseTermDepositPayout(draft, recordError);
+  const maturityAction = parseMaturityAction(draft, recordError);
 
   if (
     base === undefined ||
@@ -124,14 +114,10 @@ const validateTermDepositPhaseOne = (
 
 const validateSavingsPhaseOne = (
   base: BaseInstrument | undefined,
-  values: SavingsAccountFormValues,
+  draft: InstrumentFormDraft,
   recordError: FieldErrorRecorder,
 ): SavingsAccountInstrument | undefined => {
-  const payoutSchedule = parseSavingsPayout(
-    values.payout,
-    values.savings.accrualBasis,
-    recordError,
-  );
+  const payoutSchedule = parseSavingsPayout(draft, recordError);
 
   if (base === undefined || payoutSchedule === undefined) {
     return undefined;
@@ -139,7 +125,7 @@ const validateSavingsPhaseOne = (
   return {
     ...base,
     kind: "savings_account",
-    accrualBasis: values.savings.accrualBasis,
+    accrualBasis: draft.accrualBasis,
     payoutSchedule,
   };
 };
@@ -148,23 +134,23 @@ const runPhaseOneValidation = (
   state: InstrumentFormState,
   calculationAnchorDate: CalendarDate,
 ): PhaseOneResult => {
-  const { values } = state;
+  const { draft } = state;
   const fieldErrors: MutableFormFieldErrors = {};
   const recordError: FieldErrorRecorder = (field, error) => {
     fieldErrors[field] = error;
   };
 
-  const currency = parseCurrencyField(values.core.currency, recordError);
-  const balance = parseBalanceField(values.core.balance, recordError);
-  const annualRate = parseAnnualRateField(values.core.annualRate, recordError);
-  const startDate = parseStartDateField(values.core.startDate, recordError);
+  const currency = parseCurrencyField(draft.currency, recordError);
+  const balance = parseBalanceField(draft.balance, recordError);
+  const annualRate = parseAnnualRateField(draft.annualRate, recordError);
+  const startDate = parseStartDateField(draft.startDate, recordError);
   const balanceAnchorDate = parseAnchorDateField(
-    values.core.balanceAnchorDate,
+    draft.balanceAnchorDate,
     startDate,
     calculationAnchorDate,
     recordError,
   );
-  const routing = parseRoutingField(values.routing, recordError);
+  const routing = parseRoutingField(draft, recordError);
 
   let base: BaseInstrument | undefined;
   if (
@@ -177,7 +163,7 @@ const runPhaseOneValidation = (
   ) {
     base = buildBaseInstrument(
       state.id,
-      values,
+      draft,
       currency,
       balance,
       annualRate,
@@ -187,15 +173,15 @@ const runPhaseOneValidation = (
   }
 
   let candidate: ProjectionInstrument | undefined;
-  if (values.kind === "term_deposit") {
+  if (draft.kind === "term_deposit") {
     candidate = validateTermDepositPhaseOne(
       base,
-      values,
+      draft,
       startDate,
       recordError,
     );
   } else {
-    candidate = validateSavingsPhaseOne(base, values, recordError);
+    candidate = validateSavingsPhaseOne(base, draft, recordError);
   }
 
   if (Object.keys(fieldErrors).length > 0 || candidate === undefined) {

@@ -9,10 +9,7 @@ import {
 } from "@/features/instrument-editor/constants/instrument-form";
 import type {
   FieldErrorRecorder,
-  InstrumentFormRoutingFields,
-  SavingsPayoutFormFields,
-  TermDepositPayoutFormFields,
-  TermDepositSpecificFormFields,
+  InstrumentFormDraft,
 } from "@/features/instrument-editor/models/instrument-form";
 import { isSavingsPayoutAllowedForAccrualBasis } from "@/features/instrument-editor/utils/instrument-predicates";
 import {
@@ -22,7 +19,6 @@ import {
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type {
   InterestRouting,
-  SavingsAccrualBasis,
   SavingsPayoutSchedule,
   TermDepositPayoutSchedule,
 } from "@/features/projection-engine/models/instrument";
@@ -126,11 +122,11 @@ export const parseStartDateField = (
 };
 
 export const parseRoutingField = (
-  routing: InstrumentFormRoutingFields,
+  draft: InstrumentFormDraft,
   recordError: FieldErrorRecorder,
 ): InterestRouting | undefined => {
-  if (routing.kind === "transfer") {
-    const targetId = routing.targetInstrumentId.trim();
+  if (draft.interestRoutingKind === "transfer") {
+    const targetId = draft.routingTargetInstrumentId.trim();
     if (targetId.length === 0) {
       recordError("routingTargetInstrumentId", {
         key: "portfolio.validation.routingTargetRequired",
@@ -139,7 +135,7 @@ export const parseRoutingField = (
     }
     return { kind: "transfer", targetInstrumentId: targetId };
   }
-  return { kind: routing.kind };
+  return { kind: draft.interestRoutingKind };
 };
 
 const parsePeriodicPayoutDay = (
@@ -155,38 +151,44 @@ const parsePeriodicPayoutDay = (
 };
 
 export const parseTermDepositPayout = (
-  payout: TermDepositPayoutFormFields,
+  draft: InstrumentFormDraft,
   recordError: FieldErrorRecorder,
 ): TermDepositPayoutSchedule | undefined => {
-  if (payout.kind === "day_of_month") {
-    const day = parsePeriodicPayoutDay(payout.day, recordError);
+  if (draft.payoutScheduleKind === "day_of_month") {
+    const day = parsePeriodicPayoutDay(draft.payoutDay, recordError);
     if (day === undefined) return undefined;
     return { kind: "day_of_month", day };
   }
-  return { kind: payout.kind };
+  return { kind: draft.payoutScheduleKind };
 };
 
 export const parseSavingsPayout = (
-  payout: SavingsPayoutFormFields,
-  accrualBasis: SavingsAccrualBasis,
+  draft: InstrumentFormDraft,
   recordError: FieldErrorRecorder,
 ): SavingsPayoutSchedule | undefined => {
+  if (draft.payoutScheduleKind === "at_maturity") {
+    recordError("payoutScheduleKind", {
+      key: "portfolio.validation.savingsAtMaturityInvalid",
+    });
+    return undefined;
+  }
+  const payoutKind = draft.payoutScheduleKind;
   const allowed = isSavingsPayoutAllowedForAccrualBasis(
-    accrualBasis,
-    payout.kind,
+    draft.accrualBasis,
+    payoutKind,
   );
   if (!allowed) {
     recordError("payoutScheduleKind", {
       key: "portfolio.validation.minMonthlyRequiresFirstDay",
     });
   }
-  if (payout.kind === "day_of_month") {
-    const day = parsePeriodicPayoutDay(payout.day, recordError);
+  if (payoutKind === "day_of_month") {
+    const day = parsePeriodicPayoutDay(draft.payoutDay, recordError);
     if (!allowed || day === undefined) return undefined;
     return { kind: "day_of_month", day };
   }
   if (!allowed) return undefined;
-  return { kind: payout.kind };
+  return { kind: payoutKind };
 };
 
 export const parseMaturityDate = (
@@ -208,26 +210,26 @@ export const parseMaturityDate = (
 };
 
 export const parseMaturityAction = (
-  deposit: TermDepositSpecificFormFields,
+  draft: InstrumentFormDraft,
   recordError: FieldErrorRecorder,
 ): MaturityAction | undefined => {
-  if (deposit.maturityActionKind === "withdraw") {
+  if (draft.maturityActionKind === "withdraw") {
     return { kind: "withdraw" };
   }
 
-  const targetId = deposit.maturityTargetInstrumentId.trim();
+  const targetId = draft.maturityTargetInstrumentId.trim();
   if (targetId.length === 0) {
     recordError("maturityTargetInstrumentId", {
       key: "portfolio.validation.maturityTargetRequired",
     });
   }
 
-  if (deposit.maturityActionKind === "transfer") {
+  if (draft.maturityActionKind === "transfer") {
     if (targetId.length === 0) return undefined;
     return { kind: "transfer", targetInstrumentId: targetId };
   }
 
-  const rawRollover = deposit.rolloverAmount.trim();
+  const rawRollover = draft.rolloverAmount.trim();
   if (rawRollover.length === 0) {
     if (targetId.length === 0) return undefined;
     return { kind: "rollover", targetInstrumentId: targetId };

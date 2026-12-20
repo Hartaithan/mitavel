@@ -8,104 +8,63 @@ import type { CalendarDate } from "@/features/projection-engine/models/calendar-
 import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
 import type {
   InstrumentId,
+  InstrumentKind,
   InterestRouting,
+  PayoutSchedule,
   ProjectionInstrument,
   SavingsAccrualBasis,
-  SavingsPayoutSchedule,
   TermDepositInstrument,
-  TermDepositPayoutSchedule,
 } from "@/features/projection-engine/models/instrument";
 import type { MaturityActionKind } from "@/features/projection-engine/models/maturity";
 import type { CurrencyCode } from "@/models/currency";
+import type { PortfolioSnapshot } from "@/store/models/portfolio";
+import type { StoreApi } from "zustand/vanilla";
 
 export type NumberParseResult = SharedNumberParseResult;
 
 export type FieldValidationResult<T> = SharedFieldValidationResult<T>;
 
-export type InstrumentFormFieldName =
-  | "name"
-  | "currency"
-  | "balance"
-  | "annualRate"
-  | "startDate"
-  | "balanceAnchorDate"
-  | "maturityDate"
-  | "payoutScheduleKind"
-  | "payoutDay"
-  | "accrualBasis"
-  | "interestRoutingKind"
-  | "routingTargetInstrumentId"
-  | "maturityActionKind"
-  | "maturityTargetInstrumentId"
-  | "rolloverAmount"
-  | "replenishable"
-  | "partialWithdrawalAllowed";
-
-export interface InstrumentFormCoreFields {
+export interface InstrumentFormDraft {
+  readonly kind: InstrumentKind;
   readonly name: string;
   readonly currency: CurrencyCode;
   readonly balance: string;
   readonly annualRate: string;
   readonly startDate: string;
   readonly balanceAnchorDate: string;
-}
-
-export interface TermDepositPayoutFormFields {
-  readonly kind: TermDepositPayoutSchedule["kind"];
-  readonly day: string;
-}
-
-export interface SavingsPayoutFormFields {
-  readonly kind: SavingsPayoutSchedule["kind"];
-  readonly day: string;
-}
-
-export interface InstrumentFormRoutingFields {
-  readonly kind: InterestRouting["kind"];
-  readonly targetInstrumentId: string;
-}
-
-export interface InstrumentFormCapabilities {
+  readonly maturityDate: string;
+  readonly payoutScheduleKind: PayoutSchedule["kind"];
+  readonly payoutDay: string;
+  readonly accrualBasis: SavingsAccrualBasis;
+  readonly interestRoutingKind: InterestRouting["kind"];
+  readonly routingTargetInstrumentId: string;
+  readonly maturityActionKind: MaturityActionKind;
+  readonly maturityTargetInstrumentId: string;
+  readonly rolloverAmount: string;
   readonly replenishable: boolean;
   readonly partialWithdrawalAllowed: boolean;
 }
 
-export interface TermDepositSpecificFormFields {
-  readonly maturityDate: string;
-  readonly maturityActionKind: MaturityActionKind;
-  readonly maturityTargetInstrumentId: string;
-  readonly rolloverAmount: string;
-}
+export type InstrumentFormFieldName = Exclude<
+  keyof InstrumentFormDraft,
+  "kind"
+>;
 
-export interface SavingsSpecificFormFields {
-  readonly accrualBasis: SavingsAccrualBasis;
-}
+export type InstrumentFieldAppliesTo = "all" | InstrumentKind;
 
-export interface BaseInstrumentFormValues {
-  readonly core: InstrumentFormCoreFields;
-  readonly routing: InstrumentFormRoutingFields;
-  readonly capabilities: InstrumentFormCapabilities;
-}
+export type InstrumentFieldLayer = 1 | 2;
 
-export interface TermDepositFormValues extends BaseInstrumentFormValues {
-  readonly kind: "term_deposit";
-  readonly payout: TermDepositPayoutFormFields;
-  readonly deposit: TermDepositSpecificFormFields;
+export interface InstrumentFieldMeta {
+  readonly layer: InstrumentFieldLayer;
+  readonly appliesTo: InstrumentFieldAppliesTo;
+  readonly clearsErrors: readonly InstrumentFormFieldName[];
+  readonly resetOnKindChange?: boolean;
 }
-
-export interface SavingsAccountFormValues extends BaseInstrumentFormValues {
-  readonly kind: "savings_account";
-  readonly payout: SavingsPayoutFormFields;
-  readonly savings: SavingsSpecificFormFields;
-}
-
-export type InstrumentFormValues =
-  TermDepositFormValues | SavingsAccountFormValues;
 
 export interface InstrumentFormState {
   readonly id: InstrumentId;
   readonly isEdit: boolean;
-  readonly values: InstrumentFormValues;
+  readonly draft: InstrumentFormDraft;
 }
 
 export type InstrumentFormMessageParams = FormMessageParams;
@@ -161,3 +120,47 @@ export interface GetCompatibleMaturityTargetsParams {
   readonly currency: CurrencyCode;
   readonly maturityDate: string;
 }
+
+export type InstrumentFormActiveDialog = "none" | "delete" | "discard";
+
+export type RequestCloseOutcome =
+  "dismissed_dialog" | "prompted_discard" | "closed";
+
+export interface CreateInstrumentFormStoreParams {
+  readonly initialState: InstrumentFormState;
+  readonly calculationAnchorDate: CalendarDate;
+  readonly onClose: () => void;
+}
+
+export interface InstrumentFormStoreState {
+  readonly id: InstrumentId;
+  readonly isEdit: boolean;
+  readonly initialDraft: InstrumentFormDraft;
+  readonly draft: InstrumentFormDraft;
+  readonly fieldErrors: InstrumentFormFieldErrors;
+  readonly formErrors: readonly InstrumentFormError[];
+  readonly rulesExpanded: boolean;
+  readonly activeDialog: InstrumentFormActiveDialog;
+}
+
+export interface InstrumentFormStoreActions {
+  readonly setField: <K extends InstrumentFormFieldName>(
+    field: K,
+    value: InstrumentFormDraft[K],
+  ) => void;
+  readonly changeKind: (nextKind: InstrumentKind) => void;
+  readonly changeStartDate: (nextStartDate: string) => void;
+  readonly changeAccrualBasis: (nextBasis: SavingsAccrualBasis) => void;
+  readonly setRulesExpanded: (expanded: boolean) => void;
+  readonly setActiveDialog: (dialog: InstrumentFormActiveDialog) => void;
+  readonly requestClose: () => RequestCloseOutcome;
+  readonly confirmDiscard: () => void;
+  readonly submit: (
+    snapshot: PortfolioSnapshot,
+  ) => InstrumentFormValidationResult;
+}
+
+export type InstrumentFormStore = InstrumentFormStoreState &
+  InstrumentFormStoreActions;
+
+export type InstrumentFormStoreApi = StoreApi<InstrumentFormStore>;
