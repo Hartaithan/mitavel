@@ -250,9 +250,9 @@ const InstrumentFormSession: FC<InstrumentFormSessionProps> = ({
   };
 
   return (
-    <InstrumentFormStoreProvider store={store}>
-      <SheetModal open onRequestClose={handleRequestClose}>
-        <SheetModalContent className={isDesktop ? "max-w-lg" : undefined}>
+    <SheetModal open onRequestClose={handleRequestClose}>
+      <SheetModalContent className={isDesktop ? "max-w-lg" : undefined}>
+        <InstrumentFormStoreProvider store={store}>
           <InstrumentFormHeader instrument={instrument} />
           <SheetModalBody contentContainerClassName="gap-4">
             <FormErrorsBanner />
@@ -260,15 +260,14 @@ const InstrumentFormSession: FC<InstrumentFormSessionProps> = ({
             <InstrumentRulesSection />
           </SheetModalBody>
           <InstrumentFormFooter onSubmit={handleSubmit} />
-        </SheetModalContent>
-      </SheetModal>
-
-      <DiscardChangesDialog />
-      <DeleteInstrumentDialog
-        instrument={instrument}
-        onConfirmDelete={handleConfirmDelete}
-      />
-    </InstrumentFormStoreProvider>
+          <DiscardChangesDialog />
+          <DeleteInstrumentDialog
+            instrument={instrument}
+            onConfirmDelete={handleConfirmDelete}
+          />
+        </InstrumentFormStoreProvider>
+      </SheetModalContent>
+    </SheetModal>
   );
 };
 
