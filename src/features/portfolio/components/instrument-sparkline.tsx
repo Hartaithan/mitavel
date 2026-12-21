@@ -4,6 +4,7 @@ import type {
 } from "@/database/models/read-model-types";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import type { FC } from "react";
+import { View } from "react-native";
 import Svg, { Polyline } from "react-native-svg";
 
 const DEFAULT_WIDTH = 44;
@@ -80,21 +81,22 @@ export const InstrumentSparkline: FC<InstrumentSparklineProps> = ({
   const polylinePoints = buildSparklinePolylinePoints(points, width, height);
 
   return (
-    <Svg
-      width={width}
-      height={height}
-      viewBox={`0 0 ${width} ${height}`}
+    <View
       accessible={false}
       importantForAccessibility="no-hide-descendants"
+      accessibilityElementsHidden
+      aria-hidden
     >
-      <Polyline
-        fill="none"
-        stroke={stroke}
-        strokeWidth={1.6}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        points={polylinePoints}
-      />
-    </Svg>
+      <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
+        <Polyline
+          fill="none"
+          stroke={stroke}
+          strokeWidth={1.6}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          points={polylinePoints}
+        />
+      </Svg>
+    </View>
   );
 };
