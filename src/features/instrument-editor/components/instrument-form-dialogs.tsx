@@ -26,6 +26,7 @@ import {
   BannerIcon,
 } from "@/ui/banner";
 import { Text } from "@/ui/text";
+import { scheduleAfterDialogClose } from "@/utils/modal-close-scheduler";
 import type { FC } from "react";
 import { View } from "react-native";
 
@@ -78,6 +79,11 @@ export const DiscardChangesDialog: FC = () => {
     setActiveDialog(nextOpen ? "discard" : "none");
   };
 
+  const handleConfirmDiscard = (): void => {
+    setActiveDialog("none");
+    scheduleAfterDialogClose(confirmDiscard);
+  };
+
   return (
     <AlertDialog open={open} onOpenChange={handleOpenChange}>
       <AlertDialogContent>
@@ -94,12 +100,10 @@ export const DiscardChangesDialog: FC = () => {
             <Text>{t("portfolio.form.discard.stay")}</Text>
           </AlertDialogCancel>
           <AlertDialogAction
-            className="bg-destructive active:bg-destructive/90 dark:bg-destructive/60"
-            onPress={confirmDiscard}
+            variant="destructive"
+            onPress={handleConfirmDiscard}
           >
-            <Text className="text-white">
-              {t("portfolio.form.discard.confirm")}
-            </Text>
+            <Text>{t("portfolio.form.discard.confirm")}</Text>
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -170,6 +174,11 @@ export const DeleteInstrumentDialog: FC<DeleteInstrumentDialogProps> = ({
     setActiveDialog(nextOpen ? "delete" : "none");
   };
 
+  const handleConfirmDelete = (): void => {
+    setActiveDialog("none");
+    scheduleAfterDialogClose(onConfirmDelete);
+  };
+
   return (
     <AlertDialog open={open} onOpenChange={handleOpenChange}>
       <AlertDialogContent>
@@ -189,10 +198,10 @@ export const DeleteInstrumentDialog: FC<DeleteInstrumentDialogProps> = ({
             <Text>{t("portfolio.delete.cancel")}</Text>
           </AlertDialogCancel>
           <AlertDialogAction
-            className="bg-destructive active:bg-destructive/90 dark:bg-destructive/60"
-            onPress={onConfirmDelete}
+            variant="destructive"
+            onPress={handleConfirmDelete}
           >
-            <Text className="text-white">{t("portfolio.delete.confirm")}</Text>
+            <Text>{t("portfolio.delete.confirm")}</Text>
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
