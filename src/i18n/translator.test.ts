@@ -182,6 +182,62 @@ describe("createTranslator interpolation and CLDR pluralization", () => {
     expect(selectPluralForm(partialForms, 2, "ru-RU")).toBe("{{count}} items");
   });
 
+  it("selects English and Russian plural categories when Intl.PluralRules is unavailable", () => {
+    const originalDescriptor = Object.getOwnPropertyDescriptor(
+      Intl,
+      "PluralRules",
+    );
+    Object.defineProperty(Intl, "PluralRules", {
+      value: undefined,
+      configurable: true,
+      writable: true,
+    });
+
+    try {
+      const tEn = createTranslator("en");
+      const tRu = createTranslator("ru");
+
+      const enExpected: [number, string][] = [
+        [0, "0 instruments"],
+        [1, "1 instrument"],
+        [-1, "-1 instrument"],
+        [1.5, "1.5 instruments"],
+        [2, "2 instruments"],
+        [21, "21 instruments"],
+      ];
+      for (const [count, expected] of enExpected) {
+        expect(tEn("counts.instruments", { count })).toBe(expected);
+      }
+
+      const ruExpected: [number, string][] = [
+        [0, "0 инструментов"],
+        [1, "1 инструмент"],
+        [-1, "-1 инструмент"],
+        [2, "2 инструмента"],
+        [4, "4 инструмента"],
+        [5, "5 инструментов"],
+        [11, "11 инструментов"],
+        [12, "12 инструментов"],
+        [14, "14 инструментов"],
+        [21, "21 инструмент"],
+        [22, "22 инструмента"],
+        [25, "25 инструментов"],
+        [101, "101 инструмент"],
+        [111, "111 инструментов"],
+      ];
+      for (const [count, expected] of ruExpected) {
+        expect(tRu("counts.instruments", { count })).toBe(expected);
+      }
+
+      expect(tRu("counts.months", { count: 1.5 })).toBe("1.5 месяца");
+      expect(tRu("counts.days", { count: 2.5 })).toBe("2.5 дня");
+    } finally {
+      if (originalDescriptor) {
+        Object.defineProperty(Intl, "PluralRules", originalDescriptor);
+      }
+    }
+  });
+
   it("throws RangeError for missing or prototype translation keys at runtime", () => {
     const tEn = createTranslator("en");
     const callUnsafe = tEn as (key: string) => string;

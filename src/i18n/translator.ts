@@ -1,6 +1,7 @@
 import { DEFAULT_LOCALE, DICTIONARIES, LOCALES } from "@/i18n/locales";
 import type {
   Locale,
+  PluralCategory,
   PluralForms,
   TranslationKey,
   TranslationValue,
@@ -9,13 +10,37 @@ import type {
 
 const pluralRulesCache = new Map<string, Intl.PluralRules>();
 
-const getPluralRules = (localeTag: string): Intl.PluralRules => {
+const getPluralRules = (localeTag: string): Intl.PluralRules | undefined => {
+  if (typeof Intl === "undefined" || typeof Intl.PluralRules !== "function") {
+    return undefined;
+  }
+
   const cached = pluralRulesCache.get(localeTag);
   if (cached) return cached;
 
   const instance = new Intl.PluralRules(localeTag);
   pluralRulesCache.set(localeTag, instance);
   return instance;
+};
+
+const selectRussianPluralCategory = (count: number): PluralCategory => {
+  if (!Number.isInteger(count)) return "other";
+  const abs = Math.abs(count);
+  const mod10 = abs % 10;
+  const mod100 = abs % 100;
+  if (mod10 === 1 && mod100 !== 11) return "one";
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return "few";
+  return "many";
+};
+
+// cldr cardinal fallback for runtimes without Intl.PluralRules (e.g. hermes)
+const selectFallbackPluralCategory = (
+  localeTag: string,
+  count: number,
+): PluralCategory => {
+  const language = localeTag.trim().toLowerCase().split(/[-_]/)[0];
+  if (language === "ru") return selectRussianPluralCategory(count);
+  return Math.abs(count) === 1 ? "one" : "other";
 };
 
 const isPluralForms = (value: unknown): value is PluralForms =>
@@ -54,7 +79,10 @@ export const selectPluralForm = (
   count: number,
   localeTag: string,
 ): string => {
-  const category = getPluralRules(localeTag).select(count);
+  const pluralRules = getPluralRules(localeTag);
+  const category = pluralRules
+    ? pluralRules.select(count)
+    : selectFallbackPluralCategory(localeTag, count);
   return forms[category] ?? forms.other;
 };
 
