@@ -54,7 +54,7 @@
   /* financial semantics */
   --token-positive: #34d399;
   --token-positive-muted: rgba(52, 211, 153, 0.14);
-  --token-destructive: #f06464;
+  --token-destructive: #ef4444;
   --token-destructive-foreground: #ffffff;
   --token-negative: #f06464;
   --token-negative-muted: rgba(240, 100, 100, 0.14);

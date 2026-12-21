@@ -90,9 +90,10 @@
   --font-sans-bold: "Inter_700Bold";
 }
 
-/* web-only fallback stack */
+/* web-only fallback stack and dark browser chrome */
 :root {
   @variant web {
+    color-scheme: dark;
     --font-sans: "Inter_400Regular", ui-sans-serif, system-ui, sans-serif;
     --font-sans-medium: "Inter_500Medium", ui-sans-serif, system-ui, sans-serif;
     --font-sans-semibold:
