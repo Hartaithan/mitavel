@@ -1,4 +1,10 @@
-import type { BindParams, Database, InitSqlJsStatic, SqlValue } from "sql.js";
+import type {
+  BindParams,
+  Database,
+  InitSqlJsStatic,
+  SqlJsStatic,
+  SqlValue,
+} from "sql.js";
 
 import { createPromiseMutex } from "@/database/executor/promise-mutex";
 import type {
@@ -11,6 +17,7 @@ import type {
 const isBrowserEnvironment = (): boolean =>
   typeof window !== "undefined" && typeof document !== "undefined";
 
+// resolve the bundled sql-wasm.wasm asset url for browser loads
 const resolveBrowserWasmUrl = (file: string): string => {
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -30,6 +37,7 @@ const resolveBrowserWasmUrl = (file: string): string => {
   return file;
 };
 
+// normalize undefined and boolean values into sqlite bind primitives
 const toBindValue = (value: unknown): SqlValue => {
   if (value === undefined || value === null) return null;
   if (typeof value === "boolean") return value ? 1 : 0;
@@ -111,6 +119,7 @@ const rollbackSafely = (db: Database): void => {
   }
 };
 
+// serialize all database statements and transactions through a single promise mutex
 const wrapWithMutex = (db: Database): SqlExecutor => {
   const mutex = createPromiseMutex();
   const txnExecutor = createTransactionExecutor(db);
@@ -152,6 +161,7 @@ const unwrapInitSqlJs = (mod: unknown): InitSqlJsStatic => {
   return (mod as SqlJsDefaultExport).default;
 };
 
+// load sql.js via dynamic import with a commonjs fallback in node
 const loadInitSqlJs = async (): Promise<InitSqlJsStatic> => {
   try {
     return unwrapInitSqlJs(await import("sql.js"));
@@ -164,11 +174,31 @@ const loadInitSqlJs = async (): Promise<InitSqlJsStatic> => {
   }
 };
 
+let cachedSqlJsPromise: Promise<SqlJsStatic> | null = null;
+
+// initialize the sql.js wasm runtime and reset the cached promise on failure
+const initSqlJsRuntime = async (): Promise<SqlJsStatic> => {
+  try {
+    const initSqlJs = await loadInitSqlJs();
+    const config = isBrowserEnvironment()
+      ? { locateFile: resolveBrowserWasmUrl }
+      : undefined;
+    return await initSqlJs(config);
+  } catch (error) {
+    cachedSqlJsPromise = null;
+    throw error;
+  }
+};
+
+// reuse a single sql.js wasm runtime instance across open calls
+const getSqlJs = (): Promise<SqlJsStatic> => {
+  cachedSqlJsPromise ??= initSqlJsRuntime();
+  return cachedSqlJsPromise;
+};
+
+// open a fresh in-memory sql.js database with foreign keys enabled
 export const openSqlJsExecutor = async (): Promise<SqlExecutor> => {
-  const initSqlJs = await loadInitSqlJs();
-  const sqlJs = await initSqlJs(
-    isBrowserEnvironment() ? { locateFile: resolveBrowserWasmUrl } : undefined,
-  );
+  const sqlJs = await getSqlJs();
   const db = new sqlJs.Database();
   db.run("PRAGMA foreign_keys = ON;");
   return wrapWithMutex(db);

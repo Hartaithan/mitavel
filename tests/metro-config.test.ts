@@ -1,5 +1,4 @@
 /// <reference types="node" />
-import { readFileSync } from "fs";
 import { createRequire } from "module";
 import path from "path";
 import { cwd } from "process";
@@ -48,27 +47,9 @@ interface MetroMiddlewareModule {
 }
 
 interface SqliteWebModule {
-  readonly CROSS_ORIGIN_ISOLATION_HEADERS: Readonly<Record<string, string>>;
-  readonly createHeadersMiddleware: (
-    headers: Readonly<Record<string, string>>,
-  ) => MockMiddleware;
   readonly withSqliteWebConfig: (
     config: MinimalMetroConfig,
   ) => MinimalMetroConfig;
-}
-
-interface VercelHeaderEntry {
-  readonly key: string;
-  readonly value: string;
-}
-
-interface VercelHeaderRule {
-  readonly source: string;
-  readonly headers: readonly VercelHeaderEntry[];
-}
-
-interface VercelConfig {
-  readonly headers: readonly VercelHeaderRule[];
 }
 
 const middlewareModule = loadModule(
@@ -89,25 +70,7 @@ const createMockResponse = (headersSent = false): MockResponse => {
   };
 };
 
-describe("Metro config composition and SQLite web headers", () => {
-  it("keeps COOP/COEP headers in sync between Metro dev middleware and vercel.json", () => {
-    const vercelRaw = readFileSync(path.resolve(cwd(), "vercel.json"), "utf8");
-    const vercelConfig = JSON.parse(vercelRaw) as VercelConfig;
-    const globalRule = vercelConfig.headers.find(
-      (entry) => entry.source === "/(.*)",
-    );
-
-    expect(globalRule).toBeDefined();
-
-    const vercelHeaders = Object.fromEntries(
-      (globalRule?.headers ?? []).map((item) => [item.key, item.value]),
-    );
-
-    expect(vercelHeaders).toEqual(
-      sqliteWebModule.CROSS_ORIGIN_ISOLATION_HEADERS,
-    );
-  });
-
+describe("Metro config composition and SQLite web config", () => {
   it("preserves FIFO middleware order across repeated composeServerMiddlewares calls", () => {
     const order: string[] = [];
 
@@ -227,19 +190,11 @@ describe("Metro config composition and SQLite web headers", () => {
     ).toThrow(TypeError);
   });
 
-  it("handles minimal config in withSqliteWebConfig and respects res.headersSent", () => {
+  it("adds and deduplicates wasm asset extension in withSqliteWebConfig", () => {
     const config = sqliteWebModule.withSqliteWebConfig({});
     expect(config.resolver?.assetExts).toEqual(["wasm"]);
 
     const deduped = sqliteWebModule.withSqliteWebConfig(config);
     expect(deduped.resolver?.assetExts).toEqual(["wasm"]);
-
-    const sentRes = createMockResponse(true);
-    const handler = config.server?.enhanceMiddleware?.(
-      (_req, _res, next) => next(),
-      {},
-    );
-    handler?.({}, sentRes, jest.fn());
-    expect(sentRes.headers).toEqual({});
   });
 });

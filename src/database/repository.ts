@@ -1,5 +1,4 @@
 import { createDrizzleDb } from "@/database/client";
-import type { ExpoSqliteExecutorOptions } from "@/database/executor/expo-sqlite";
 import { openReadModelExecutor } from "@/database/executor/open-executor";
 import {
   ensureReadModelSchema,
@@ -16,11 +15,11 @@ import { queryPortfolioSummary } from "@/database/queries/portfolio-summary";
 import { materializeProjection } from "@/database/writers/materialize-projection";
 import { upsertFxRates } from "@/database/writers/upsert-fx-rates";
 
+// bind drizzle queries and transactional writers to a sql executor
 export const createSqliteReadModelRepository = (
   executor: SqlExecutor,
 ): ReadModelRepository => {
   const db = createDrizzleDb(executor);
-
   return {
     init: () => ensureReadModelSchema(executor),
     recreate: () => recreateReadModelSchema(executor),
@@ -37,7 +36,9 @@ export const createSqliteReadModelRepository = (
   };
 };
 
-export const openReadModelRepository = async (
-  options?: ExpoSqliteExecutorOptions,
-): Promise<ReadModelRepository> =>
-  createSqliteReadModelRepository(await openReadModelExecutor(options));
+// open the platform read-model executor and wrap it in the repository facade
+export const openReadModelRepository =
+  async (): Promise<ReadModelRepository> => {
+    const executor = await openReadModelExecutor();
+    return createSqliteReadModelRepository(executor);
+  };

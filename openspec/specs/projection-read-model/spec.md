@@ -8,7 +8,7 @@ Defines the CQRS disposable SQLite Read Store (`src/database/`), serialized writ
 
 ### Requirement: Disposable SQLite Read Store Behind ReadModelRepository
 
-The application SHALL maintain a dedicated `src/database/` Read Store separated from `src/store/`, exposing a typed `ReadModelRepository` facade backed by asynchronous `expo-sqlite` (`openDatabaseAsync`) and `drizzle-orm/sqlite-proxy` across iOS, Android, and Web.
+The application SHALL maintain a dedicated `src/database/` Read Store separated from `src/store/`, exposing a typed `ReadModelRepository` facade backed by `drizzle-orm/sqlite-proxy` over asynchronous `expo-sqlite` (`openDatabaseAsync`) on iOS and Android and in-memory `sql.js` WASM on Web.
 
 #### Scenario: Cold start with matching simulation hash and engine version
 

@@ -7,7 +7,7 @@
 
 - **Framework**: Expo (React Native + Expo Router) targeting **iOS, Android, and Web** from a single codebase.
 - **Routing & Language**: `src/app/` file-based routing with typed routes, strict TypeScript (`strict: true`), and React Compiler enabled.
-- **Web Output Mode**: Local-first client-side web output (`single` SPA) hosted with `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` (`vercel.json`) so `expo-sqlite` (`wa-sqlite` + OPFS) runs cleanly alongside browser persistence without SSR hydration mismatches.
+- **Web Output Mode**: Local-first client-side web output (`single` SPA) running without SSR hydration mismatches, using `window.localStorage` for the write layer and in-memory `sql.js` WASM for the disposable read store.
 
 ## 2. UI & Design System Layer
 
@@ -34,7 +34,7 @@
 
 - **CQRS Separation (Write vs Read)**:
   - **Write Layer (`src/store/`)**: **Zustand + Zod** with explicit schema versioning, sequential migrations, `.backup` recovery, and full JSON export/import. Platform adapters (`.native.ts` using `expo-sqlite/kv-store`, `.web.ts` using `window.localStorage`) persist `savedBaseline` and `workingDraft` with debounced draft writes and explicit/lifecycle `flush()` (`AppState` on native; `visibilitychange` + `pagehide` on web). `isDirty` and `draftStatusById` are precomputed once on write.
-  - **Read Layer (`src/database/`)**: Disposable materialized SQLite Read Store (`expo-sqlite` `openDatabaseAsync` + `drizzle-orm/sqlite-proxy` + `drizzle-kit export` -> `generated-ddl.ts`) storing 6 flat tables (`rm_meta`, `fx_meta`, `fx_rates`, `rm_instrument_metrics`, `rm_monthly_series` for `month_index = 0..120`, `rm_maturity_events`) with `PRAGMA foreign_keys = ON` per connection, upsert-only `fx_rates` (`to_display_multiplier`), and `PRAGMA user_version` rebuilds without `ALTER TABLE` migration chains.
+  - **Read Layer (`src/database/`)**: Disposable materialized SQLite Read Store (`drizzle-orm/sqlite-proxy` + `drizzle-kit export` -> `generated-ddl.ts`, backed by `expo-sqlite` `openDatabaseAsync` on iOS/Android and in-memory `sql.js` WASM on Web) storing 6 flat tables (`rm_meta`, `fx_meta`, `fx_rates`, `rm_instrument_metrics`, `rm_monthly_series` for `month_index = 0..120`, `rm_maturity_events`) with `PRAGMA foreign_keys = ON` per connection, upsert-only `fx_rates` (`to_display_multiplier`), and `PRAGMA user_version` rebuilds without `ALTER TABLE` migration chains.
   - **Orchestration & UI Queries (`src/features/read-model/`)**: `ProjectionCoordinator` runs outside React with a serialized latest-wins queue, materializing native 120-month projections on `(instruments, cashFlowRules, calculationAnchorDate)` changes (`simHash` excludes `horizonMonths`) and upserting `fx_rates` + `fx_meta.display_currency` on FX/currency changes. UI screens read precomputed slices via `@tanstack/react-query` configured with an offline-first local profile (`networkMode: "always"`, `staleTime: Infinity`, `retry: false`, `subscribed: isFocused`, `placeholderData: keepPreviousData`) and apply interactive `O(1)` / `O(M)` modifiers (`After-Tax`, `Inflation`, `Expenses`) in pure runtime helpers.
 
 ## 5. Calculation Engine Boundary
