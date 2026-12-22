@@ -9,7 +9,7 @@ import {
   type ToastIconsMap,
   type ToastId,
   type ToastOptions,
-} from "@/ui/toast-shared";
+} from "@/ui/toast.shared";
 import {
   toast as sonnerToast,
   Toaster as SonnerToaster,
