@@ -83,6 +83,10 @@
   --radius-card: var(--token-radius-card);
   --radius-hero: var(--token-radius-hero);
 
+  /* responsive breakpoints */
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+
   /* inter per-weight font tokens */
   --font-sans: "Inter_400Regular";
   --font-sans-medium: "Inter_500Medium";
