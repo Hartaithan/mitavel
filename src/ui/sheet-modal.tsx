@@ -1,4 +1,4 @@
-import { Z_INDEX_CLASS } from "@/constants/z-index";
+import { Z_INDEX } from "@/constants/z-index";
 import { useViewportLayout } from "@/hooks/use-viewport-layout";
 import { Icon } from "@/ui/icon";
 import { NativeOnlyAnimatedView } from "@/ui/native-only-animated-view";
@@ -143,7 +143,7 @@ const SheetModalOverlay = ({
       <DialogPrimitive.Overlay
         className={cn(
           "absolute top-0 right-0 bottom-0 left-0 flex bg-black/60",
-          Z_INDEX_CLASS.modal,
+          Z_INDEX.modal,
           alignmentClass,
           Platform.select({
             web: "animate-in fade-in-0 fixed cursor-default *:cursor-auto",
@@ -211,7 +211,7 @@ const SheetModalContent = ({
     <DialogPrimitive.Content
       className={cn(
         "flex max-h-[88%] w-full flex-col overflow-hidden border-border bg-card shadow-lg shadow-black/25",
-        Z_INDEX_CLASS.modal,
+        Z_INDEX.modal,
         surfaceClass,
         webAnimationClass,
         className,

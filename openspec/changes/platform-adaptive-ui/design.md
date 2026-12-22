@@ -32,7 +32,7 @@ Visual tokens and dark-only Nocturnal Cobalt styling live in `design/DESIGN.md` 
 ### 2. Low-Level Native `BottomSheetSurface` (`src/ui/bottom-sheet-surface.tsx`)
 
 - **Decision**: Extract a thin native-only surface primitive built on `@rn-primitives/dialog` (`Root`, `Portal`, `Overlay`, `Content`) and `react-native-reanimated` (`FadeIn`/`FadeOut` backdrop, `SlideInDown`/`SlideOutDown` sheet). It owns only:
-  1. `layer: "modal" | "select" | "popover" | "alert"` mapped to `Z_INDEX_CLASS` in `src/constants/z-index.ts` (`z-50`, `z-[60]`, `z-[70]`, `z-[80]`).
+  1. `layer: "modal" | "select" | "popover" | "alert"` mapped to `Z_INDEX` in `src/constants/z-index.ts` (`z-50`, `z-[60]`, `z-[70]`, `z-[80]`).
   2. iOS `FullWindowOverlay` wrapped in a local `<GestureHandlerRootView style={{ flex: 1 }}>` so `react-native-gesture-handler` gestures work inside portaled overlays (because `FullWindowOverlay` creates a separate native window outside the root `GestureHandlerRootView`).
   3. Safe-area bottom padding via `useSafeAreaInsets()`.
   4. Android `BackHandler` listener invoking `onRequestClose` / `onOpenChange(false)` in strict LIFO order.
@@ -72,7 +72,7 @@ Visual tokens and dark-only Nocturnal Cobalt styling live in `design/DESIGN.md` 
 ### 6. `AlertDialog` Split & Nested Stacking Parity
 
 - **Web (`alert-dialog.web.tsx`)**: `@rn-primitives/alert-dialog` at `z-[80]`; `>= 768px` renders a compact centered dialog (`max-w-sm`) with horizontal right-aligned buttons; `< 768px` renders a compact bottom CSS sheet with stacked `48px` buttons.
-- **Native (`alert-dialog.tsx`)**: Stays on `@rn-primitives/alert-dialog` (preserving `AlertDialogPrimitive` semantic roles and `Action`/`Cancel` contracts) while sharing the **exact same native overlay infrastructure** exported alongside `BottomSheetSurface` (`useAndroidBackHandler` for LIFO Android hardware Back dismissal, `FullWindowOverlay` + local `GestureHandlerRootView` on iOS, `Z_INDEX_CLASS.alert` `z-[80]`, `SlideInDown`/`SlideOutDown` + backdrop fade, and safe-area bottom padding). Styled as a compact confirmation bottom sheet (no drag handle, short header/description, full-width `48px` primary/destructive action above secondary Cancel).
+- **Native (`alert-dialog.tsx`)**: Stays on `@rn-primitives/alert-dialog` (preserving `AlertDialogPrimitive` semantic roles and `Action`/`Cancel` contracts) while sharing the **exact same native overlay infrastructure** exported alongside `BottomSheetSurface` (`useAndroidBackHandler` for LIFO Android hardware Back dismissal, `FullWindowOverlay` + local `GestureHandlerRootView` on iOS, `Z_INDEX.alert` `z-[80]`, `SlideInDown`/`SlideOutDown` + backdrop fade, and safe-area bottom padding). Styled as a compact confirmation bottom sheet (no drag handle, short header/description, full-width `48px` primary/destructive action above secondary Cancel).
 - **Web nested close guard**: Retain `src/utils/modal-close-scheduler.web.ts` (1-frame `requestAnimationFrame` before unmounting parent `SheetModal` after `AlertDialog` confirms) so Radix releases `body` `pointer-events` and focus trap cleanly.
 
 ### 7. iOS `KeyboardAccessory` for Numeric Inputs
@@ -94,7 +94,7 @@ Visual tokens and dark-only Nocturnal Cobalt styling live in `design/DESIGN.md` 
 ## Risks / Trade-offs
 
 - **[Risk] iOS `FullWindowOverlay` swallowing touches or breaking `Gesture.Pan` in nested sheets** -> Mitigation: Wrap `FullWindowOverlay` contents in a local `<GestureHandlerRootView style={{ flex: 1 }}>` inside `BottomSheetSurface`, attach `Gesture.Pan` exclusively to the drag handle and header (never calendar or scroll body), and verify manually on iOS simulator/device.
-- **[Risk] Android `AlertDialog` overlay `pointerEvents` conflict over open `SheetModal`** -> Mitigation: Keep all overlays on `@rn-primitives/portal` root `<PortalHost />` with explicit `Z_INDEX_CLASS` ordering (`modal < select < popover < alert`) and verify `DiscardChangesDialog` / `DeleteInstrumentDialog` tap targets on Android.
+- **[Risk] Android `AlertDialog` overlay `pointerEvents` conflict over open `SheetModal`** -> Mitigation: Keep all overlays on `@rn-primitives/portal` root `<PortalHost />` with explicit `Z_INDEX` ordering (`modal < select < popover < alert`) and verify `DiscardChangesDialog` / `DeleteInstrumentDialog` tap targets on Android.
 - **[Risk] Scroll position jumping inside `SheetModalBody` after iOS keyboard accessory or nested sheet closes** -> Mitigation: Keep `SheetModalBody` mounted while nested pickers open (portal renders siblings without unmounting the form) and verify scroll stability in manual QA.
 - **[Risk] Removing `src/ui/date-picker.tsx` breaking external imports** -> Mitigation: Verified via codebase search that `src/ui/date-picker.tsx` has zero consumers; re-verify with `rg` and `npm run check` during implementation.
 

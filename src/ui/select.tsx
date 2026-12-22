@@ -1,4 +1,4 @@
-import { Z_INDEX_CLASS } from "@/constants/z-index";
+import { Z_INDEX } from "@/constants/z-index";
 import { Icon } from "@/ui/icon";
 import { NativeOnlyAnimatedView } from "@/ui/native-only-animated-view";
 import { TextClassContext } from "@/ui/text";
@@ -97,7 +97,7 @@ function SelectContent({
           asChild={Platform.OS !== "web"}
         >
           <NativeOnlyAnimatedView
-            className={Z_INDEX_CLASS.select}
+            className={Z_INDEX.select}
             entering={FadeIn.reduceMotion(ReduceMotion.System)}
             exiting={FadeOut.reduceMotion(ReduceMotion.System)}
             as="Pressable"
@@ -106,7 +106,7 @@ function SelectContent({
               <SelectPrimitive.Content
                 className={cn(
                   "relative min-w-32 rounded-md border border-border bg-popover shadow-md shadow-black/5",
-                  Z_INDEX_CLASS.select,
+                  Z_INDEX.select,
                   Platform.select({
                     web: cn(
                       "animate-in fade-in-0 zoom-in-95 max-h-52 origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto",

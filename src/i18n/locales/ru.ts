@@ -16,6 +16,8 @@ export const ru = {
     delete: "Удалить",
     edit: "Изменить",
     close: "Закрыть",
+    today: "Сегодня",
+    done: "Готово",
   },
   draft: {
     unsavedChanges: "Несохраненные изменения",

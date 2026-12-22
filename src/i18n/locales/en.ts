@@ -16,6 +16,8 @@ export const en = {
     delete: "Delete",
     edit: "Edit",
     close: "Close",
+    today: "Today",
+    done: "Done",
   },
   draft: {
     unsavedChanges: "Unsaved draft changes",
