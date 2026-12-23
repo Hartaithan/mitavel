@@ -105,3 +105,17 @@
     --font-sans-bold: "Inter_700Bold", ui-sans-serif, system-ui, sans-serif;
   }
 }
+
+/* ensure radix popper wrappers stack above sheet modals (z-50) and below alerts (z-80) */
+@variant web {
+  [data-radix-popper-content-wrapper] {
+    z-index: 70 !important;
+  }
+
+  /* let web calendar size to its actual 5 or 6 week rows without fixed-height overflow */
+  .mitavel-web-calendar > :last-child,
+  .mitavel-web-calendar [data-testid="day-selector"],
+  .mitavel-web-calendar [data-testid="days"] {
+    height: auto !important;
+  }
+}

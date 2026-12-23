@@ -56,6 +56,9 @@ export const FormDateField: FC<FormDateFieldProps> = ({
         minDate={minDate}
         maxDate={maxDate}
         disabled={disabled}
+        title={label}
+        todayLabel={t("common.today")}
+        closeLabel={t("common.close")}
       >
         <FormFieldControl>
           <CalendarDateFieldTrigger

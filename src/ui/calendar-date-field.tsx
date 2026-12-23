@@ -1,102 +1,69 @@
-import { Calendar, type CalendarSingleProps } from "@/ui/calendar";
+import { BottomSheetSurface } from "@/ui/bottom-sheet-surface";
+import { Calendar } from "@/ui/calendar";
+import {
+  CALENDAR_CLOSE_BUTTON_CLASS,
+  CALENDAR_TODAY_BUTTON_CLASS,
+  CALENDAR_TRIGGER_BASE_CLASS,
+  CalendarDateFieldContext,
+  formatCalendarDisplayDate,
+  SHEET_CALENDAR_CONTAINER_HEIGHT,
+  SHEET_CALENDAR_WEEKDAYS_HEIGHT,
+  useCalendarDateField,
+  useCalendarDateFieldContentModel,
+  useCalendarDateFieldState,
+  type CalendarDateChangeHandler,
+  type CalendarDateFieldCalendarProps,
+  type CalendarDateFieldContentProps,
+  type CalendarDateFieldContextValue,
+  type CalendarDateFieldProps,
+  type CalendarDateFieldTriggerProps,
+  type CalendarDateFieldValueProps,
+  type CalendarDateFieldValueState,
+  type CalendarDateFormatHandler,
+  type CalendarDateOpenChangeHandler,
+} from "@/ui/calendar-date-field.shared";
 import { Icon } from "@/ui/icon";
 import { Text } from "@/ui/text";
-import {
-  resolveCalendarDateSelection,
-  toLocalCalendarDate,
-  type CalendarDateBounds,
-  type CalendarDateBoundValue,
-} from "@/utils/calendar-date";
+import { toLocalCalendarDate } from "@/utils/calendar-date";
 import { cn } from "@/utils/styles";
 import {
   Calendar as CalendarIcon,
   ChevronDown,
   ChevronUp,
+  X,
 } from "lucide-react-native";
-import * as React from "react";
-import {
-  Platform,
-  Pressable,
-  View,
-  type GestureResponderEvent,
-} from "react-native";
-
-type CalendarDateFieldValueState = string | null;
-type CalendarDateChangeHandler = (date: string) => void;
-type CalendarDateOpenChangeHandler = (open: boolean) => void;
-type CalendarDateFormatHandler = (isoDate: string) => string;
-
-interface CalendarDateFieldContextValue {
-  readonly value: CalendarDateFieldValueState | undefined;
-  readonly onChange: CalendarDateChangeHandler | undefined;
-  readonly open: boolean;
-  readonly setOpen: CalendarDateOpenChangeHandler;
-  readonly closeOnSelect: boolean;
-  readonly minDate: CalendarDateBoundValue;
-  readonly maxDate: CalendarDateBoundValue;
-  readonly disabled: boolean;
-}
-
-const CalendarDateFieldContext = React.createContext<
-  CalendarDateFieldContextValue | undefined
->(undefined);
-
-const useCalendarDateField = (): CalendarDateFieldContextValue => {
-  const context = React.useContext(CalendarDateFieldContext);
-  if (!context) {
-    throw new Error(
-      "useCalendarDateField must be used within a CalendarDateField",
-    );
-  }
-  return context;
-};
-
-interface CalendarDateFieldOwnProps extends CalendarDateBounds {
-  readonly value?: CalendarDateFieldValueState;
-  readonly onChange?: CalendarDateChangeHandler;
-  readonly open?: boolean;
-  readonly defaultOpen?: boolean;
-  readonly onOpenChange?: CalendarDateOpenChangeHandler;
-  readonly closeOnSelect?: boolean;
-  readonly disabled?: boolean;
-}
-
-type CalendarDateFieldProps = React.ComponentProps<typeof View> &
-  CalendarDateFieldOwnProps;
+import { Pressable, View, type GestureResponderEvent } from "react-native";
 
 const CalendarDateField = ({
   value,
   onChange,
-  open: controlledOpen,
-  defaultOpen = false,
+  open,
+  defaultOpen,
   onOpenChange,
-  closeOnSelect = true,
+  closeOnSelect,
   minDate,
   maxDate,
-  disabled = false,
+  disabled,
+  title,
+  todayLabel,
+  closeLabel,
   className,
   ...props
 }: CalendarDateFieldProps) => {
-  const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen);
-  const isControlled = controlledOpen !== undefined;
-  const isOpen = isControlled ? controlledOpen : uncontrolledOpen;
-  const effectiveOpen = isOpen && !disabled;
-
-  const setOpen: CalendarDateOpenChangeHandler = (nextOpen) => {
-    if (!isControlled) setUncontrolledOpen(nextOpen);
-    onOpenChange?.(nextOpen);
-  };
-
-  const contextValue: CalendarDateFieldContextValue = {
+  const contextValue = useCalendarDateFieldState({
     value,
     onChange,
-    open: effectiveOpen,
-    setOpen,
+    open,
+    defaultOpen,
+    onOpenChange,
     closeOnSelect,
     minDate,
     maxDate,
     disabled,
-  };
+    title,
+    todayLabel,
+    closeLabel,
+  });
 
   return (
     <CalendarDateFieldContext.Provider value={contextValue}>
@@ -104,30 +71,6 @@ const CalendarDateField = ({
     </CalendarDateFieldContext.Provider>
   );
 };
-
-type OmittedTriggerKeys = "children";
-
-interface CalendarDateFieldTriggerOwnProps {
-  readonly children?: React.ReactNode;
-}
-
-type CalendarDateFieldTriggerProps = Omit<
-  React.ComponentProps<typeof Pressable>,
-  OmittedTriggerKeys
-> &
-  CalendarDateFieldTriggerOwnProps;
-
-const TRIGGER_WEB_CLASS = Platform.select({
-  web: cn(
-    "transition-[color,box-shadow] outline-none",
-    "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
-    "aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40",
-  ),
-});
-
-const TRIGGER_DISABLED_WEB_CLASS = Platform.select({
-  web: "pointer-events-none cursor-not-allowed",
-});
 
 const CalendarDateFieldTrigger = ({
   className,
@@ -154,9 +97,8 @@ const CalendarDateFieldTrigger = ({
       aria-expanded={ariaExpanded ?? open}
       onPress={handlePress}
       className={cn(
-        "min-h-11 flex-row items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-2 shadow-sm shadow-black/5 active:bg-accent/50 dark:bg-input/30",
-        TRIGGER_WEB_CLASS,
-        isDisabled && cn("opacity-50", TRIGGER_DISABLED_WEB_CLASS),
+        CALENDAR_TRIGGER_BASE_CLASS,
+        isDisabled && "opacity-50",
         className,
       )}
       {...props}
@@ -176,23 +118,6 @@ const CalendarDateFieldTrigger = ({
   );
 };
 
-interface CalendarDateFieldValueOwnProps {
-  readonly formatDate?: CalendarDateFormatHandler;
-  readonly placeholder?: string;
-}
-
-type CalendarDateFieldValueProps = React.ComponentProps<typeof Text> &
-  CalendarDateFieldValueOwnProps;
-
-const formatDisplayDate = (
-  value: CalendarDateFieldValueState | undefined,
-  formatDate?: CalendarDateFormatHandler,
-  placeholder?: string,
-): string => {
-  if (!value) return placeholder ?? "";
-  return formatDate ? formatDate(value) : value;
-};
-
 const CalendarDateFieldValue = ({
   formatDate,
   placeholder,
@@ -200,7 +125,11 @@ const CalendarDateFieldValue = ({
   ...props
 }: CalendarDateFieldValueProps) => {
   const { value } = useCalendarDateField();
-  const displayValue = formatDisplayDate(value, formatDate, placeholder);
+  const displayValue = formatCalendarDisplayDate(
+    value,
+    formatDate,
+    placeholder,
+  );
 
   return (
     <Text
@@ -216,70 +145,127 @@ const CalendarDateFieldValue = ({
   );
 };
 
-type OmittedCalendarSingleKeys =
-  | "mode"
-  | "date"
-  | "onChange"
-  | "minDate"
-  | "maxDate"
-  | "locale"
-  | "firstDayOfWeek";
-
-type CalendarDateFieldCalendarProps = Omit<
-  CalendarSingleProps,
-  OmittedCalendarSingleKeys
->;
-
-interface CalendarDateFieldContentOwnProps {
-  readonly locale?: string;
-  readonly firstDayOfWeek?: number;
-  readonly calendarProps?: CalendarDateFieldCalendarProps;
+interface CalendarSheetHeaderProps {
+  readonly title: string | undefined;
+  readonly todayLabel: string | undefined;
+  readonly closeLabel: string | undefined;
+  readonly todayDisabled: boolean;
+  readonly onTodayPress: () => void;
+  readonly onClosePress: () => void;
 }
 
-type CalendarDateFieldContentProps = React.ComponentProps<typeof View> &
-  CalendarDateFieldContentOwnProps;
+const CalendarSheetHeader = ({
+  title,
+  todayLabel,
+  closeLabel,
+  todayDisabled,
+  onTodayPress,
+  onClosePress,
+}: CalendarSheetHeaderProps) => (
+  <View className="flex-row items-center justify-between gap-2 border-b border-border-subtle px-5 pt-4 pb-3">
+    <View className="min-w-0 flex-1">
+      {title !== undefined && (
+        <Text
+          numberOfLines={2}
+          className="font-sans-semibold text-base leading-5 text-foreground"
+        >
+          {title}
+        </Text>
+      )}
+    </View>
+    <View className="flex-row items-center gap-1">
+      {todayLabel !== undefined && (
+        <Pressable
+          role="button"
+          disabled={todayDisabled}
+          onPress={onTodayPress}
+          className={cn(
+            CALENDAR_TODAY_BUTTON_CLASS,
+            todayDisabled && "opacity-40",
+          )}
+        >
+          <Text className="font-sans-medium text-sm text-primary">
+            {todayLabel}
+          </Text>
+        </Pressable>
+      )}
+      <Pressable
+        role="button"
+        aria-label={closeLabel}
+        onPress={onClosePress}
+        className={CALENDAR_CLOSE_BUTTON_CLASS}
+      >
+        <Icon
+          as={X}
+          aria-hidden={true}
+          className="size-5 shrink-0 text-muted-foreground"
+        />
+      </Pressable>
+    </View>
+  </View>
+);
 
 const CalendarDateFieldContent = ({
   locale,
   firstDayOfWeek,
   calendarProps,
+  title: propTitle,
+  todayLabel: propTodayLabel,
+  closeLabel: propCloseLabel,
+  portalHost,
   className,
   ...props
 }: CalendarDateFieldContentProps) => {
-  const { value, onChange, open, setOpen, closeOnSelect, minDate, maxDate } =
-    useCalendarDateField();
-
-  if (!open) return null;
-
-  const handleSelect: CalendarSingleProps["onChange"] = ({ date }) => {
-    const normalized = resolveCalendarDateSelection(date, {
-      minDate,
-      maxDate,
-    });
-    if (!normalized) return;
-    onChange?.(normalized);
-    if (closeOnSelect) setOpen(false);
-  };
+  const {
+    value,
+    open,
+    setOpen,
+    minDate,
+    maxDate,
+    title,
+    todayLabel,
+    closeLabel,
+    todayDisabled,
+    handleSelect,
+    handleTodayPress,
+  } = useCalendarDateFieldContentModel({
+    title: propTitle,
+    todayLabel: propTodayLabel,
+    closeLabel: propCloseLabel,
+  });
 
   return (
-    <View
-      className={cn(
-        "mt-2 rounded-inset border border-border-subtle bg-surface-inset p-3",
-        className,
-      )}
+    <BottomSheetSurface
+      open={open}
+      onOpenChange={setOpen}
+      layer="popover"
+      portalHost={portalHost}
+      className={className}
       {...props}
     >
-      <Calendar
-        mode="single"
-        date={toLocalCalendarDate(value)}
-        minDate={toLocalCalendarDate(minDate)}
-        maxDate={toLocalCalendarDate(maxDate)}
-        locale={locale}
-        firstDayOfWeek={firstDayOfWeek}
-        onChange={handleSelect}
-        {...calendarProps}
+      <CalendarSheetHeader
+        title={title}
+        todayLabel={todayLabel}
+        closeLabel={closeLabel}
+        todayDisabled={todayDisabled}
+        onTodayPress={handleTodayPress}
+        onClosePress={() => setOpen(false)}
       />
-    </View>
+      <View className="px-4 pt-3 pb-4">
+        <Calendar
+          mode="single"
+          date={toLocalCalendarDate(value)}
+          minDate={toLocalCalendarDate(minDate)}
+          maxDate={toLocalCalendarDate(maxDate)}
+          locale={locale}
+          firstDayOfWeek={firstDayOfWeek}
+          containerHeight={SHEET_CALENDAR_CONTAINER_HEIGHT}
+          weekdaysHeight={SHEET_CALENDAR_WEEKDAYS_HEIGHT}
+          onChange={handleSelect}
+          {...calendarProps}
+        />
+      </View>
+    </BottomSheetSurface>
   );
 };
 
@@ -289,10 +275,14 @@ export {
   CalendarDateFieldTrigger,
   CalendarDateFieldValue,
   useCalendarDateField,
+  type CalendarDateChangeHandler,
   type CalendarDateFieldCalendarProps,
   type CalendarDateFieldContentProps,
   type CalendarDateFieldContextValue,
   type CalendarDateFieldProps,
   type CalendarDateFieldTriggerProps,
   type CalendarDateFieldValueProps,
+  type CalendarDateFieldValueState,
+  type CalendarDateFormatHandler,
+  type CalendarDateOpenChangeHandler,
 };
