@@ -5,6 +5,7 @@ import {
   FORM_LABEL_CLASS,
   getFormControlClassName,
 } from "@/features/form/utils/field-styles";
+import { useT } from "@/i18n/hooks";
 import {
   FormField,
   FormFieldControl,
@@ -48,6 +49,7 @@ export const FormSelectField = <TValue extends string>({
   triggerClassName,
   className,
 }: FormSelectFieldProps<TValue>): ReactNode => {
+  const t = useT();
   const hasError = error !== undefined;
 
   const handleValueChange = (option: Option): void => {
@@ -65,6 +67,8 @@ export const FormSelectField = <TValue extends string>({
         value={options.getSelected(value)}
         onValueChange={handleValueChange}
         disabled={disabled}
+        title={label}
+        closeLabel={t("common.close")}
       >
         <FormFieldControl>
           <SelectTrigger

@@ -1,261 +1,451 @@
-import { Z_INDEX } from "@/constants/z-index";
+import { BottomSheetSurface } from "@/ui/bottom-sheet-surface";
 import { Icon } from "@/ui/icon";
-import { NativeOnlyAnimatedView } from "@/ui/native-only-animated-view";
-import { TextClassContext } from "@/ui/text";
-import { cn } from "@/utils/styles";
-import * as SelectPrimitive from "@rn-primitives/select";
 import {
-  Check,
-  ChevronDown,
-  ChevronDownIcon,
-  ChevronUpIcon,
-} from "lucide-react-native";
+  applySelectDismiss,
+  applySelectOption,
+  applySelectTriggerPress,
+  isSelectOptionSelected,
+  resolveSelectDisplayText,
+  SELECT_CLOSE_BUTTON_CLASS,
+  SELECT_TRIGGER_BASE_CLASS,
+  SELECT_TRIGGER_SM_CLASS,
+  shouldApplySelectOpenChange,
+  type Option,
+  type SelectBaseProps,
+  type SelectContentBaseProps,
+  type SelectItemBaseProps,
+  type SelectOpenChangeHandler,
+  type SelectOptionItem,
+  type SelectOptionResult,
+  type SelectTriggerBaseProps,
+  type SelectValueBaseProps,
+  type SelectValueChangeHandler,
+} from "@/ui/select.shared";
+import { Text, TextClassContext } from "@/ui/text";
+import { cn } from "@/utils/styles";
+import type * as SelectPrimitive from "@rn-primitives/select";
+import { Check, ChevronDown, X } from "lucide-react-native";
 import * as React from "react";
-import { Platform, StyleSheet, View } from "react-native";
-import { FadeIn, FadeOut, ReduceMotion } from "react-native-reanimated";
-import { FullWindowOverlay as RNFullWindowOverlay } from "react-native-screens";
+import {
+  Pressable,
+  ScrollView,
+  View,
+  type GestureResponderEvent,
+} from "react-native";
 
-type Option = SelectPrimitive.Option;
+interface SelectContextValue {
+  readonly value: Option;
+  readonly onValueChange: SelectValueChangeHandler | undefined;
+  readonly open: boolean;
+  readonly setOpen: SelectOpenChangeHandler;
+  readonly disabled: boolean;
+  readonly title: string | undefined;
+  readonly closeLabel: string | undefined;
+  readonly selectOption: (
+    option: SelectOptionItem,
+    itemDisabled?: boolean,
+  ) => SelectOptionResult;
+  readonly dismiss: () => void;
+}
 
-const Select = SelectPrimitive.Root;
+const SelectContext = React.createContext<SelectContextValue | undefined>(
+  undefined,
+);
 
-const SelectGroup = SelectPrimitive.Group;
+const useSelectContext = (): SelectContextValue => {
+  const context = React.useContext(SelectContext);
+  if (!context) {
+    throw new Error("useSelectContext must be used within a Select");
+  }
+  return context;
+};
 
-function SelectValue({
-  ref,
+interface SelectStateParams extends SelectBaseProps {
+  readonly value?: Option;
+  // explicit flag preserves controlled mode when a controlled value resets to undefined
+  readonly isValueControlled?: boolean;
+  readonly defaultValue?: Option;
+  readonly onValueChange?: SelectValueChangeHandler;
+  readonly open?: boolean;
+  readonly defaultOpen?: boolean;
+  readonly onOpenChange?: SelectOpenChangeHandler;
+  readonly disabled?: boolean;
+}
+
+const useSelectState = ({
+  value: controlledValue,
+  isValueControlled: explicitValueControlled,
+  defaultValue,
+  onValueChange,
+  open: controlledOpen,
+  defaultOpen = false,
+  onOpenChange,
+  disabled = false,
+  title,
+  closeLabel,
+}: SelectStateParams): SelectContextValue => {
+  const [uncontrolledValue, setUncontrolledValue] =
+    React.useState<Option>(defaultValue);
+  const isValueControlled =
+    explicitValueControlled ?? controlledValue !== undefined;
+  const currentValue = isValueControlled ? controlledValue : uncontrolledValue;
+
+  const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen);
+  const isOpenControlled = controlledOpen !== undefined;
+  const isOpen = isOpenControlled ? controlledOpen : uncontrolledOpen;
+  const effectiveOpen = isOpen && !disabled;
+
+  const handleValueChange: SelectValueChangeHandler = (nextValue) => {
+    if (!isValueControlled) setUncontrolledValue(nextValue);
+    onValueChange?.(nextValue);
+  };
+
+  const setOpen: SelectOpenChangeHandler = (nextOpen) => {
+    if (!shouldApplySelectOpenChange(nextOpen, disabled)) return;
+    if (!isOpenControlled) setUncontrolledOpen(nextOpen);
+    onOpenChange?.(nextOpen);
+  };
+
+  const selectOption = (
+    option: SelectOptionItem,
+    itemDisabled = false,
+  ): SelectOptionResult =>
+    applySelectOption(option, {
+      disabled,
+      itemDisabled,
+      onValueChange: handleValueChange,
+      setOpen,
+    });
+
+  const dismiss = () => {
+    applySelectDismiss(setOpen);
+  };
+
+  return {
+    value: currentValue,
+    onValueChange: handleValueChange,
+    open: effectiveOpen,
+    setOpen,
+    disabled,
+    title,
+    closeLabel,
+    selectOption,
+    dismiss,
+  };
+};
+
+type SelectProps = React.ComponentProps<typeof View> &
+  Omit<SelectStateParams, "isValueControlled"> &
+  SelectBaseProps;
+
+const Select = (allProps: SelectProps) => {
+  const isValueControlled = "value" in allProps;
+  const {
+    value,
+    defaultValue,
+    onValueChange,
+    open,
+    defaultOpen,
+    onOpenChange,
+    disabled,
+    title,
+    closeLabel,
+    className,
+    ...props
+  } = allProps;
+  const contextValue = useSelectState({
+    value,
+    isValueControlled,
+    defaultValue,
+    onValueChange,
+    open,
+    defaultOpen,
+    onOpenChange,
+    disabled,
+    title,
+    closeLabel,
+  });
+
+  return (
+    <SelectContext.Provider value={contextValue}>
+      <View className={cn("w-full", className)} {...props} />
+    </SelectContext.Provider>
+  );
+};
+
+type SelectGroupProps = React.ComponentProps<typeof View>;
+
+const SelectGroup = ({ role = "group", ...props }: SelectGroupProps) => (
+  <View role={role} {...props} />
+);
+
+type SelectValueProps = React.ComponentProps<typeof Text> &
+  SelectValueBaseProps;
+
+const SelectValue = ({
+  placeholder,
   className,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.Value> & {
-  className?: string;
-}) {
-  const { value } = SelectPrimitive.useRootContext();
+}: SelectValueProps) => {
+  const { value } = useSelectContext();
+
   return (
-    <SelectPrimitive.Value
-      ref={ref}
+    <Text
+      numberOfLines={1}
       className={cn(
-        "line-clamp-1 flex flex-row items-center gap-2 text-sm text-foreground",
+        "min-w-0 flex-1 text-sm text-foreground",
         !value && "text-muted-foreground",
         className,
       )}
       {...props}
-    />
+    >
+      {resolveSelectDisplayText(value, placeholder)}
+    </Text>
   );
-}
+};
 
-function SelectTrigger({
+type SelectTriggerProps = Omit<
+  React.ComponentProps<typeof Pressable>,
+  "children"
+> &
+  SelectTriggerBaseProps;
+
+const SelectTrigger = ({
   ref,
   className,
   children,
   size = "default",
+  disabled: propDisabled,
+  onPress,
+  role = "combobox",
+  "aria-expanded": ariaExpanded,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.Trigger> & {
-  children?: React.ReactNode;
-  size?: "default" | "sm";
-}) {
+}: SelectTriggerProps) => {
+  const { open, setOpen, disabled } = useSelectContext();
+  const isDisabled = Boolean(disabled || propDisabled);
+
+  const handlePress = (event: GestureResponderEvent) => {
+    if (!applySelectTriggerPress({ open, disabled: isDisabled, setOpen })) {
+      return;
+    }
+    onPress?.(event);
+  };
+
   return (
-    <SelectPrimitive.Trigger
+    <Pressable
       ref={ref}
+      role={role}
+      disabled={isDisabled}
+      aria-expanded={ariaExpanded ?? open}
+      onPress={handlePress}
       className={cn(
-        "flex h-10 flex-row items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-2 shadow-sm shadow-black/5 sm:h-9 dark:bg-input/30 dark:active:bg-input/50",
-        Platform.select({
-          web: "w-fit text-sm whitespace-nowrap transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:hover:bg-input/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0",
-        }),
-        props.disabled && "opacity-50",
-        size === "sm" && "h-8 py-2 sm:py-1.5",
+        SELECT_TRIGGER_BASE_CLASS,
+        isDisabled && "opacity-50",
+        size === "sm" && SELECT_TRIGGER_SM_CLASS,
         className,
       )}
       {...props}
     >
-      <>{children}</>
+      {children}
       <Icon
         as={ChevronDown}
         aria-hidden={true}
-        className="size-4 text-muted-foreground"
+        className="size-4 shrink-0 text-muted-foreground"
       />
-    </SelectPrimitive.Trigger>
+    </Pressable>
   );
+};
+
+interface SelectSheetHeaderProps {
+  readonly title: string | undefined;
+  readonly closeLabel: string | undefined;
+  readonly onClosePress: () => void;
 }
 
-const FullWindowOverlay =
-  Platform.OS === "ios" ? RNFullWindowOverlay : React.Fragment;
+const SelectSheetHeader = ({
+  title,
+  closeLabel,
+  onClosePress,
+}: SelectSheetHeaderProps) => (
+  <View className="flex-row items-center justify-between gap-2 border-b border-border-subtle px-5 pt-4 pb-3">
+    <View className="min-w-0 flex-1">
+      {title !== undefined && (
+        <Text
+          numberOfLines={2}
+          className="font-sans-semibold text-base leading-5 text-foreground"
+        >
+          {title}
+        </Text>
+      )}
+    </View>
+    <Pressable
+      role="button"
+      aria-label={closeLabel}
+      onPress={onClosePress}
+      className={SELECT_CLOSE_BUTTON_CLASS}
+    >
+      <Icon
+        as={X}
+        aria-hidden={true}
+        className="size-5 shrink-0 text-muted-foreground"
+      />
+    </Pressable>
+  </View>
+);
 
-function SelectContent({
+type SelectContentProps = Omit<
+  React.ComponentProps<typeof BottomSheetSurface>,
+  "open" | "onOpenChange" | "layer"
+> &
+  SelectContentBaseProps;
+
+const SelectContent = ({
   className,
   children,
-  position = "popper",
   portalHost,
+  title: propTitle,
+  closeLabel: propCloseLabel,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.Content> & {
-  className?: string;
-  portalHost?: string;
-}) {
-  return (
-    <SelectPrimitive.Portal hostName={portalHost}>
-      <FullWindowOverlay>
-        <SelectPrimitive.Overlay
-          style={Platform.select({ native: StyleSheet.absoluteFill })}
-          asChild={Platform.OS !== "web"}
-        >
-          <NativeOnlyAnimatedView
-            className={Z_INDEX.select}
-            entering={FadeIn.reduceMotion(ReduceMotion.System)}
-            exiting={FadeOut.reduceMotion(ReduceMotion.System)}
-            as="Pressable"
-          >
-            <TextClassContext.Provider value="text-popover-foreground">
-              <SelectPrimitive.Content
-                className={cn(
-                  "relative min-w-32 rounded-md border border-border bg-popover shadow-md shadow-black/5",
-                  Z_INDEX.select,
-                  Platform.select({
-                    web: cn(
-                      "animate-in fade-in-0 zoom-in-95 max-h-52 origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto",
-                      props.side === "bottom" && "slide-in-from-top-2",
-                      props.side === "top" && "slide-in-from-bottom-2",
-                    ),
-                    native: "p-1",
-                  }),
-                  position === "popper" &&
-                    Platform.select({
-                      web: cn(
-                        props.side === "bottom" && "translate-y-1",
-                        props.side === "top" && "-translate-y-1",
-                      ),
-                    }),
-                  className,
-                )}
-                position={position}
-                {...props}
-              >
-                <SelectScrollUpButton />
-                <SelectPrimitive.Viewport
-                  className={cn(
-                    "p-1",
-                    position === "popper" &&
-                      cn(
-                        "w-full",
-                        Platform.select({
-                          web: "h-(--radix-select-trigger-height) min-w-(--radix-select-trigger-width)",
-                        }),
-                      ),
-                  )}
-                >
-                  {children}
-                </SelectPrimitive.Viewport>
-                <SelectScrollDownButton />
-              </SelectPrimitive.Content>
-            </TextClassContext.Provider>
-          </NativeOnlyAnimatedView>
-        </SelectPrimitive.Overlay>
-      </FullWindowOverlay>
-    </SelectPrimitive.Portal>
-  );
-}
+}: SelectContentProps) => {
+  const contextValue = useSelectContext();
+  const {
+    open,
+    setOpen,
+    title: contextTitle,
+    closeLabel: contextCloseLabel,
+    dismiss,
+  } = contextValue;
 
-function SelectLabel({
-  className,
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.Label>) {
   return (
-    <SelectPrimitive.Label
-      className={cn(
-        "px-2 py-2 text-xs text-muted-foreground sm:py-1.5",
-        className,
-      )}
+    <BottomSheetSurface
+      open={open}
+      onOpenChange={setOpen}
+      layer="select"
+      portalHost={portalHost}
+      className={cn("max-h-[65%]", className)}
       {...props}
-    />
+    >
+      <SelectSheetHeader
+        title={propTitle ?? contextTitle}
+        closeLabel={propCloseLabel ?? contextCloseLabel}
+        onClosePress={dismiss}
+      />
+      <ScrollView
+        className="min-h-0 w-full shrink"
+        contentContainerClassName="gap-1 px-3 py-2"
+        showsVerticalScrollIndicator={true}
+        keyboardShouldPersistTaps="handled"
+      >
+        {/* re-provide context across the native portal boundary */}
+        <SelectContext.Provider value={contextValue}>
+          <TextClassContext.Provider value="text-popover-foreground">
+            {children}
+          </TextClassContext.Provider>
+        </SelectContext.Provider>
+      </ScrollView>
+    </BottomSheetSurface>
   );
-}
+};
 
-function SelectItem({
+type SelectLabelProps = React.ComponentProps<typeof Text>;
+
+const SelectLabel = ({ className, ...props }: SelectLabelProps) => (
+  <Text
+    className={cn(
+      "px-3 pt-3 pb-1.5 font-sans-medium text-xs text-muted-foreground",
+      className,
+    )}
+    {...props}
+  />
+);
+
+type SelectItemProps = Omit<
+  React.ComponentProps<typeof Pressable>,
+  "children"
+> &
+  SelectItemBaseProps;
+
+const SelectItem = ({
+  value,
+  label,
+  disabled: propDisabled,
+  onPress,
   className,
   ...props
-}: Omit<React.ComponentProps<typeof SelectPrimitive.Item>, "children">) {
+}: SelectItemProps) => {
+  const {
+    value: selectedValue,
+    disabled: rootDisabled,
+    selectOption,
+  } = useSelectContext();
+  const isDisabled = Boolean(rootDisabled || propDisabled);
+  const isSelected = isSelectOptionSelected(selectedValue, value);
+
+  const handlePress = (event: GestureResponderEvent) => {
+    const selected = selectOption({ value, label }, isDisabled);
+    if (!selected) return;
+    onPress?.(event);
+  };
+
   return (
-    <SelectPrimitive.Item
+    <Pressable
+      role="option"
+      aria-selected={isSelected}
+      aria-label={label}
+      aria-disabled={isDisabled}
+      disabled={isDisabled}
+      onPress={handlePress}
       className={cn(
-        "group relative flex w-full flex-row items-center gap-2 rounded-sm py-2 pr-8 pl-2 active:bg-accent sm:py-1.5",
-        Platform.select({
-          web: "cursor-default outline-none focus:bg-accent focus:text-accent-foreground data-disabled:pointer-events-none [&_svg]:pointer-events-none *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
-        }),
-        props.disabled && "opacity-50",
+        "min-h-12 w-full flex-row items-center justify-between gap-3 rounded-lg px-3 py-2.5 active:bg-accent",
+        isSelected && "bg-accent/60",
+        isDisabled && "opacity-50",
         className,
       )}
       {...props}
     >
-      <View className="absolute right-2 flex size-3.5 items-center justify-center">
-        <SelectPrimitive.ItemIndicator>
-          <Icon as={Check} className="size-4 shrink-0 text-muted-foreground" />
-        </SelectPrimitive.ItemIndicator>
-      </View>
-      <SelectPrimitive.ItemText className="text-sm text-foreground select-none group-active:text-accent-foreground" />
-    </SelectPrimitive.Item>
+      <Text className="min-w-0 flex-1 text-sm text-foreground">{label}</Text>
+      {isSelected && (
+        <Icon
+          as={Check}
+          aria-hidden={true}
+          className="size-4 shrink-0 text-primary"
+        />
+      )}
+    </Pressable>
   );
+};
+
+interface SelectSeparatorOwnProps {
+  readonly decorative?: boolean;
 }
 
-function SelectSeparator({
-  className,
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.Separator>) {
-  return (
-    <SelectPrimitive.Separator
-      className={cn(
-        "-mx-1 my-1 h-px bg-border",
-        Platform.select({ web: "pointer-events-none" }),
-        className,
-      )}
-      {...props}
-    />
-  );
-}
+type SelectSeparatorProps = React.ComponentProps<typeof View> &
+  SelectSeparatorOwnProps;
 
-/**
- * @platform Web only
- * Returns null on native platforms
- */
-function SelectScrollUpButton({
+const SelectSeparator = ({
   className,
+  decorative = true,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.ScrollUpButton>) {
-  if (Platform.OS !== "web") {
-    return null;
-  }
-  return (
-    <SelectPrimitive.ScrollUpButton
-      className={cn(
-        "flex cursor-default items-center justify-center py-1",
-        className,
-      )}
-      {...props}
-    >
-      <Icon as={ChevronUpIcon} className="size-4" />
-    </SelectPrimitive.ScrollUpButton>
-  );
-}
+}: SelectSeparatorProps) => (
+  <View
+    role={decorative ? "presentation" : "separator"}
+    className={cn("my-1 h-px bg-border", className)}
+    {...props}
+  />
+);
 
-/**
- * @platform Web only
- * Returns null on native platforms
- */
-function SelectScrollDownButton({
-  className,
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.ScrollDownButton>) {
-  if (Platform.OS !== "web") {
-    return null;
-  }
-  return (
-    <SelectPrimitive.ScrollDownButton
-      className={cn(
-        "flex cursor-default items-center justify-center py-1",
-        className,
-      )}
-      {...props}
-    >
-      <Icon as={ChevronDownIcon} className="size-4" />
-    </SelectPrimitive.ScrollDownButton>
-  );
-}
+// no-op on native; web dropdown renders radix scroll buttons
+type SelectScrollUpButtonProps = React.ComponentProps<
+  typeof SelectPrimitive.ScrollUpButton
+>;
+
+const SelectScrollUpButton = (_props: SelectScrollUpButtonProps) => null;
+
+type SelectScrollDownButtonProps = React.ComponentProps<
+  typeof SelectPrimitive.ScrollDownButton
+>;
+
+const SelectScrollDownButton = (_props: SelectScrollDownButtonProps) => null;
 
 export {
   Select,

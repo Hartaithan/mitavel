@@ -9,7 +9,7 @@
 ## 2. P0 - Platform-Adaptive CalendarDateField and Select
 
 - [x] 2.1 Split `CalendarDateField` into `src/ui/calendar-date-field.shared.ts`, `src/ui/calendar-date-field.web.tsx` (`>= 768px` `@rn-primitives/popover` at `z-[70]` with `Today` action and `Escape` dismiss; `< 768px` bottom CSS sheet), and `src/ui/calendar-date-field.tsx` (`BottomSheetSurface` with `layer="popover"`, header with `title`/`Today`/close, and `Calendar` grid without `Gesture.Pan` wrapping); update `src/features/form/components/form-date-field.tsx` to pass localized `title` and `todayLabel`, remove unused `src/ui/date-picker.tsx`, add/update unit tests for date selection and `Today` bounds, and verify with `npm run check` and `npm test`.
-- [ ] 2.2 Split `Select` into `src/ui/select.shared.ts`, `src/ui/select.web.tsx` (clean `@rn-primitives/select` without native wrappers), and `src/ui/select.tsx` (same compound API backed by controlled context + `BottomSheetSurface` `layer="select"` with header `title`, `ScrollView`, and `48px` option rows); update `src/features/form/components/form-select-field.tsx` to pass `title={label}`, add unit tests for selection/dismissal, and verify with `npm run check` and `npm test`.
+- [x] 2.2 Split `Select` into `src/ui/select.shared.ts`, `src/ui/select.web.tsx` (clean `@rn-primitives/select` without native wrappers), and `src/ui/select.tsx` (same compound API backed by controlled context + `BottomSheetSurface` `layer="select"` with header `title`, `ScrollView`, and `48px` option rows); update `src/features/form/components/form-select-field.tsx` to pass `title={label}`, add unit tests for selection/dismissal, and verify with `npm run check` and `npm test`.
 
 ## 3. P1 - Platform-Adaptive SheetModal, Dialog, AlertDialog & iOS KeyboardAccessory
 
