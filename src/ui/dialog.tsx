@@ -1,170 +1,81 @@
-import { Icon } from "@/ui/icon";
-import { NativeOnlyAnimatedView } from "@/ui/native-only-animated-view";
+import { Z_INDEX } from "@/constants/z-index";
+import { useAndroidBackHandler } from "@/hooks/use-android-back-handler";
+import {
+  BottomSheetSurfaceContent,
+  SHEET_BACKDROP_CLASS,
+} from "@/ui/bottom-sheet-surface";
+import {
+  DIALOG_CLOSE_CORNER_CLASS,
+  DialogClose,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogPortal,
+  DialogTitle,
+  DialogTrigger,
+  type DialogContentProps,
+  type DialogOverlayProps,
+  type DialogProps,
+} from "@/ui/dialog.shared";
 import { cn } from "@/utils/styles";
 import * as DialogPrimitive from "@rn-primitives/dialog";
-import { X } from "lucide-react-native";
-import * as React from "react";
-import {
-  Platform,
-  Text,
-  View,
-  type GestureResponderEvent,
-  type ViewProps,
-} from "react-native";
-import { FadeIn, FadeOut, ReduceMotion } from "react-native-reanimated";
-import { FullWindowOverlay as RNFullWindowOverlay } from "react-native-screens";
+import { View } from "react-native";
 
-const Dialog = DialogPrimitive.Root;
+const DialogBackHandler = () => {
+  const { open, onOpenChange } = DialogPrimitive.useRootContext();
 
-const DialogTrigger = DialogPrimitive.Trigger;
+  useAndroidBackHandler(open, () => {
+    onOpenChange(false);
+  });
 
-const DialogPortal = DialogPrimitive.Portal;
+  return null;
+};
 
-const DialogClose = DialogPrimitive.Close;
+const Dialog = ({ children, ...props }: DialogProps) => (
+  <DialogPrimitive.Root {...props}>
+    <DialogBackHandler />
+    {children}
+  </DialogPrimitive.Root>
+);
 
-const FullWindowOverlay =
-  Platform.OS === "ios" ? RNFullWindowOverlay : React.Fragment;
+const DialogOverlay = ({ className, ...props }: DialogOverlayProps) => (
+  <DialogPrimitive.Overlay
+    className={cn(SHEET_BACKDROP_CLASS, Z_INDEX.modal, className)}
+    {...props}
+  />
+);
 
-function DialogOverlay({
-  className,
-  children,
-  onPress,
-  ...props
-}: Omit<React.ComponentProps<typeof DialogPrimitive.Overlay>, "asChild"> & {
-  children?: React.ReactNode;
-}) {
-  const { onOpenChange } = DialogPrimitive.useRootContext();
-
-  function onOverlayPress(event: GestureResponderEvent) {
-    onPress?.(event);
-    if (event.target === event.currentTarget && !event.isDefaultPrevented()) {
-      onOpenChange(false);
-    }
-  }
-
-  return (
-    <FullWindowOverlay>
-      <DialogPrimitive.Overlay
-        className={cn(
-          "absolute top-0 right-0 bottom-0 left-0 z-50 flex items-center justify-center bg-black/50 p-2",
-          Platform.select({
-            web: "animate-in fade-in-0 fixed cursor-default *:cursor-auto",
-          }),
-          className,
-        )}
-        {...props}
-        onPress={Platform.select({ web: onOverlayPress, native: onPress })}
-        asChild={Platform.OS !== "web"}
-      >
-        <NativeOnlyAnimatedView
-          entering={FadeIn.duration(200).reduceMotion(ReduceMotion.System)}
-          exiting={FadeOut.duration(150).reduceMotion(ReduceMotion.System)}
-          as="Pressable"
-        >
-          <NativeOnlyAnimatedView
-            entering={FadeIn.delay(50).reduceMotion(ReduceMotion.System)}
-            exiting={FadeOut.duration(150).reduceMotion(ReduceMotion.System)}
-          >
-            <>{children}</>
-          </NativeOnlyAnimatedView>
-        </NativeOnlyAnimatedView>
-      </DialogPrimitive.Overlay>
-    </FullWindowOverlay>
-  );
-}
-
-function DialogContent({
-  className,
+const DialogOpenContent = ({
   portalHost,
+  overlayClassName,
+  closeLabel,
   children,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Content> & {
-  portalHost?: string;
-}) {
-  return (
-    <DialogPortal hostName={portalHost}>
-      <DialogOverlay>
-        <DialogPrimitive.Content
-          className={cn(
-            "z-50 mx-auto flex w-full flex-col gap-4 rounded-lg border border-border bg-background p-6 shadow-lg shadow-black/5 sm:max-w-lg",
-            Platform.select({
-              web: "animate-in fade-in-0 zoom-in-95 duration-200 web:max-w-[calc(100%-2rem)]",
-            }),
-            className,
-          )}
-          {...props}
-        >
-          <>{children}</>
-          <DialogPrimitive.Close
-            className={cn(
-              "absolute top-4 right-4 rounded opacity-70 active:opacity-100",
-              Platform.select({
-                web: "ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-none data-[state=open]:bg-accent",
-              }),
-            )}
-            hitSlop={12}
-          >
-            <Icon
-              as={X}
-              className={cn(
-                "size-4 shrink-0 text-accent-foreground web:pointer-events-none",
-              )}
-            />
-            <Text className="sr-only">Close</Text>
-          </DialogPrimitive.Close>
-        </DialogPrimitive.Content>
-      </DialogOverlay>
-    </DialogPortal>
-  );
-}
+}: DialogContentProps) => (
+  <BottomSheetSurfaceContent
+    layer="modal"
+    portalHost={portalHost}
+    overlayClassName={overlayClassName}
+    {...props}
+  >
+    <View className="gap-4 px-5 pt-5 pb-5">
+      {children}
+      <DialogClose
+        className={DIALOG_CLOSE_CORNER_CLASS}
+        aria-label={closeLabel}
+        accessibilityLabel={closeLabel}
+      />
+    </View>
+  </BottomSheetSurfaceContent>
+);
 
-function DialogHeader({ className, ...props }: ViewProps) {
-  return (
-    <View
-      className={cn("flex flex-col gap-2 text-center sm:text-left", className)}
-      {...props}
-    />
-  );
-}
+const DialogContent = (props: DialogContentProps) => {
+  const { open } = DialogPrimitive.useRootContext();
 
-function DialogFooter({ className, ...props }: ViewProps) {
-  return (
-    <View
-      className={cn(
-        "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
+  if (!open && !props.forceMount) return null;
 
-function DialogTitle({
-  className,
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Title>) {
-  return (
-    <DialogPrimitive.Title
-      className={cn(
-        "text-lg leading-none font-semibold text-foreground",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
-function DialogDescription({
-  className,
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Description>) {
-  return (
-    <DialogPrimitive.Description
-      className={cn("text-sm text-muted-foreground", className)}
-      {...props}
-    />
-  );
-}
+  return <DialogOpenContent {...props} />;
+};
 
 export {
   Dialog,

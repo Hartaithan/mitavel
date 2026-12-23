@@ -1,170 +1,135 @@
-import { buttonTextVariants, buttonVariants } from "@/ui/button";
+import { useAndroidBackHandler } from "@/hooks/use-android-back-handler";
+import {
+  AlertDialogDescription,
+  AlertDialogPortal,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+  SharedAlertDialogAction,
+  SharedAlertDialogCancel,
+  type AlertDialogActionProps,
+  type AlertDialogCancelProps,
+  type AlertDialogContentProps,
+  type AlertDialogFooterProps,
+  type AlertDialogHeaderProps,
+  type AlertDialogOverlayProps,
+  type AlertDialogProps,
+} from "@/ui/alert-dialog.shared";
+import {
+  BOTTOM_SHEET_SURFACE_CLASS,
+  getBottomSheetLayerZIndex,
+  NativeOverlayWindow,
+  NativeSheetContainer,
+  SHEET_BACKDROP_CLASS,
+  SHEET_BACKDROP_ENTERING,
+  SHEET_BACKDROP_EXITING,
+} from "@/ui/bottom-sheet-surface";
 import { NativeOnlyAnimatedView } from "@/ui/native-only-animated-view";
 import { TextClassContext } from "@/ui/text";
 import { cn } from "@/utils/styles";
 import * as AlertDialogPrimitive from "@rn-primitives/alert-dialog";
-import type { VariantProps } from "class-variance-authority";
-import * as React from "react";
-import { Platform, View, type ViewProps } from "react-native";
-import { FadeIn, FadeOut, ReduceMotion } from "react-native-reanimated";
-import { FullWindowOverlay as RNFullWindowOverlay } from "react-native-screens";
+import { View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-const AlertDialog = AlertDialogPrimitive.Root;
+const AlertDialogBackHandler = () => {
+  const { open, onOpenChange } = AlertDialogPrimitive.useRootContext();
 
-const AlertDialogTrigger = AlertDialogPrimitive.Trigger;
+  useAndroidBackHandler(open, () => {
+    onOpenChange(false);
+  });
 
-const AlertDialogPortal = AlertDialogPrimitive.Portal;
+  return null;
+};
 
-const FullWindowOverlay =
-  Platform.OS === "ios" ? RNFullWindowOverlay : React.Fragment;
+const AlertDialog = ({ children, ...props }: AlertDialogProps) => (
+  <AlertDialogPrimitive.Root {...props}>
+    <AlertDialogBackHandler />
+    {children}
+  </AlertDialogPrimitive.Root>
+);
 
-function AlertDialogOverlay({
+const AlertDialogOverlay = ({
   className,
-  children,
   ...props
-}: Omit<
-  React.ComponentProps<typeof AlertDialogPrimitive.Overlay>,
-  "asChild"
-> & {
-  children?: React.ReactNode;
-}) {
-  return (
-    <FullWindowOverlay>
-      <AlertDialogPrimitive.Overlay
-        className={cn(
-          "absolute top-0 right-0 bottom-0 left-0 z-50 flex items-center justify-center bg-black/50 p-2",
-          Platform.select({
-            web: "animate-in fade-in-0 fixed",
-          }),
-          className,
-        )}
-        {...props}
-        asChild={Platform.OS !== "web"}
-      >
-        <NativeOnlyAnimatedView
-          entering={FadeIn.duration(200)
-            .delay(50)
-            .reduceMotion(ReduceMotion.System)}
-          exiting={FadeOut.duration(150).reduceMotion(ReduceMotion.System)}
-          as="Pressable"
-        >
-          <>{children}</>
-        </NativeOnlyAnimatedView>
-      </AlertDialogPrimitive.Overlay>
-    </FullWindowOverlay>
-  );
-}
+}: AlertDialogOverlayProps) => (
+  <AlertDialogPrimitive.Overlay
+    className={cn(
+      SHEET_BACKDROP_CLASS,
+      getBottomSheetLayerZIndex("alert"),
+      className,
+    )}
+    {...props}
+    asChild
+  >
+    <NativeOnlyAnimatedView
+      entering={SHEET_BACKDROP_ENTERING}
+      exiting={SHEET_BACKDROP_EXITING}
+      as="Pressable"
+    />
+  </AlertDialogPrimitive.Overlay>
+);
 
-function AlertDialogContent({
+const AlertDialogOpenContent = ({
   className,
   portalHost,
+  overlayClassName,
+  style,
+  children,
   ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Content> & {
-  portalHost?: string;
-}) {
+}: AlertDialogContentProps) => {
+  const insets = useSafeAreaInsets();
+  const layerZIndex = getBottomSheetLayerZIndex("alert");
+
   return (
     <AlertDialogPortal hostName={portalHost}>
-      <AlertDialogOverlay>
-        <AlertDialogPrimitive.Content
-          className={cn(
-            "z-50 flex flex-col gap-4 rounded-lg border border-border bg-background p-6 shadow-lg shadow-black/5 sm:max-w-lg",
-            Platform.select({
-              web: "animate-in fade-in-0 zoom-in-95 duration-200 web:max-w-[calc(100%-2rem)]",
-            }),
-            className,
-          )}
-          {...props}
-        />
-      </AlertDialogOverlay>
+      <NativeOverlayWindow>
+        <AlertDialogOverlay className={overlayClassName} />
+        <NativeSheetContainer className={layerZIndex}>
+          <AlertDialogPrimitive.Content
+            className={cn(BOTTOM_SHEET_SURFACE_CLASS, className)}
+            style={[{ paddingBottom: insets.bottom }, style]}
+            {...props}
+          >
+            <View className="gap-4 px-5 pt-5 pb-5">{children}</View>
+          </AlertDialogPrimitive.Content>
+        </NativeSheetContainer>
+      </NativeOverlayWindow>
     </AlertDialogPortal>
   );
-}
+};
 
-function AlertDialogHeader({ className, ...props }: ViewProps) {
-  return (
-    <TextClassContext.Provider value="text-center sm:text-left">
-      <View className={cn("flex flex-col gap-2", className)} {...props} />
-    </TextClassContext.Provider>
-  );
-}
+const AlertDialogContent = (props: AlertDialogContentProps) => {
+  const { open } = AlertDialogPrimitive.useRootContext();
 
-function AlertDialogFooter({ className, ...props }: ViewProps) {
-  return (
-    <View
-      className={cn(
-        "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
+  if (!open && !props.forceMount) return null;
 
-function AlertDialogTitle({
-  className,
-  ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Title>) {
-  return (
-    <AlertDialogPrimitive.Title
-      className={cn("text-lg font-semibold text-foreground", className)}
-      {...props}
-    />
-  );
-}
+  return <AlertDialogOpenContent {...props} />;
+};
 
-function AlertDialogDescription({
-  className,
-  ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Description>) {
-  return (
-    <AlertDialogPrimitive.Description
-      className={cn("text-sm text-muted-foreground", className)}
-      {...props}
-    />
-  );
-}
+const AlertDialogHeader = ({ className, ...props }: AlertDialogHeaderProps) => (
+  <TextClassContext.Provider value="text-left">
+    <View className={cn("flex flex-col gap-1.5", className)} {...props} />
+  </TextClassContext.Provider>
+);
 
-type AlertDialogActionProps = React.ComponentProps<
-  typeof AlertDialogPrimitive.Action
-> &
-  VariantProps<typeof buttonVariants>;
+const AlertDialogFooter = ({ className, ...props }: AlertDialogFooterProps) => (
+  <View className={cn("flex flex-col-reverse gap-2.5", className)} {...props} />
+);
 
-function AlertDialogAction({
-  className,
-  variant,
-  size,
-  ...props
-}: AlertDialogActionProps) {
-  return (
-    <TextClassContext.Provider value={buttonTextVariants({ variant, size })}>
-      <AlertDialogPrimitive.Action
-        className={cn(buttonVariants({ variant, size }), className)}
-        {...props}
-      />
-    </TextClassContext.Provider>
-  );
-}
+const NATIVE_ALERT_BUTTON_CLASS = "min-h-12 w-full";
 
-type AlertDialogCancelProps = React.ComponentProps<
-  typeof AlertDialogPrimitive.Cancel
-> &
-  VariantProps<typeof buttonVariants>;
+const AlertDialogAction = (props: AlertDialogActionProps) => (
+  <SharedAlertDialogAction
+    responsiveClassName={NATIVE_ALERT_BUTTON_CLASS}
+    {...props}
+  />
+);
 
-function AlertDialogCancel({
-  className,
-  variant = "outline",
-  size,
-  ...props
-}: AlertDialogCancelProps) {
-  return (
-    <TextClassContext.Provider value={buttonTextVariants({ variant, size })}>
-      <AlertDialogPrimitive.Cancel
-        className={cn(buttonVariants({ variant, size }), className)}
-        {...props}
-      />
-    </TextClassContext.Provider>
-  );
-}
+const AlertDialogCancel = (props: AlertDialogCancelProps) => (
+  <SharedAlertDialogCancel
+    responsiveClassName={NATIVE_ALERT_BUTTON_CLASS}
+    {...props}
+  />
+);
 
 export {
   AlertDialog,
