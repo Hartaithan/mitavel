@@ -17,6 +17,7 @@ import Animated, {
   ReduceMotion,
   SlideInDown,
   SlideOutDown,
+  type AnimatedStyle,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FullWindowOverlay as RNFullWindowOverlay } from "react-native-screens";
@@ -97,7 +98,7 @@ const NativeSheetKeyboardFrame = ({
 };
 
 interface NativeSheetBodyProps {
-  readonly animatedStyle?: StyleProp<ViewStyle>;
+  readonly animatedStyle?: StyleProp<AnimatedStyle<ViewStyle>>;
   readonly children?: React.ReactNode;
 }
 
@@ -107,7 +108,7 @@ const NativeSheetBody = ({ animatedStyle, children }: NativeSheetBodyProps) => {
   return (
     <Animated.View
       style={animatedStyle}
-      className="w-full"
+      className="w-full flex-1 justify-end"
       pointerEvents="box-none"
     >
       {children}
@@ -118,7 +119,7 @@ const NativeSheetBody = ({ animatedStyle, children }: NativeSheetBodyProps) => {
 interface NativeSheetContainerProps {
   readonly className?: string;
   readonly avoidKeyboard?: boolean;
-  readonly animatedStyle?: StyleProp<ViewStyle>;
+  readonly animatedStyle?: StyleProp<AnimatedStyle<ViewStyle>>;
   readonly children?: React.ReactNode;
 }
 
@@ -151,7 +152,7 @@ interface BottomSheetSurfaceContentOwnProps {
   readonly portalHost?: string;
   readonly overlayClassName?: string;
   readonly avoidKeyboard?: boolean;
-  readonly animatedStyle?: StyleProp<ViewStyle>;
+  readonly animatedStyle?: StyleProp<AnimatedStyle<ViewStyle>>;
 }
 
 type BottomSheetSurfaceContentProps = React.ComponentProps<
