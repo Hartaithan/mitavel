@@ -210,7 +210,8 @@ const SheetModalContent = ({
   const content = (
     <DialogPrimitive.Content
       className={cn(
-        "flex max-h-[88%] w-full flex-col overflow-hidden border-border bg-card shadow-lg shadow-black/25",
+        "flex min-h-0 w-full flex-col overflow-hidden border-border bg-card shadow-lg shadow-black/25",
+        Platform.OS === "web" ? "max-h-[88dvh]" : "max-h-[88%]",
         Z_INDEX.modal,
         surfaceClass,
         webAnimationClass,
