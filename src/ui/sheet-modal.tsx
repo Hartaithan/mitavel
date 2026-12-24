@@ -250,11 +250,7 @@ const SheetModalHeader = ({ className, ...props }: SheetModalHeaderProps) => {
   }
 
   return (
-    <SheetModalDraggableHeader
-      swipe={swipe}
-      className={className}
-      {...props}
-    />
+    <SheetModalDraggableHeader swipe={swipe} className={className} {...props} />
   );
 };
 

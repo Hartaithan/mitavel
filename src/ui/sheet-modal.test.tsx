@@ -332,7 +332,10 @@ const TestSheetModal = ({
     onOpenChange={onOpenChange}
     onRequestClose={onRequestClose}
   >
-    <SheetModalContent portalHost="modal-host" overlayClassName="custom-overlay">
+    <SheetModalContent
+      portalHost="modal-host"
+      overlayClassName="custom-overlay"
+    >
       <SheetModalHeader>
         <SheetModalTitle>Edit Instrument</SheetModalTitle>
         <SheetModalDescription>Adjust schedule details</SheetModalDescription>
@@ -543,7 +546,9 @@ describe("SheetModal (native)", () => {
   it("does not dismiss when pan gesture ends below threshold, is canceled, or finalizes mid-drag", async () => {
     const onRequestClose = jest.fn();
 
-    await render(<TestSheetModal open={true} onRequestClose={onRequestClose} />);
+    await render(
+      <TestSheetModal open={true} onRequestClose={onRequestClose} />,
+    );
 
     const dragHandleGesture = getDetectorGestureByRole("drag-handle");
 

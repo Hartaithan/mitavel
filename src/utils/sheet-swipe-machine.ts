@@ -98,14 +98,14 @@ const resetSheetSwipe = (): SheetSwipeState => {
 };
 
 export {
+  INITIAL_SHEET_SWIPE_STATE,
+  SHEET_DISMISS_DISTANCE_PX,
+  SHEET_DISMISS_VELOCITY_Y,
   beginSheetSwipe,
   cancelSheetSwipe,
   clampSheetDragOffset,
   endSheetSwipe,
-  INITIAL_SHEET_SWIPE_STATE,
   resetSheetSwipe,
-  SHEET_DISMISS_DISTANCE_PX,
-  SHEET_DISMISS_VELOCITY_Y,
   shouldDismissSheetSwipe,
   updateSheetSwipe,
   type SheetSwipeEndResult,

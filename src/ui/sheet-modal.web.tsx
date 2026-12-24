@@ -1,8 +1,8 @@
 import { Z_INDEX } from "@/constants/z-index";
 import {
+  SheetModalClose as SharedSheetModalClose,
   SHEET_MODAL_HEADER_CLASS,
   SheetModalBody,
-  SheetModalClose as SharedSheetModalClose,
   SheetModalDescription,
   SheetModalFooter,
   SheetModalRoot,
@@ -51,7 +51,7 @@ const SheetModalContent = ({
     >
       <DialogPrimitive.Content
         className={cn(
-          "animate-in fade-in-0 max-lg:slide-in-from-bottom-4 lg:zoom-in-95 flex max-h-[88dvh] min-h-0 w-full flex-col overflow-hidden rounded-t-[24px] border-t border-border bg-card pb-[env(safe-area-inset-bottom)] shadow-lg shadow-black/25 duration-200 lg:max-w-lg lg:rounded-[24px] lg:border lg:pb-0",
+          "animate-in fade-in-0 max-lg:slide-in-from-bottom-4 lg:zoom-in-95 flex max-h-[88dvh] min-h-0 w-full flex-col overflow-hidden rounded-t-3xl border-t border-border bg-card pb-safe shadow-lg shadow-black/25 duration-200 lg:max-w-lg lg:rounded-3xl lg:border lg:pb-0",
           Z_INDEX.modal,
           className,
         )}
@@ -64,7 +64,10 @@ const SheetModalContent = ({
 );
 
 const SheetModalHeader = ({ className, ...props }: SheetModalHeaderProps) => (
-  <View className={cn(SHEET_MODAL_HEADER_CLASS, "pt-5", className)} {...props} />
+  <View
+    className={cn(SHEET_MODAL_HEADER_CLASS, "pt-5", className)}
+    {...props}
+  />
 );
 
 export {

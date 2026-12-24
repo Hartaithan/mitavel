@@ -19,7 +19,7 @@
 
 ## 4. P2 - Platform-Adaptive FilterChips & Final Verification
 
-- [ ] 4.1 Split `FilterChips` into `src/ui/filter-chips.shared.ts`, `src/ui/filter-chips.web.tsx` (`flex-wrap` layout with pointer/hover affordances), and `src/ui/filter-chips.tsx` (single-row horizontal `ScrollView` with `>= 44px` hit targets); verify with `npm run check` and `npm test`.
+- [x] 4.1 Split `FilterChips` into `src/ui/filter-chips.shared.ts`, `src/ui/filter-chips.web.tsx` (`flex-wrap` layout with pointer/hover affordances), and `src/ui/filter-chips.tsx` (single-row horizontal `ScrollView` with `>= 44px` hit targets); verify with `npm run check` and `npm test`.
 - [ ] 4.2 Run full static verification (`npm run check` and `npm test`) and confirm all modified primitives in `InstrumentFormModal`, `BalanceOverrideModal`, and `InstrumentFilterBar` compile cleanly with zero unused imports or regressions.
 
 ## Workflow follow-up

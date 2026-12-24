@@ -1,18 +1,17 @@
 import {
-  type SingleToggleGroupProps,
-  TOGGLE_ITEM_WEB_CLASS,
-} from "@/ui/single-toggle-group";
+  FILTER_CHIPS_LIST_BASE_CLASS,
+  FILTER_CHIPS_PILL_BASE_CLASS,
+  type FilterChipsItemProps,
+  type FilterChipsProps,
+  getFilterChipItemClass,
+  getFilterChipPillClass,
+  getFilterChipTextClass,
+} from "@/ui/filter-chips.shared";
 import { TextClassContext } from "@/ui/text";
 import { cn } from "@/utils/styles";
 import { createSingleSelectionHandler } from "@/utils/toggle-selection";
 import * as ToggleGroupPrimitive from "@rn-primitives/toggle-group";
-import type * as React from "react";
 import { ScrollView, View } from "react-native";
-
-interface FilterChipsProps extends SingleToggleGroupProps {
-  readonly contentContainerClassName?: string;
-  readonly listClassName?: string;
-}
 
 const FilterChips = ({
   value,
@@ -39,7 +38,7 @@ const FilterChips = ({
         type="single"
         value={value}
         onValueChange={handleValueChange}
-        className={cn("flex-row items-center gap-2", listClassName)}
+        className={cn(FILTER_CHIPS_LIST_BASE_CLASS, listClassName)}
         {...props}
       >
         {children}
@@ -47,15 +46,6 @@ const FilterChips = ({
     </ScrollView>
   );
 };
-
-type OmittedToggleItemKeys = "children";
-
-interface FilterChipsItemProps extends Omit<
-  React.ComponentProps<typeof ToggleGroupPrimitive.Item>,
-  OmittedToggleItemKeys
-> {
-  readonly children?: React.ReactNode;
-}
 
 const FilterChipsItem = ({
   className,
@@ -68,27 +58,18 @@ const FilterChipsItem = ({
     rootValue,
     props.value,
   );
-  const textClass = isSelected
-    ? "font-sans-semibold text-xs text-chip-active-foreground"
-    : "font-sans-medium text-xs text-muted-foreground";
-  const pillClass = isSelected ? "bg-chip-active" : "bg-secondary";
 
   return (
-    <TextClassContext.Provider value={textClass}>
+    <TextClassContext.Provider value={getFilterChipTextClass(isSelected)}>
       <ToggleGroupPrimitive.Item
         disabled={disabled}
-        className={cn(
-          "min-h-11 justify-center rounded-full",
-          disabled && "opacity-50",
-          TOGGLE_ITEM_WEB_CLASS,
-          className,
-        )}
+        className={cn(getFilterChipItemClass(disabled), className)}
         {...props}
       >
         <View
           className={cn(
-            "h-8 flex-row items-center justify-center gap-1.5 rounded-full px-3.5",
-            pillClass,
+            FILTER_CHIPS_PILL_BASE_CLASS,
+            getFilterChipPillClass(isSelected),
           )}
         >
           {children}

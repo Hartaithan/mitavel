@@ -101,11 +101,7 @@ describe("sheet swipe state machine", () => {
     const draggedUp = updateSheetSwipe(started, -90);
     expect(draggedUp.translateY).toBe(0);
 
-    const ended = endSheetSwipe(
-      draggedUp,
-      -90,
-      SHEET_DISMISS_VELOCITY_Y + 400,
-    );
+    const ended = endSheetSwipe(draggedUp, -90, SHEET_DISMISS_VELOCITY_Y + 400);
     expect(ended).toEqual({
       state: INITIAL_SHEET_SWIPE_STATE,
       shouldRequestClose: false,
