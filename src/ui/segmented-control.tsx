@@ -1,7 +1,4 @@
-import {
-  type SingleToggleGroupProps,
-  TOGGLE_ITEM_WEB_CLASS,
-} from "@/ui/single-toggle-group";
+import type { SingleToggleGroupProps } from "@/ui/single-toggle-group";
 import { TextClassContext } from "@/ui/text";
 import { cn } from "@/utils/styles";
 import { createSingleSelectionHandler } from "@/utils/toggle-selection";
@@ -62,10 +59,9 @@ const SegmentedControlItem = ({
       <ToggleGroupPrimitive.Item
         disabled={disabled}
         className={cn(
-          "min-h-9 flex-1 flex-row items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5",
+          "min-h-9 flex-1 flex-row items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 web:cursor-pointer web:focus-visible:ring-2 web:focus-visible:ring-ring web:focus-visible:outline-none web:disabled:pointer-events-none web:disabled:cursor-not-allowed",
           itemSurfaceClass,
           disabled && "opacity-50",
-          TOGGLE_ITEM_WEB_CLASS,
           className,
         )}
         {...props}

@@ -2,7 +2,7 @@ import { FormErrorMessage } from "@/features/form/components/form-error-message"
 import type { FormError } from "@/features/form/models/form";
 import {
   FORM_LABEL_CLASS,
-  getFormSurfaceClassName,
+  getFormControlClassName,
 } from "@/features/form/utils/field-styles";
 import { useFormatters, useLocaleDefinition, useT } from "@/i18n/hooks";
 import {
@@ -62,7 +62,7 @@ export const FormDateField: FC<FormDateFieldProps> = ({
       >
         <FormFieldControl>
           <CalendarDateFieldTrigger
-            className={getFormSurfaceClassName(hasError)}
+            className={getFormControlClassName(hasError, "md:min-h-0")}
           >
             <CalendarDateFieldValue
               formatDate={(iso) => formatCalendarDate(iso)}

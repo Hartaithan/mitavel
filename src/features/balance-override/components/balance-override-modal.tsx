@@ -19,7 +19,6 @@ import {
   usePortfolioActions,
   useWorkingDraft,
 } from "@/hooks/use-portfolio";
-import { useViewportLayout } from "@/hooks/use-viewport-layout";
 import { useFormatters, useT } from "@/i18n/hooks";
 import type { Translator } from "@/i18n/types";
 import type { PortfolioSnapshot } from "@/store/models/portfolio";
@@ -89,7 +88,6 @@ const BalanceOverrideBody: FC<BalanceOverrideBodyProps> = ({
   const { overrideInstrumentBalance } = usePortfolioActions();
   const t = useT();
   const { formatNumber } = useFormatters();
-  const { isMobile } = useViewportLayout();
 
   const [actualBalanceInput, setActualBalanceInput] = useState("");
   const [balanceAnchorDate, setBalanceAnchorDate] = useState<string>(
@@ -114,10 +112,8 @@ const BalanceOverrideBody: FC<BalanceOverrideBodyProps> = ({
       maximumFractionDigits: 2,
     }),
   });
-  const footerButtonClass = cn(
-    "min-h-11 rounded-xl sm:h-9 sm:min-h-0",
-    isMobile && "flex-1",
-  );
+  const footerButtonClass =
+    "min-h-11 flex-1 rounded-xl md:h-9 md:min-h-0 md:flex-none";
 
   const clearFieldError = (field: keyof BalanceOverrideFieldErrors): void => {
     if (fieldErrors[field] !== undefined) {
@@ -177,7 +173,10 @@ const BalanceOverrideBody: FC<BalanceOverrideBodyProps> = ({
             })}
           </SheetModalDescription>
         </View>
-        <SheetModalClose />
+        <SheetModalClose
+          aria-label={t("common.close")}
+          accessibilityLabel={t("common.close")}
+        />
       </SheetModalHeader>
 
       <SheetModalBody contentContainerClassName="gap-4">
@@ -247,12 +246,12 @@ export const BalanceOverrideModal: FC<BalanceOverrideModalProps> = ({
   onOpenChange,
   instrument,
 }) => {
-  const { isDesktop } = useViewportLayout();
+  const isOpen = open && instrument !== undefined;
 
   return (
-    <SheetModal open={open} onOpenChange={onOpenChange}>
-      <SheetModalContent className={isDesktop ? "max-w-md" : undefined}>
-        {instrument !== undefined && (
+    <SheetModal open={isOpen} onOpenChange={onOpenChange}>
+      <SheetModalContent className="lg:max-w-md">
+        {isOpen && (
           <BalanceOverrideBody
             key={instrument.id}
             instrument={instrument}

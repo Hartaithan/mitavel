@@ -281,6 +281,7 @@ const SelectSheetHeader = ({
     <Pressable
       role="button"
       aria-label={closeLabel}
+      accessibilityLabel={closeLabel}
       onPress={onClosePress}
       className={SELECT_CLOSE_BUTTON_CLASS}
     >

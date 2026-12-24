@@ -2,13 +2,11 @@ import type {
   FilterCountsReadModel,
   PortfolioFilterKey,
 } from "@/database/models/repository";
-import { useViewportLayout } from "@/hooks/use-viewport-layout";
 import { useT } from "@/i18n/hooks";
 import { FilterChips, FilterChipsItem } from "@/ui/filter-chips";
 import { Icon } from "@/ui/icon";
 import { Input } from "@/ui/input";
 import { Text } from "@/ui/text";
-import { cn } from "@/utils/styles";
 import { Search, X } from "lucide-react-native";
 import type { FC } from "react";
 import { Pressable, View } from "react-native";
@@ -50,23 +48,17 @@ export const InstrumentFilterBar: FC<InstrumentFilterBarProps> = ({
   onSearchQueryChange,
 }) => {
   const t = useT();
-  const { isMobile } = useViewportLayout();
 
   const handleFilterChange = (nextValue: string): void => {
     if (isPortfolioFilterKey(nextValue)) onFilterChange(nextValue);
   };
 
   return (
-    <View
-      className={cn(
-        "gap-3",
-        isMobile ? "flex-col" : "flex-row items-center justify-between",
-      )}
-    >
+    <View className="flex-col gap-3 md:flex-row md:items-center md:justify-between">
       <FilterChips
         value={filter}
         onValueChange={handleFilterChange}
-        className={isMobile ? undefined : "min-w-0 flex-1"}
+        className="md:min-w-0 md:flex-1"
       >
         {FILTER_OPTIONS.map((option) => (
           <FilterChipsItem key={option.key} value={option.key}>
@@ -80,7 +72,7 @@ export const InstrumentFilterBar: FC<InstrumentFilterBarProps> = ({
         ))}
       </FilterChips>
 
-      <View className={cn("relative", isMobile ? "w-full" : "w-64 shrink-0")}>
+      <View className="relative w-full md:w-64 md:shrink-0">
         <View
           pointerEvents="none"
           className="pointer-events-none absolute top-0 bottom-0 left-3 z-10 justify-center"
@@ -88,7 +80,7 @@ export const InstrumentFilterBar: FC<InstrumentFilterBarProps> = ({
           <Icon as={Search} className="size-4 text-muted-foreground" />
         </View>
         <Input
-          className="h-10 rounded-xl border-border bg-surface-inset pr-9 pl-9 text-xs sm:h-9"
+          className="h-10 rounded-xl border-border bg-surface-inset pr-9 pl-9 text-xs md:h-9"
           placeholder={t("portfolio.filters.searchPlaceholder")}
           value={searchQuery}
           onChangeText={onSearchQueryChange}
@@ -103,7 +95,7 @@ export const InstrumentFilterBar: FC<InstrumentFilterBarProps> = ({
             accessibilityRole="button"
             accessibilityLabel={t("portfolio.filters.clearFilters")}
             hitSlop={6}
-            className="absolute top-0 right-1 bottom-0 z-10 min-w-8 items-center justify-center"
+            className="absolute top-0 right-1 bottom-0 z-10 min-w-8 items-center justify-center rounded-full web:cursor-pointer web:hover:bg-secondary/60"
           >
             <Icon as={X} className="size-3.5 text-muted-foreground" />
           </Pressable>

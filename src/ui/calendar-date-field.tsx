@@ -192,6 +192,7 @@ const CalendarSheetHeader = ({
       <Pressable
         role="button"
         aria-label={closeLabel}
+        accessibilityLabel={closeLabel}
         onPress={onClosePress}
         className={CALENDAR_CLOSE_BUTTON_CLASS}
       >

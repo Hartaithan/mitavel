@@ -2,8 +2,8 @@ import { FormSelectField } from "@/features/form/components/form-select-field";
 import { FormTextField } from "@/features/form/components/form-text-field";
 import {
   FORM_CARD_SURFACE_CLASS,
-  getFormColumnClassName,
-  getFormRowClassName,
+  FORM_COLUMN_CLASS,
+  FORM_ROW_CLASS,
 } from "@/features/form/utils/field-styles";
 import {
   useInstrumentFormActions,
@@ -23,7 +23,6 @@ import {
 } from "@/features/instrument-editor/utils/instrument-form-helpers";
 import { getCompatibleRoutingTargets } from "@/features/instrument-editor/utils/instrument-form-targets";
 import { useInstruments } from "@/hooks/use-portfolio";
-import { useViewportLayout } from "@/hooks/use-viewport-layout";
 import { useT } from "@/i18n/hooks";
 import {
   Collapsible,
@@ -215,7 +214,6 @@ const RoutingTargetField: FC<FieldLayoutProps> = ({ className }) => {
 
 export const InstrumentRulesSection: FC = () => {
   const t = useT();
-  const { isMobile } = useViewportLayout();
   const rulesExpanded = useInstrumentFormSelector(
     (state) => state.rulesExpanded,
   );
@@ -228,16 +226,13 @@ export const InstrumentRulesSection: FC = () => {
   );
   const { setRulesExpanded } = useInstrumentFormActions();
 
-  const rowClassName = getFormRowClassName(isMobile);
-  const columnClassName = getFormColumnClassName(isMobile);
-
   return (
     <Collapsible
       open={rulesExpanded}
       onOpenChange={setRulesExpanded}
       className="overflow-hidden rounded-2xl border border-border bg-surface-inset/70"
     >
-      <CollapsibleTrigger className="min-h-11 flex-row items-center justify-between gap-3 px-3.5 py-3 active:bg-white/5">
+      <CollapsibleTrigger className="min-h-11 flex-row items-center justify-between gap-3 px-3.5 py-3 active:bg-white/5 web:cursor-pointer web:hover:bg-white/5">
         <View className="min-w-0 flex-1">
           <Text className="font-sans-semibold text-xs text-foreground">
             {t("portfolio.form.rules.title")}
@@ -251,17 +246,17 @@ export const InstrumentRulesSection: FC = () => {
       </CollapsibleTrigger>
 
       <CollapsibleContent className="gap-3.5 border-t border-border/70 px-3.5 py-3.5">
-        <View className={rowClassName}>
-          <PayoutScheduleField className={columnClassName} />
+        <View className={FORM_ROW_CLASS}>
+          <PayoutScheduleField className={FORM_COLUMN_CLASS} />
           {kind === "savings_account" && (
-            <AccrualBasisField className={columnClassName} />
+            <AccrualBasisField className={FORM_COLUMN_CLASS} />
           )}
         </View>
         {payoutScheduleKind === "day_of_month" && <PayoutDayField />}
-        <View className={rowClassName}>
-          <InterestRoutingField className={columnClassName} />
+        <View className={FORM_ROW_CLASS}>
+          <InterestRoutingField className={FORM_COLUMN_CLASS} />
           {interestRoutingKind === "transfer" && (
-            <RoutingTargetField className={columnClassName} />
+            <RoutingTargetField className={FORM_COLUMN_CLASS} />
           )}
         </View>
         {kind === "term_deposit" && <MaturityRulesFields />}

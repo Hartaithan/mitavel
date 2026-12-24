@@ -3,9 +3,9 @@ import { FormDateField } from "@/features/form/components/form-date-field";
 import { FormErrorMessage } from "@/features/form/components/form-error-message";
 import { FormTextField } from "@/features/form/components/form-text-field";
 import {
+  FORM_COLUMN_CLASS,
   FORM_LABEL_CLASS,
-  getFormColumnClassName,
-  getFormRowClassName,
+  FORM_ROW_CLASS,
 } from "@/features/form/utils/field-styles";
 import {
   useInstrumentFormActions,
@@ -18,11 +18,14 @@ import {
 } from "@/features/instrument-editor/utils/instrument-form-helpers";
 import { isDateAfter } from "@/features/portfolio/utils/instrument-predicates";
 import { useCalculationAnchorDate } from "@/hooks/use-portfolio";
-import { useViewportLayout } from "@/hooks/use-viewport-layout";
 import { useT } from "@/i18n/hooks";
 import { Badge } from "@/ui/badge";
-import { FormField, FormFieldError, FormFieldLabel } from "@/ui/form-field";
-import { Label } from "@/ui/label";
+import {
+  FormField,
+  FormFieldControl,
+  FormFieldError,
+  FormFieldLabel,
+} from "@/ui/form-field";
 import { SegmentedControl, SegmentedControlItem } from "@/ui/segmented-control";
 import { Text } from "@/ui/text";
 import type { FC } from "react";
@@ -52,11 +55,11 @@ const KindSelectorField: FC = () => {
   };
 
   return (
-    <View className="gap-1.5">
+    <FormField>
       <View className="flex-row items-center justify-between gap-2">
-        <Label className={FORM_LABEL_CLASS}>
+        <FormFieldLabel className={FORM_LABEL_CLASS}>
           {t("portfolio.form.kind.label")}
-        </Label>
+        </FormFieldLabel>
         {isPlanned && (
           <Badge variant="primary">
             <Text className="font-sans-semibold text-[10px]">
@@ -65,14 +68,16 @@ const KindSelectorField: FC = () => {
           </Badge>
         )}
       </View>
-      <SegmentedControl value={kind} onValueChange={handleKindSelect}>
-        {kindOptions.items.map((option) => (
-          <SegmentedControlItem key={option.value} value={option.value}>
-            <Text>{option.label}</Text>
-          </SegmentedControlItem>
-        ))}
-      </SegmentedControl>
-    </View>
+      <FormFieldControl>
+        <SegmentedControl value={kind} onValueChange={handleKindSelect}>
+          {kindOptions.items.map((option) => (
+            <SegmentedControlItem key={option.value} value={option.value}>
+              <Text>{option.label}</Text>
+            </SegmentedControlItem>
+          ))}
+        </SegmentedControl>
+      </FormFieldControl>
+    </FormField>
   );
 };
 
@@ -112,21 +117,23 @@ const CurrencyField: FC<FieldLayoutProps> = ({ className }) => {
       <FormFieldLabel className={FORM_LABEL_CLASS}>
         {t("portfolio.form.currencyLabel")}
       </FormFieldLabel>
-      <SegmentedControl
-        value={currency}
-        onValueChange={handleCurrencySelect}
-        className="h-11 sm:h-10"
-      >
-        {CURRENCY_CODES.map((code) => (
-          <SegmentedControlItem
-            key={code}
-            value={code}
-            className="h-full min-h-0 px-2 py-0"
-          >
-            <Text>{code}</Text>
-          </SegmentedControlItem>
-        ))}
-      </SegmentedControl>
+      <FormFieldControl>
+        <SegmentedControl
+          value={currency}
+          onValueChange={handleCurrencySelect}
+          className="h-11 md:h-10"
+        >
+          {CURRENCY_CODES.map((code) => (
+            <SegmentedControlItem
+              key={code}
+              value={code}
+              className="h-full min-h-0 px-2 py-0"
+            >
+              <Text>{code}</Text>
+            </SegmentedControlItem>
+          ))}
+        </SegmentedControl>
+      </FormFieldControl>
       {error !== undefined && (
         <FormFieldError>
           <FormErrorMessage error={error} />
@@ -280,26 +287,19 @@ const BalanceAnchorDateField: FC = () => {
   );
 };
 
-export const InstrumentPrimaryFields: FC = () => {
-  const { isMobile } = useViewportLayout();
-  const rowClassName = getFormRowClassName(isMobile);
-  const nameClassName = isMobile ? undefined : "min-w-0 flex-2";
-  const currencyClassName = getFormColumnClassName(isMobile);
-
-  return (
-    <View className="gap-4">
-      <KindSelectorField />
-      <View className={rowClassName}>
-        <NameField className={nameClassName} />
-        <CurrencyField className={currencyClassName} />
-      </View>
-      <View className="flex-row items-start gap-3">
-        <BalanceField className="min-w-0 flex-1" />
-        <AnnualRateField className="min-w-0 flex-1" />
-      </View>
-      <BalanceAnchorDateField />
-      <StartDateField />
-      <MaturityOrPerpetualSection />
+export const InstrumentPrimaryFields: FC = () => (
+  <View className="gap-4">
+    <KindSelectorField />
+    <View className={FORM_ROW_CLASS}>
+      <NameField className="md:min-w-0 md:flex-2" />
+      <CurrencyField className={FORM_COLUMN_CLASS} />
     </View>
-  );
-};
+    <View className="flex-row items-start gap-3">
+      <BalanceField className="min-w-0 flex-1" />
+      <AnnualRateField className="min-w-0 flex-1" />
+    </View>
+    <BalanceAnchorDateField />
+    <StartDateField />
+    <MaturityOrPerpetualSection />
+  </View>
+);

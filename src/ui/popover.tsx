@@ -1,3 +1,4 @@
+import { Z_INDEX } from "@/constants/z-index";
 import { NativeOnlyAnimatedView } from "@/ui/native-only-animated-view";
 import { TextClassContext } from "@/ui/text";
 import { cn } from "@/utils/styles";
@@ -40,7 +41,8 @@ function PopoverContent({
                 align={align}
                 sideOffset={sideOffset}
                 className={cn(
-                  "z-50 w-72 rounded-md border border-border bg-popover p-4 shadow-md shadow-black/5 outline-hidden",
+                  "w-72 rounded-md border border-border bg-popover p-4 shadow-md shadow-black/5 outline-hidden",
+                  Z_INDEX.popover,
                   Platform.select({
                     web: cn(
                       "animate-in fade-in-0 zoom-in-95 origin-(--radix-popover-content-transform-origin) cursor-auto",

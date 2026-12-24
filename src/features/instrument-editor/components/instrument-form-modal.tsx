@@ -24,7 +24,6 @@ import {
   usePortfolioActions,
   useWorkingDraft,
 } from "@/hooks/use-portfolio";
-import { useViewportLayout } from "@/hooks/use-viewport-layout";
 import { useT } from "@/i18n/hooks";
 import type { Translator } from "@/i18n/types";
 import {
@@ -86,33 +85,25 @@ interface InstrumentFormFooterProps {
 
 const InstrumentFormFooter: FC<InstrumentFormFooterProps> = ({ onSubmit }) => {
   const t = useT();
-  const { isMobile } = useViewportLayout();
   const isEdit = useInstrumentFormSelector((state) => state.isEdit);
   const { requestClose, setActiveDialog } = useInstrumentFormActions();
 
   const submitLabel = isEdit
     ? t("portfolio.form.saveSubmit")
     : t("portfolio.form.createSubmit");
-  const buttonClass = cn(
-    "min-h-11 rounded-xl sm:h-9 sm:min-h-0",
-    isMobile && "flex-1",
-  );
+  const buttonClass =
+    "min-h-11 flex-1 rounded-xl md:h-9 md:min-h-0 md:flex-none";
 
   return (
     <SheetModalFooter
       className={cn(
-        isMobile
-          ? "flex-col items-stretch gap-2.5"
-          : "flex-row items-center gap-2",
-        !isMobile && (isEdit ? "justify-between" : "justify-end"),
+        "flex-col items-stretch gap-2.5 md:items-center md:gap-2",
+        isEdit
+          ? "md:flex-row-reverse md:justify-between"
+          : "md:flex-row md:justify-end",
       )}
     >
-      <View
-        className={cn(
-          "flex-row items-center gap-2.5",
-          !isMobile && isEdit && "order-2",
-        )}
-      >
+      <View className="flex-row items-center gap-2.5">
         <Button
           variant="secondary"
           onPress={requestClose}
@@ -129,10 +120,7 @@ const InstrumentFormFooter: FC<InstrumentFormFooterProps> = ({ onSubmit }) => {
         <Button
           variant="destructive"
           onPress={() => setActiveDialog("delete")}
-          className={cn(
-            "min-h-11 rounded-xl sm:h-9 sm:min-h-0",
-            !isMobile && "order-1",
-          )}
+          className="min-h-11 rounded-xl md:h-9 md:min-h-0"
         >
           <Icon as={Trash2} className="size-4 text-white" />
           <Text>{t("portfolio.delete.button")}</Text>
@@ -174,7 +162,10 @@ const InstrumentFormHeader: FC<InstrumentFormHeaderProps> = ({
           {t("portfolio.form.subtitle")}
         </SheetModalDescription>
       </View>
-      <SheetModalClose />
+      <SheetModalClose
+        aria-label={t("common.close")}
+        accessibilityLabel={t("common.close")}
+      />
     </SheetModalHeader>
   );
 };
@@ -194,7 +185,6 @@ const InstrumentFormSession: FC<InstrumentFormSessionProps> = ({
   const workingDraft = useWorkingDraft();
   const { addInstrument, updateInstrument, removeInstrument } =
     usePortfolioActions();
-  const { isDesktop } = useViewportLayout();
 
   const [store] = useState(() =>
     createInstrumentFormStore({
@@ -251,7 +241,7 @@ const InstrumentFormSession: FC<InstrumentFormSessionProps> = ({
 
   return (
     <SheetModal open onRequestClose={handleRequestClose}>
-      <SheetModalContent className={isDesktop ? "max-w-lg" : undefined}>
+      <SheetModalContent>
         <InstrumentFormStoreProvider store={store}>
           <InstrumentFormHeader instrument={instrument} />
           <SheetModalBody contentContainerClassName="gap-4">

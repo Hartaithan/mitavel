@@ -92,7 +92,7 @@ const SelectTrigger = ({
       disabled={isDisabled}
       className={cn(
         SELECT_TRIGGER_BASE_CLASS,
-        "w-fit text-sm whitespace-nowrap transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:hover:bg-input/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        "w-fit cursor-pointer text-sm whitespace-nowrap transition-[color,box-shadow] outline-none hover:bg-accent/50 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:hover:bg-input/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0",
         isDisabled && "opacity-50",
         size === "sm" && SELECT_TRIGGER_SM_CLASS,
         className,

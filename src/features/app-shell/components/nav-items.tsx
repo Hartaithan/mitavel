@@ -16,7 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react-native";
 import { type FC } from "react";
-import { Platform, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 export type NavItemsVariant = "bottom" | "sidebar";
 
@@ -32,14 +32,10 @@ const NAV_ICONS: Record<AppNavIconName, LucideIcon> = {
   "sliders-horizontal": SlidersHorizontal,
 };
 
-const WEB_FOCUS_CLASS = Platform.select({
-  web: "transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
-});
-
 interface VariantStyleConfig {
   readonly baseClass: string;
   readonly activeClass: string;
-  readonly inactiveClass: string | undefined;
+  readonly inactiveClass: string;
   readonly iconSize: number;
   readonly activeTextClass: string;
   readonly inactiveTextClass: string;
@@ -52,7 +48,7 @@ const VARIANT_CONFIG: Record<NavItemsVariant, VariantStyleConfig> = {
     baseClass:
       "min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1.5 py-1.5",
     activeClass: "bg-glass-control",
-    inactiveClass: Platform.select({ web: "hover:bg-glass-control/50" }),
+    inactiveClass: "web:hover:bg-glass-control/50",
     iconSize: 19,
     activeTextClass:
       "font-sans-medium text-[10px] leading-none text-foreground",
@@ -65,7 +61,7 @@ const VARIANT_CONFIG: Record<NavItemsVariant, VariantStyleConfig> = {
     baseClass:
       "relative h-11 w-full flex-row items-center gap-3 rounded-xl px-3",
     activeClass: "bg-secondary",
-    inactiveClass: Platform.select({ web: "hover:bg-secondary/50" }),
+    inactiveClass: "web:hover:bg-secondary/50",
     iconSize: 18,
     activeTextClass:
       "min-w-0 flex-1 font-sans-semibold text-[13px] text-foreground",
@@ -109,7 +105,11 @@ const NavItemButton: FC<NavItemButtonProps> = ({
       accessibilityRole="tab"
       accessibilityState={{ selected: isFocused }}
       accessibilityLabel={label}
-      className={cn(config.baseClass, WEB_FOCUS_CLASS, stateClass)}
+      className={cn(
+        config.baseClass,
+        "web:cursor-pointer web:transition-colors web:outline-none web:focus-visible:ring-2 web:focus-visible:ring-ring",
+        stateClass,
+      )}
     >
       {config.showLeftAccent && isFocused ? (
         <View

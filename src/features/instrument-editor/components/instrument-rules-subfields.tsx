@@ -4,8 +4,8 @@ import { FormTextField } from "@/features/form/components/form-text-field";
 import type { SelectOptionCollection } from "@/features/form/models/select";
 import {
   FORM_CARD_SURFACE_CLASS,
-  getFormColumnClassName,
-  getFormRowClassName,
+  FORM_COLUMN_CLASS,
+  FORM_ROW_CLASS,
 } from "@/features/form/utils/field-styles";
 import { createSelectOptions } from "@/features/form/utils/select-options";
 import {
@@ -24,7 +24,6 @@ import {
 import type { InstrumentId } from "@/features/projection-engine/models/instrument";
 import type { MaturityActionKind } from "@/features/projection-engine/models/maturity";
 import { useInstruments } from "@/hooks/use-portfolio";
-import { useViewportLayout } from "@/hooks/use-viewport-layout";
 import { useT } from "@/i18n/hooks";
 import type { Translator } from "@/i18n/types";
 import { cn } from "@/utils/styles";
@@ -172,19 +171,16 @@ const RolloverAmountField: FC = () => {
 };
 
 export const MaturityRulesFields: FC = () => {
-  const { isMobile } = useViewportLayout();
   const actionKind = useInstrumentFormSelector(
     (state) => state.draft.maturityActionKind,
   );
-  const rowClassName = getFormRowClassName(isMobile);
-  const columnClassName = getFormColumnClassName(isMobile);
 
   return (
     <View className="gap-3">
-      <View className={rowClassName}>
-        <MaturityActionField className={columnClassName} />
+      <View className={FORM_ROW_CLASS}>
+        <MaturityActionField className={FORM_COLUMN_CLASS} />
         {actionKind !== "withdraw" && (
-          <MaturityTargetField className={columnClassName} />
+          <MaturityTargetField className={FORM_COLUMN_CLASS} />
         )}
       </View>
       {actionKind === "rollover" && <RolloverAmountField />}
@@ -236,14 +232,9 @@ const PartialWithdrawalSwitchField: FC<FieldLayoutProps> = ({ className }) => {
   );
 };
 
-export const CapabilitySwitchesSection: FC = () => {
-  const { isMobile } = useViewportLayout();
-  const switchClassName = getFormColumnClassName(isMobile);
-
-  return (
-    <View className={cn("gap-2.5 pt-1", !isMobile && "flex-row")}>
-      <ReplenishableSwitchField className={switchClassName} />
-      <PartialWithdrawalSwitchField className={switchClassName} />
-    </View>
-  );
-};
+export const CapabilitySwitchesSection: FC = () => (
+  <View className="gap-2.5 pt-1 md:flex-row">
+    <ReplenishableSwitchField className={FORM_COLUMN_CLASS} />
+    <PartialWithdrawalSwitchField className={FORM_COLUMN_CLASS} />
+  </View>
+);
