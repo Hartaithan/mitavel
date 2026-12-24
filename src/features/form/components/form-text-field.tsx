@@ -4,6 +4,7 @@ import {
   FORM_LABEL_CLASS,
   getFormControlClassName,
 } from "@/features/form/utils/field-styles";
+import { useT } from "@/i18n/hooks";
 import {
   FormField,
   FormFieldControl,
@@ -12,9 +13,21 @@ import {
   FormFieldLabel,
 } from "@/ui/form-field";
 import { Input } from "@/ui/input";
+import { KeyboardAccessory } from "@/ui/keyboard-accessory";
 import { cn } from "@/utils/styles";
-import type { FC } from "react";
+import { useId, type FC } from "react";
 import type { TextInputProps } from "react-native";
+
+interface NumericKeyboardAccessoryProps {
+  readonly nativeID: string;
+}
+
+const NumericKeyboardAccessory: FC<NumericKeyboardAccessoryProps> = ({
+  nativeID,
+}) => {
+  const t = useT();
+  return <KeyboardAccessory nativeID={nativeID} doneLabel={t("common.done")} />;
+};
 
 interface FormTextFieldProps {
   readonly label: string;
@@ -55,7 +68,10 @@ export const FormTextField: FC<FormTextFieldProps> = ({
   inputClassName,
   className,
 }) => {
+  const accessoryId = useId();
   const hasError = error !== undefined;
+  const showKeyboardAccessory = numeric && !disabled;
+  const inputAccessoryViewID = showKeyboardAccessory ? accessoryId : undefined;
   return (
     <FormField invalid={hasError} className={className}>
       <FormFieldLabel className={FORM_LABEL_CLASS}>{label}</FormFieldLabel>
@@ -67,6 +83,7 @@ export const FormTextField: FC<FormTextFieldProps> = ({
           editable={!disabled}
           keyboardType={keyboardType}
           inputMode={inputMode}
+          inputAccessoryViewID={inputAccessoryViewID}
           maxLength={maxLength}
           autoCapitalize={autoCapitalize}
           autoCorrect={autoCorrect}
@@ -78,6 +95,9 @@ export const FormTextField: FC<FormTextFieldProps> = ({
           )}
         />
       </FormFieldControl>
+      {showKeyboardAccessory && (
+        <NumericKeyboardAccessory nativeID={accessoryId} />
+      )}
       {description !== undefined && (
         <FormFieldDescription>{description}</FormFieldDescription>
       )}
