@@ -11,7 +11,7 @@
 
 ## 3. SheetModalBody Integration
 
-- [ ] 3.1 Migrate `SheetModalBody` and `SheetModalBodyProps` (`ScrollAreaProps`) in `src/ui/sheet-modal.shared.tsx` from `ScrollView` to `ScrollArea`, add/update tests in `src/ui/sheet-modal.test.tsx` verifying `SheetModalBody` renders `ScrollArea` and forwards `contentContainerClassName`, `testID`, and `nativeProps`, and verify `npm run check` and `npm test` pass across the full suite.
+- [x] 3.1 Migrate `SheetModalBody` and `SheetModalBodyProps` (`ScrollAreaProps`) in `src/ui/sheet-modal.shared.tsx` from `ScrollView` to `ScrollArea`, add/update tests in `src/ui/sheet-modal.test.tsx` verifying `SheetModalBody` renders `ScrollArea` and forwards `contentContainerClassName`, `testID`, and `nativeProps`, and verify `npm run check` and `npm test` pass across the full suite.
 
 ## Workflow follow-up
 

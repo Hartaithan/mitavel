@@ -1,9 +1,10 @@
 import { Icon } from "@/ui/icon";
+import { ScrollArea, type ScrollAreaProps } from "@/ui/scroll-area";
 import { cn } from "@/utils/styles";
 import * as DialogPrimitive from "@rn-primitives/dialog";
 import { X } from "lucide-react-native";
 import type * as React from "react";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
 
 const SHEET_MODAL_HEADER_CLASS =
   "flex-col gap-1.5 border-b border-border-subtle px-5 pb-4";
@@ -127,16 +128,14 @@ const SheetModalDescription = ({
   />
 );
 
-type SheetModalBodyProps = React.ComponentProps<typeof ScrollView>;
+type SheetModalBodyProps = ScrollAreaProps;
 
 const SheetModalBody = ({
   className,
   contentContainerClassName,
-  keyboardShouldPersistTaps = "handled",
   ...props
 }: SheetModalBodyProps) => (
-  <ScrollView
-    keyboardShouldPersistTaps={keyboardShouldPersistTaps}
+  <ScrollArea
     className={cn("min-h-0 shrink", className)}
     contentContainerClassName={cn("px-5 py-4", contentContainerClassName)}
     {...props}

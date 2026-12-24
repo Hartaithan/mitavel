@@ -1,3 +1,4 @@
+import type { ScrollAreaProps } from "@/ui/scroll-area";
 import {
   SheetModal,
   SheetModalBody,
@@ -65,6 +66,7 @@ interface MockSharedValue<T> {
 }
 
 const mockSurfaceCalls: MockBottomSheetSurfaceCall[] = [];
+const mockScrollAreaCalls: ScrollAreaProps[] = [];
 const mockDetectorBindings: MockDetectorBinding[] = [];
 const mockSpringCallbacks: ((finished?: boolean) => void)[] = [];
 let mockGestureSeq = 0;
@@ -183,6 +185,19 @@ jest.mock("@rn-primitives/slot", () => ({
 jest.mock("uniwind", () => ({
   withUniwind: (Component: React.ComponentType<unknown>) => Component,
 }));
+
+jest.mock("@/ui/scroll-area", () => {
+  const actual =
+    jest.requireActual<typeof import("@/ui/scroll-area")>("@/ui/scroll-area");
+
+  return {
+    ...actual,
+    ScrollArea: (props: ScrollAreaProps) => {
+      mockScrollAreaCalls.push(props);
+      return actual.ScrollArea(props);
+    },
+  };
+});
 
 jest.mock("@/ui/bottom-sheet-surface", () => {
   const rn = jest.requireActual<typeof import("react-native")>("react-native");
@@ -360,6 +375,7 @@ const getDetectorGestureByRole = (role: MockDetectorRole): MockPanGesture => {
 
 beforeEach(() => {
   mockSurfaceCalls.length = 0;
+  mockScrollAreaCalls.length = 0;
   mockDetectorBindings.length = 0;
   mockSpringCallbacks.length = 0;
   mockGestureSeq = 0;
@@ -691,5 +707,53 @@ describe("SheetModal (native)", () => {
 
     expect(onOpenChange).toHaveBeenCalledTimes(2);
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
+  });
+});
+
+describe("SheetModalBody", () => {
+  it("renders ScrollArea and forwards contentContainerClassName, testID, and nativeProps", async () => {
+    await render(
+      <SheetModalBody
+        testID="custom-sheet-body"
+        className="bg-surface-base"
+        contentContainerClassName="gap-4"
+        nativeProps={{ bounces: false, keyboardShouldPersistTaps: "always" }}
+      >
+        <Text>Scrollable Body</Text>
+      </SheetModalBody>,
+    );
+
+    expect(mockScrollAreaCalls).toHaveLength(1);
+    const call = mockScrollAreaCalls[0];
+    expect(call.testID).toBe("custom-sheet-body");
+    expect(call.className).toContain("min-h-0");
+    expect(call.className).toContain("shrink");
+    expect(call.className).toContain("bg-surface-base");
+    expect(call.contentContainerClassName).toContain("px-5");
+    expect(call.contentContainerClassName).toContain("py-4");
+    expect(call.contentContainerClassName).toContain("gap-4");
+    expect(call.nativeProps).toEqual({
+      bounces: false,
+      keyboardShouldPersistTaps: "always",
+    });
+
+    const scrollView = screen.getByTestId("custom-sheet-body");
+    expect(scrollView.props.contentContainerClassName).toContain("px-5");
+    expect(scrollView.props.contentContainerClassName).toContain("py-4");
+    expect(scrollView.props.contentContainerClassName).toContain("gap-4");
+    expect(scrollView.props.bounces).toBe(false);
+    expect(scrollView.props.keyboardShouldPersistTaps).toBe("always");
+  });
+
+  it("defaults keyboardShouldPersistTaps to handled via ScrollArea when nativeProps is omitted", async () => {
+    await render(
+      <SheetModalBody testID="default-sheet-body">
+        <Text>Default Body</Text>
+      </SheetModalBody>,
+    );
+
+    expect(mockScrollAreaCalls).toHaveLength(1);
+    const scrollView = screen.getByTestId("default-sheet-body");
+    expect(scrollView.props.keyboardShouldPersistTaps).toBe("handled");
   });
 });
