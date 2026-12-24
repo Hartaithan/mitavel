@@ -83,6 +83,10 @@
   --radius-card: var(--token-radius-card);
   --radius-hero: var(--token-radius-hero);
 
+  /* scrollbars */
+  --color-scrollbar-thumb: var(--token-scrollbar-thumb);
+  --color-scrollbar-thumb-hover: var(--token-scrollbar-thumb-hover);
+
   /* responsive breakpoints */
   --breakpoint-md: 768px;
   --breakpoint-lg: 1024px;
@@ -117,5 +121,39 @@
   .mitavel-web-calendar [data-testid="day-selector"],
   .mitavel-web-calendar [data-testid="days"] {
     height: auto !important;
+  }
+
+  @layer base {
+    /* dark-only thin scrollbar fallback for native-scrolled web elements */
+    *:not([data-radix-scroll-area-viewport]) {
+      scrollbar-width: thin;
+      scrollbar-color: var(--token-scrollbar-thumb) transparent;
+    }
+
+    *:not([data-radix-scroll-area-viewport])::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    *:not([data-radix-scroll-area-viewport])::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    *:not([data-radix-scroll-area-viewport])::-webkit-scrollbar-thumb {
+      background-color: var(--token-scrollbar-thumb);
+      border-radius: 9999px;
+    }
+
+    *:not([data-radix-scroll-area-viewport])::-webkit-scrollbar-thumb:hover {
+      background-color: var(--token-scrollbar-thumb-hover);
+    }
+  }
+
+  /* override radix viewport inner table wrapper in vertical scroll areas */
+  .mitavel-scroll-area-vertical > div {
+    display: flex !important;
+    flex-direction: column;
+    min-height: 100%;
+    width: 100%;
   }
 }

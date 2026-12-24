@@ -2,8 +2,8 @@
 
 ## 1. Dependency, Tokens, and Web Base Scrollbar Skin
 
-- [ ] 1.1 Install `@radix-ui/react-scroll-area` in `package.json` and verify package installation and `npm run check` pass cleanly.
-- [ ] 1.2 Add dark-only `--token-scrollbar-thumb` (`rgba(141, 152, 178, 0.24)`) and `--token-scrollbar-thumb-hover` (`rgba(141, 152, 178, 0.42)`) tokens to `design/tokens.css`, map them in `@theme static` in `src/global.css`, add the `@variant web` `@layer base` thin scrollbar skin scoped with `*:not([data-radix-scroll-area-viewport])` (`scrollbar-width: thin`, `scrollbar-color`, `::-webkit-scrollbar*` using only token variables and `transparent`) and the `.mitavel-scroll-area-vertical > div` override in `src/global.css`, and verify `npm run check` and `npm test -- tests/theme-tokens.test.ts` pass.
+- [x] 1.1 Install `@radix-ui/react-scroll-area` in `package.json` and verify package installation and `npm run check` pass cleanly.
+- [x] 1.2 Add dark-only `--token-scrollbar-thumb` (`rgba(141, 152, 178, 0.24)`) and `--token-scrollbar-thumb-hover` (`rgba(141, 152, 178, 0.42)`) tokens to `design/tokens.css`, map them in `@theme static` in `src/global.css`, add the `@variant web` `@layer base` thin scrollbar skin scoped with `*:not([data-radix-scroll-area-viewport])` (`scrollbar-width: thin`, `scrollbar-color`, `::-webkit-scrollbar*` using only token variables and `transparent`) and the `.mitavel-scroll-area-vertical > div` override in `src/global.css`, and verify `npm run check` and `npm test -- tests/theme-tokens.test.ts` pass.
 
 ## 2. Cross-Platform ScrollArea Primitive
 

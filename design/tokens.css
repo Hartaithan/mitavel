@@ -79,4 +79,8 @@
   --token-radius-inset: 14px;
   --token-radius-card: 20px;
   --token-radius-hero: 24px;
+
+  /* scrollbars */
+  --token-scrollbar-thumb: rgba(141, 152, 178, 0.24);
+  --token-scrollbar-thumb-hover: rgba(141, 152, 178, 0.42);
 }
