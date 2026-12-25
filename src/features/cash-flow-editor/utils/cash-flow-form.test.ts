@@ -250,9 +250,9 @@ describe("cash-flow form defaults, dirty checks, and direction transitions", () 
       }),
     ).toBe(false);
 
-    expect(
-      isCashFlowDraftDirty(initial, { ...initial, amount: "26000" }),
-    ).toBe(true);
+    expect(isCashFlowDraftDirty(initial, { ...initial, amount: "26000" })).toBe(
+      true,
+    );
     expect(
       isCashFlowDraftDirty(initial, { ...initial, cadence: "monthly" }),
     ).toBe(true);

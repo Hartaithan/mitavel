@@ -1,5 +1,6 @@
 import type {
   PortfolioFilterKey,
+  PortfolioInstrumentRow,
   PortfolioInstrumentsReadModel,
 } from "@/database/models/repository";
 import {
@@ -10,7 +11,6 @@ import {
 } from "@/features/portfolio/components/empty-states";
 import { InstrumentCard } from "@/features/portfolio/components/instrument-card";
 import { InstrumentFilterBar } from "@/features/portfolio/components/instrument-filter-bar";
-import { resolveVisibleInstrumentItems } from "@/features/portfolio/utils/screen-utils";
 import type {
   InstrumentId,
   ProjectionInstrument,
@@ -19,6 +19,24 @@ import { useFilterCounts } from "@/features/read-model/hooks/use-filter-counts";
 import { usePortfolioInstruments } from "@/features/read-model/hooks/use-portfolio-instruments";
 import { useState, type FC } from "react";
 import { View } from "react-native";
+
+interface VisibleInstrumentItem {
+  readonly row: PortfolioInstrumentRow;
+  readonly instrument: ProjectionInstrument;
+}
+
+const resolveVisibleInstrumentItems = (
+  rows: readonly PortfolioInstrumentRow[],
+  instrumentsById: ReadonlyMap<InstrumentId, ProjectionInstrument>,
+): readonly VisibleInstrumentItem[] => {
+  const items: VisibleInstrumentItem[] = [];
+  for (const row of rows) {
+    const instrument = instrumentsById.get(row.instrumentId);
+    // skip rows whose instrument was already removed from workingDraft during async read-model sync
+    if (instrument !== undefined) items.push({ row, instrument });
+  }
+  return items;
+};
 
 interface InstrumentsListProps {
   readonly data: PortfolioInstrumentsReadModel | undefined;

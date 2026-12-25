@@ -162,7 +162,9 @@ const CashFlowFormSession: FC<CashFlowFormSessionProps> = ({
     if (!result.ok) return;
 
     const { isEdit } = store.getState();
-    const toastKey = isEdit ? "cashFlows.toast.updated" : "cashFlows.toast.created";
+    const toastKey = isEdit
+      ? "cashFlows.toast.updated"
+      : "cashFlows.toast.created";
     try {
       if (isEdit) {
         updateCashFlowRule(result.rule);

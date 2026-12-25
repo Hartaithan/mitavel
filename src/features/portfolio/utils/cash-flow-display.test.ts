@@ -108,7 +108,11 @@ describe("cash-flow display helpers", () => {
       direction: "contribution",
       targetInstrumentId: "inst-dep-1",
       amount: 25_000,
-      schedule: { kind: "recurring", cadence: "monthly", startDate: ANCHOR_DATE },
+      schedule: {
+        kind: "recurring",
+        cadence: "monthly",
+        startDate: ANCHOR_DATE,
+      },
     };
     const unnamedContrib: CashFlowRule = { ...named, name: "   " };
     const unnamedWithdrawal: CashFlowRule = {
@@ -189,9 +193,9 @@ describe("cash-flow display helpers", () => {
     expect(
       formatCashFlowSignedAmount(contrib, DEPOSIT_REPLENISHABLE, fmtEn),
     ).toContain("+");
-    expect(
-      formatCashFlowSignedAmount(withdrawal, SAVINGS_USD, fmtEn),
-    ).toBe("-$500.00");
+    expect(formatCashFlowSignedAmount(withdrawal, SAVINGS_USD, fmtEn)).toBe(
+      "-$500.00",
+    );
     expect(formatCashFlowSignedAmount(contrib, undefined, fmtEn)).toBe(
       "+25,000",
     );
@@ -275,7 +279,11 @@ describe("cash-flow display helpers", () => {
         direction: "withdrawal",
         targetInstrumentId: "inst-sav-usd",
         amount: 100,
-        schedule: { kind: "recurring", cadence: "monthly", startDate: ANCHOR_DATE },
+        schedule: {
+          kind: "recurring",
+          cadence: "monthly",
+          startDate: ANCHOR_DATE,
+        },
       },
       {
         id: "cf-rec-c-b",
@@ -283,7 +291,11 @@ describe("cash-flow display helpers", () => {
         direction: "contribution",
         targetInstrumentId: "inst-dep-1",
         amount: 100,
-        schedule: { kind: "recurring", cadence: "monthly", startDate: ANCHOR_DATE },
+        schedule: {
+          kind: "recurring",
+          cadence: "monthly",
+          startDate: ANCHOR_DATE,
+        },
       },
       {
         id: "cf-rec-c-a2",
@@ -291,7 +303,11 @@ describe("cash-flow display helpers", () => {
         direction: "contribution",
         targetInstrumentId: "inst-dep-1",
         amount: 100,
-        schedule: { kind: "recurring", cadence: "monthly", startDate: ANCHOR_DATE },
+        schedule: {
+          kind: "recurring",
+          cadence: "monthly",
+          startDate: ANCHOR_DATE,
+        },
       },
       {
         id: "cf-rec-c-a1",
@@ -299,7 +315,11 @@ describe("cash-flow display helpers", () => {
         direction: "contribution",
         targetInstrumentId: "inst-dep-1",
         amount: 100,
-        schedule: { kind: "recurring", cadence: "monthly", startDate: ANCHOR_DATE },
+        schedule: {
+          kind: "recurring",
+          cadence: "monthly",
+          startDate: ANCHOR_DATE,
+        },
       },
     ];
 

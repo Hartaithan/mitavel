@@ -1,80 +1,30 @@
 import { ScreenContainer } from "@/features/app-shell/components/screen-container";
+import { CashFlowsSection } from "@/features/portfolio/components/cash-flows-section";
 import { ErrorFallback } from "@/features/portfolio/components/empty-states";
 import { InstrumentsSection } from "@/features/portfolio/components/instruments-section";
-import { InstrumentModals } from "@/features/portfolio/components/modals";
+import { PortfolioModals } from "@/features/portfolio/components/modals";
+import { PortfolioHeaderActions } from "@/features/portfolio/components/portfolio-header-actions";
 import { SummarySection } from "@/features/portfolio/components/summary-section";
-import type {
-  PortfolioLifecycleCounts,
-  PortfolioModalState,
-} from "@/features/portfolio/models/portfolio";
-import {
-  buildInstrumentsById,
-  computeLifecycleCounts,
-} from "@/features/portfolio/utils/screen-utils";
+import type { PortfolioModalState } from "@/features/portfolio/models/portfolio";
+import { formatPortfolioHeaderSubtitle } from "@/features/portfolio/utils/portfolio-header";
+import { computeLifecycleCounts } from "@/features/portfolio/utils/portfolio-lifecycle";
+import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
 import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";
 import { useReadModelStatus } from "@/features/read-model/hooks/use-read-model-status";
 import {
   useCalculationAnchorDate,
+  useCashFlowRules,
   useInstruments,
 } from "@/hooks/use-portfolio";
-import { useViewportLayout } from "@/hooks/use-viewport-layout";
 import { useT } from "@/i18n/hooks";
-import type { Translator } from "@/i18n/types";
-import { Button } from "@/ui/button";
-import { Icon } from "@/ui/icon";
-import { Text } from "@/ui/text";
-import { Plus } from "lucide-react-native";
+import { indexById } from "@/utils/collection";
 import { useState, type FC } from "react";
 import { View } from "react-native";
 
-interface AddInstrumentButtonProps {
-  readonly isMobile: boolean;
-  readonly onPress: () => void;
-}
-
-const AddInstrumentButton: FC<AddInstrumentButtonProps> = ({
-  isMobile,
-  onPress,
-}) => {
-  const t = useT();
-  const label = isMobile
-    ? t("common.add")
-    : t("portfolio.header.addInstrument");
-
-  return (
-    <Button
-      className="h-10 rounded-xl px-3.5 sm:h-9"
-      onPress={onPress}
-      accessibilityLabel={t("portfolio.header.addInstrument")}
-    >
-      <Icon as={Plus} className="size-4 text-primary-foreground" />
-      <Text>{label}</Text>
-    </Button>
-  );
-};
-
-const formatHeaderSubtitle = (
-  totalCount: number,
-  counts: PortfolioLifecycleCounts,
-  t: Translator,
-): string => {
-  if (totalCount === 0) return t("portfolio.header.emptySubtitle");
-  if (counts.active > 0 && counts.planned > 0) {
-    return t("portfolio.header.summarySubtitle", {
-      active: counts.active,
-      planned: counts.planned,
-    });
-  }
-  if (counts.planned > 0) {
-    return t("portfolio.header.plannedCount", { count: counts.planned });
-  }
-  return t("portfolio.header.activeCount", { count: counts.active });
-};
-
 export const PortfolioScreen: FC = () => {
   const t = useT();
-  const { isMobile } = useViewportLayout();
   const instruments = useInstruments();
+  const cashFlowRules = useCashFlowRules();
   const calculationAnchorDate = useCalculationAnchorDate();
   const readModelStatus = useReadModelStatus();
 
@@ -86,23 +36,37 @@ export const PortfolioScreen: FC = () => {
     instruments,
     calculationAnchorDate,
   );
-  const instrumentsById = buildInstrumentsById(instruments);
+  const instrumentsById = indexById(instruments);
+  const cashFlowRulesById = indexById(cashFlowRules);
   const isEmpty = instruments.length === 0;
+  const showCashFlowsSection = !isEmpty || cashFlowRules.length > 0;
 
   const handleOpenCreate = (): void => setModalState({ kind: "create" });
   const handleOpenEdit = (instrument: ProjectionInstrument): void =>
     setModalState({ kind: "edit", instrumentId: instrument.id });
   const handleOpenOverride = (instrument: ProjectionInstrument): void =>
     setModalState({ kind: "override", instrumentId: instrument.id });
+  const handleOpenCreateCashFlow = (): void =>
+    setModalState({ kind: "create_cash_flow" });
+  const handleOpenEditCashFlow = (rule: CashFlowRule): void =>
+    setModalState({ kind: "edit_cash_flow", ruleId: rule.id });
   const handleCloseModal = (): void => setModalState({ kind: "closed" });
 
   return (
     <>
       <ScreenContainer
         title={t("portfolio.header.title")}
-        subtitle={formatHeaderSubtitle(instruments.length, lifecycleCounts, t)}
+        subtitle={formatPortfolioHeaderSubtitle(
+          instruments.length,
+          lifecycleCounts,
+          cashFlowRules.length,
+          t,
+        )}
         headerRight={
-          <AddInstrumentButton isMobile={isMobile} onPress={handleOpenCreate} />
+          <PortfolioHeaderActions
+            onAddInstrument={handleOpenCreate}
+            onAddCashFlow={handleOpenCreateCashFlow}
+          />
         }
       >
         {readModelStatus === "error" && <ErrorFallback />}
@@ -119,12 +83,23 @@ export const PortfolioScreen: FC = () => {
               onEdit={handleOpenEdit}
               onOverride={handleOpenOverride}
             />
+            {showCashFlowsSection && (
+              <CashFlowsSection
+                instruments={instruments}
+                instrumentsById={instrumentsById}
+                cashFlowRules={cashFlowRules}
+                calculationAnchorDate={calculationAnchorDate}
+                onAddCashFlow={handleOpenCreateCashFlow}
+                onEditCashFlow={handleOpenEditCashFlow}
+              />
+            )}
           </View>
         )}
       </ScreenContainer>
-      <InstrumentModals
+      <PortfolioModals
         modalState={modalState}
         instrumentsById={instrumentsById}
+        cashFlowRulesById={cashFlowRulesById}
         onClose={handleCloseModal}
       />
     </>

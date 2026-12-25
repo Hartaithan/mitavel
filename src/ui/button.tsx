@@ -14,13 +14,13 @@ const buttonVariants = cva(
         default:
           "bg-primary shadow-sm shadow-black/5 active:bg-primary/90 web:hover:bg-primary/90",
         destructive:
-          "bg-destructive shadow-sm shadow-black/5 active:bg-destructive/90 web:hover:bg-destructive/90 web:focus-visible:ring-destructive/20 dark:bg-destructive/60 web:dark:focus-visible:ring-destructive/40",
+          "bg-destructive shadow-sm shadow-black/5 active:bg-destructive/90 dark:bg-destructive/60 web:hover:bg-destructive/90 web:focus-visible:ring-destructive/20 web:dark:focus-visible:ring-destructive/40",
         outline:
-          "border border-border bg-background shadow-sm shadow-black/5 active:bg-accent web:hover:bg-accent dark:border-input dark:bg-input/30 dark:active:bg-input/50 web:dark:hover:bg-input/50",
+          "border border-border bg-background shadow-sm shadow-black/5 active:bg-accent dark:border-input dark:bg-input/30 dark:active:bg-input/50 web:hover:bg-accent web:dark:hover:bg-input/50",
         secondary:
           "bg-secondary shadow-sm shadow-black/5 active:bg-secondary/80 web:hover:bg-secondary/80",
         ghost:
-          "active:bg-accent web:hover:bg-accent dark:active:bg-accent/50 web:dark:hover:bg-accent/50",
+          "active:bg-accent dark:active:bg-accent/50 web:hover:bg-accent web:dark:hover:bg-accent/50",
         link: "",
       },
       size: {

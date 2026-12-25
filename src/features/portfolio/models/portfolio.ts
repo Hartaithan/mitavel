@@ -1,8 +1,5 @@
-import type { PortfolioInstrumentRow } from "@/database/models/repository";
-import type {
-  InstrumentId,
-  ProjectionInstrument,
-} from "@/features/projection-engine/models/instrument";
+import type { CashFlowRuleId } from "@/features/projection-engine/models/cash-flow";
+import type { InstrumentId } from "@/features/projection-engine/models/instrument";
 import type { LucideIcon } from "lucide-react-native";
 
 export interface PortfolioLifecycleCounts {
@@ -37,15 +34,21 @@ export interface PortfolioModalOverrideState {
   readonly instrumentId: InstrumentId;
 }
 
+export interface PortfolioModalCreateCashFlowState {
+  readonly kind: "create_cash_flow";
+}
+
+export interface PortfolioModalEditCashFlowState {
+  readonly kind: "edit_cash_flow";
+  readonly ruleId: CashFlowRuleId;
+}
+
 export type PortfolioModalState =
   | PortfolioModalClosedState
   | PortfolioModalCreateState
   | PortfolioModalEditState
-  | PortfolioModalOverrideState;
-
-export interface VisibleInstrumentItem {
-  readonly row: PortfolioInstrumentRow;
-  readonly instrument: ProjectionInstrument;
-}
+  | PortfolioModalOverrideState
+  | PortfolioModalCreateCashFlowState
+  | PortfolioModalEditCashFlowState;
 
 export type CashFlowDraftStatus = "new" | "edited";

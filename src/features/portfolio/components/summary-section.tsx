@@ -1,9 +1,21 @@
+import type { PortfolioSummaryReadModel } from "@/database/models/repository";
 import { PortfolioSummaryStrip } from "@/features/portfolio/components/portfolio-summary-strip";
 import type { PortfolioLifecycleCounts } from "@/features/portfolio/models/portfolio";
-import { createEmptySummary } from "@/features/portfolio/utils/screen-utils";
 import { usePortfolioSummary } from "@/features/read-model/hooks/use-portfolio-summary";
 import { useDisplayCurrency } from "@/hooks/use-currency";
+import type { CurrencyCode } from "@/models/currency";
 import type { FC } from "react";
+
+const createEmptySummary = (
+  displayCurrency: CurrencyCode,
+): PortfolioSummaryReadModel => ({
+  displayCurrency,
+  totalActiveCapital: 0,
+  monthlyPassiveIncome: 0,
+  weightedNominalRate: 0,
+  idleCapital: 0,
+  perCurrencyRates: [],
+});
 
 interface SummarySectionProps {
   readonly isEmpty: boolean;

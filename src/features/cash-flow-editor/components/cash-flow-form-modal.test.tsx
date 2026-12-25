@@ -92,9 +92,11 @@ jest.mock("@/ui/sheet-modal", () => {
     }: {
       readonly children?: React.ReactNode;
     }) => <rn.View>{children}</rn.View>,
-    SheetModalTitle: ({ children }: { readonly children?: React.ReactNode }) => (
-      <rn.Text>{children}</rn.Text>
-    ),
+    SheetModalTitle: ({
+      children,
+    }: {
+      readonly children?: React.ReactNode;
+    }) => <rn.Text>{children}</rn.Text>,
     SheetModalDescription: ({
       children,
     }: {
@@ -262,10 +264,7 @@ jest.mock("@rn-primitives/toggle-group", () => {
     }) => {
       const ctx = react.useContext(Ctx);
       return (
-        <rn.Pressable
-          role="button"
-          onPress={() => ctx.onValueChange?.(value)}
-        >
+        <rn.Pressable role="button" onPress={() => ctx.onValueChange?.(value)}>
           {children}
         </rn.Pressable>
       );
