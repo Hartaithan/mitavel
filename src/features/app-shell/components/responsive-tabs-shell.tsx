@@ -7,30 +7,32 @@ import { type Href } from "expo-router";
 import { TabList, Tabs, TabSlot, TabTrigger } from "expo-router/ui";
 import { type FC } from "react";
 import { View } from "react-native";
+import { withUniwind } from "uniwind";
+
+const StyledTabs = withUniwind(Tabs);
+const StyledTabSlot = withUniwind(TabSlot);
 
 const ResponsiveTabsShell: FC = () => {
   const { isDesktop } = useViewportLayout();
   return (
-    <Tabs>
+    <StyledTabs
+      className={cn(
+        "min-h-0 flex-1 overflow-hidden bg-background",
+        isDesktop ? "flex-row" : "flex-col",
+      )}
+    >
       {/* keep route triggers mounted at the root of Tabs across viewport resizes */}
-      <TabList style={{ display: "none" }}>
-        {APP_NAV_ITEMS.map((item) => (
-          <TabTrigger key={item.id} name={item.id} href={item.href as Href} />
-        ))}
-      </TabList>
-      <View
-        className={cn(
-          "flex-1 bg-background",
-          isDesktop ? "flex-row" : "flex-col",
-        )}
-      >
-        {isDesktop ? <Sidebar /> : null}
-        <View className="relative min-w-0 flex-1">
-          <TabSlot />
+      <TabList asChild>
+        <View className="hidden">
+          {APP_NAV_ITEMS.map((item) => (
+            <TabTrigger key={item.id} name={item.id} href={item.href as Href} />
+          ))}
         </View>
-        {!isDesktop ? <BottomNavigation /> : null}
-      </View>
-    </Tabs>
+      </TabList>
+      {isDesktop && <Sidebar />}
+      <StyledTabSlot className="relative min-h-0! min-w-0 flex-1! overflow-hidden" />
+      {!isDesktop && <BottomNavigation />}
+    </StyledTabs>
   );
 };
 

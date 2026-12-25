@@ -30,7 +30,7 @@ const ScreenContent: FC<ScreenContentProps> = ({
   return (
     <View
       className={cn(
-        "mx-auto w-full max-w-300 flex-1",
+        "mx-auto w-full max-w-300 grow",
         horizontalPaddingClass,
         contentClassName,
       )}
@@ -93,11 +93,16 @@ const ScreenContainer: FC<ScreenContainerProps> = ({
   const horizontalPaddingClass = isDesktop ? "px-6 lg:px-7" : "px-4";
 
   return (
-    <View className={cn("relative flex-1 bg-background", className)}>
+    <View
+      className={cn(
+        "relative min-h-0 flex-1 overflow-hidden bg-background",
+        className,
+      )}
+    >
       {showAmbientGlow ? <AmbientGlow /> : null}
       {scrollable ? (
         <ScrollView
-          className="flex-1"
+          className="min-h-0 flex-1"
           contentContainerStyle={{ paddingTop, paddingBottom, flexGrow: 1 }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
