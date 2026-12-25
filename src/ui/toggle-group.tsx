@@ -5,7 +5,6 @@ import { cn } from "@/utils/styles";
 import * as ToggleGroupPrimitive from "@rn-primitives/toggle-group";
 import type { VariantProps } from "class-variance-authority";
 import * as React from "react";
-import { Platform } from "react-native";
 
 const ToggleGroupContext = React.createContext<VariantProps<
   typeof toggleVariants
@@ -22,8 +21,7 @@ function ToggleGroup({
   return (
     <ToggleGroupPrimitive.Root
       className={cn(
-        "flex flex-row items-center rounded-md shadow-none",
-        Platform.select({ web: "w-fit" }),
+        "flex flex-row items-center rounded-md shadow-none web:w-fit",
         variant === "outline" && "shadow-sm shadow-black/5",
         className,
       )}
@@ -68,7 +66,7 @@ function ToggleGroupItem({
         "text-sm font-medium text-foreground",
         ToggleGroupPrimitive.utils.getIsSelected(value, props.value)
           ? "text-accent-foreground"
-          : Platform.select({ web: "group-hover:text-muted-foreground" }),
+          : "web:group-hover:text-muted-foreground",
       )}
     >
       <ToggleGroupPrimitive.Item
@@ -88,9 +86,7 @@ function ToggleGroupItem({
           (context.variant === "outline" || variant === "outline") &&
             isFirst &&
             "border-l",
-          Platform.select({
-            web: "flex-1 focus:z-10 focus-visible:z-10",
-          }),
+          "web:flex-1 web:focus:z-10 web:focus-visible:z-10",
           className,
         )}
         {...props}

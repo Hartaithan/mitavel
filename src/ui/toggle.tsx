@@ -4,25 +4,18 @@ import { cn } from "@/utils/styles";
 import * as TogglePrimitive from "@rn-primitives/toggle";
 import { cva, type VariantProps } from "class-variance-authority";
 import * as React from "react";
-import { Platform } from "react-native";
 
 const toggleVariants = cva(
   cn(
     "group flex flex-row items-center justify-center gap-2 rounded-md active:bg-muted",
-    Platform.select({
-      web: "inline-flex cursor-default whitespace-nowrap transition-[color,box-shadow] outline-none hover:bg-muted hover:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none",
-    }),
+    "web:inline-flex web:cursor-default web:whitespace-nowrap web:transition-[color,box-shadow] web:outline-none web:hover:bg-muted web:hover:text-muted-foreground web:focus-visible:border-ring web:focus-visible:ring-[3px] web:focus-visible:ring-ring/50 web:disabled:pointer-events-none web:aria-invalid:border-destructive web:aria-invalid:ring-destructive/20 web:dark:aria-invalid:ring-destructive/40 web:[&_svg]:pointer-events-none",
   ),
   {
     variants: {
       variant: {
         default: "bg-transparent",
-        outline: cn(
-          "border border-input bg-transparent shadow-sm shadow-black/5 active:bg-accent",
-          Platform.select({
-            web: "hover:bg-accent hover:text-accent-foreground",
-          }),
-        ),
+        outline:
+          "border border-input bg-transparent shadow-sm shadow-black/5 active:bg-accent web:hover:bg-accent web:hover:text-accent-foreground",
       },
       size: {
         default: "h-10 min-w-10 px-2.5 sm:h-9 sm:min-w-9 sm:px-2",
@@ -50,7 +43,7 @@ function Toggle({
         "text-sm font-medium text-foreground",
         props.pressed
           ? "text-accent-foreground"
-          : Platform.select({ web: "group-hover:text-muted-foreground" }),
+          : "web:group-hover:text-muted-foreground",
         className,
       )}
     >

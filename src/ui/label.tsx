@@ -1,6 +1,5 @@
 import { cn } from "@/utils/styles";
 import * as LabelPrimitive from "@rn-primitives/label";
-import { Platform } from "react-native";
 
 function Label({
   className,
@@ -15,9 +14,7 @@ function Label({
     <LabelPrimitive.Root
       className={cn(
         "flex flex-row items-center gap-2 select-none",
-        Platform.select({
-          web: "cursor-default leading-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50",
-        }),
+        "web:cursor-default web:leading-none web:group-data-[disabled=true]:pointer-events-none web:group-data-[disabled=true]:opacity-50 web:peer-disabled:cursor-not-allowed web:peer-disabled:opacity-50",
         disabled && "opacity-50",
       )}
       onPress={onPress}
@@ -28,8 +25,7 @@ function Label({
     >
       <LabelPrimitive.Text
         className={cn(
-          "text-sm font-medium text-foreground",
-          Platform.select({ web: "leading-none" }),
+          "text-sm font-medium text-foreground web:leading-none",
           className,
         )}
         {...props}

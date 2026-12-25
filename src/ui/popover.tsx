@@ -43,13 +43,9 @@ function PopoverContent({
                 className={cn(
                   "w-72 rounded-md border border-border bg-popover p-4 shadow-md shadow-black/5 outline-hidden",
                   Z_INDEX.popover,
-                  Platform.select({
-                    web: cn(
-                      "animate-in fade-in-0 zoom-in-95 origin-(--radix-popover-content-transform-origin) cursor-auto",
-                      props.side === "bottom" && "slide-in-from-top-2",
-                      props.side === "top" && "slide-in-from-bottom-2",
-                    ),
-                  }),
+                  "web:animate-in web:fade-in-0 web:zoom-in-95 web:origin-(--radix-popover-content-transform-origin) web:cursor-auto",
+                  props.side === "bottom" && "web:slide-in-from-top-2",
+                  props.side === "top" && "web:slide-in-from-bottom-2",
                   className,
                 )}
                 {...props}

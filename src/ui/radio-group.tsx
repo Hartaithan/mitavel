@@ -1,6 +1,5 @@
 import { cn } from "@/utils/styles";
 import * as RadioGroupPrimitive from "@rn-primitives/radio-group";
-import { Platform } from "react-native";
 
 function RadioGroup({
   className,
@@ -19,9 +18,7 @@ function RadioGroupItem({
     <RadioGroupPrimitive.Item
       className={cn(
         "aspect-square size-4 shrink-0 items-center justify-center rounded-full border border-input shadow-sm shadow-black/5 dark:bg-input/30",
-        Platform.select({
-          web: "transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40",
-        }),
+        "web:transition-all web:outline-none web:focus-visible:border-ring web:focus-visible:ring-[3px] web:focus-visible:ring-ring/50 web:disabled:cursor-not-allowed web:aria-invalid:border-destructive web:aria-invalid:ring-destructive/20 web:dark:aria-invalid:ring-destructive/40",
         props.disabled && "opacity-50",
         className,
       )}
