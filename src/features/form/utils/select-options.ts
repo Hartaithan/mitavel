@@ -20,8 +20,10 @@ export const createSelectOptions = <TValue extends string>(
 
 type StaticTranslator = (key: StaticTranslationKey) => string;
 
-const translateKey = (t: Translator, key: StaticTranslationKey): string =>
-  (t as StaticTranslator)(key);
+export const translateStaticKey = (
+  t: Translator,
+  key: StaticTranslationKey,
+): string => (t as StaticTranslator)(key);
 
 export const buildOptionsFromKeyMap = <TValue extends string>(
   keyMap: Readonly<Record<TValue, StaticTranslationKey>>,
@@ -32,7 +34,7 @@ export const buildOptionsFromKeyMap = <TValue extends string>(
     values ?? (Object.keys(keyMap) as TValue[]);
   const items = orderedValues.map((value) => ({
     value,
-    label: translateKey(t, keyMap[value]),
+    label: translateStaticKey(t, keyMap[value]),
   }));
   return createSelectOptions(items);
 };
