@@ -11,7 +11,7 @@ import {
   type SelectTriggerBaseProps,
   type SelectValueBaseProps,
 } from "@/ui/select.shared";
-import { TextClassContext } from "@/ui/text";
+import { Text, TextClassContext } from "@/ui/text";
 import { cn } from "@/utils/styles";
 import * as SelectPrimitive from "@rn-primitives/select";
 import {
@@ -129,6 +129,8 @@ const SelectContent = ({
           "relative min-w-32 rounded-md border border-border bg-popover shadow-md shadow-black/5",
           Z_INDEX.select,
           "animate-in fade-in-0 zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2 max-h-52 origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto",
+          position === "popper" &&
+            "w-(--radix-select-trigger-width) max-w-(--radix-select-trigger-width)",
           className,
         )}
         position={position}
@@ -137,11 +139,7 @@ const SelectContent = ({
       >
         <SelectScrollUpButton />
         <SelectPrimitive.Viewport
-          className={cn(
-            "p-1",
-            position === "popper" &&
-              "h-(--radix-select-trigger-height) w-full min-w-(--radix-select-trigger-width)",
-          )}
+          className={cn("p-1", position === "popper" && "w-full")}
         >
           {children}
         </SelectPrimitive.Viewport>
@@ -149,6 +147,18 @@ const SelectContent = ({
       </SelectPrimitive.Content>
     </TextClassContext.Provider>
   </SelectPrimitive.Portal>
+);
+
+type SelectEmptyProps = React.ComponentProps<typeof Text>;
+
+const SelectEmpty = ({ className, ...props }: SelectEmptyProps) => (
+  <Text
+    className={cn(
+      "block w-full px-3 py-3 text-center text-sm leading-5 wrap-break-word whitespace-normal text-muted-foreground",
+      className,
+    )}
+    {...props}
+  />
 );
 
 type SelectLabelProps = React.ComponentProps<typeof SelectPrimitive.Label>;
@@ -183,7 +193,7 @@ const SelectItem = ({ className, ...props }: SelectItemProps) => (
         <Icon as={Check} className="size-4 shrink-0 text-muted-foreground" />
       </SelectPrimitive.ItemIndicator>
     </View>
-    <SelectPrimitive.ItemText className="text-sm text-foreground select-none group-active:text-accent-foreground" />
+    <SelectPrimitive.ItemText className="min-w-0 flex-1 text-sm wrap-break-word whitespace-normal text-foreground select-none group-active:text-accent-foreground" />
   </SelectPrimitive.Item>
 );
 
@@ -239,6 +249,7 @@ const SelectScrollDownButton = ({
 export {
   Select,
   SelectContent,
+  SelectEmpty,
   SelectGroup,
   SelectItem,
   SelectLabel,

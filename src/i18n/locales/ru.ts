@@ -18,6 +18,7 @@ export const ru = {
     close: "Закрыть",
     today: "Сегодня",
     done: "Готово",
+    noOptions: "Нет доступных вариантов",
   },
   draft: {
     unsavedChanges: "Несохраненные изменения",

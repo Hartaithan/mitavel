@@ -18,6 +18,7 @@ export const en = {
     close: "Close",
     today: "Today",
     done: "Done",
+    noOptions: "No options available",
   },
   draft: {
     unsavedChanges: "Unsaved draft changes",
@@ -448,8 +449,7 @@ export const en = {
       clearEndDate: "Clear",
       dayOfMonthLabel: "Day of month (optional, 1-31)",
       dayOfMonthPlaceholder: "Use start date day",
-      dayOfMonthHelper:
-        "Days 29-31 clamp to the last day of shorter months.",
+      dayOfMonthHelper: "Days 29-31 clamp to the last day of shorter months.",
       discard: {
         title: "Discard unsaved changes?",
         description: "Your edits to this cash flow rule have not been saved.",
@@ -473,8 +473,7 @@ export const en = {
       targetNotFound: "Selected target instrument no longer exists.",
       targetNotReplenishable:
         "Target instrument must have Replenishable enabled for contributions.",
-      withdrawalNotAllowed:
-        "Target instrument must allow partial withdrawals.",
+      withdrawalNotAllowed: "Target instrument must allow partial withdrawals.",
       targetMatured:
         "Target instrument has already matured. Choose an active or planned instrument.",
       dateInvalid: "Enter a valid date (YYYY-MM-DD).",
@@ -485,8 +484,7 @@ export const en = {
       created: "Added {{name}} to draft",
       updated: "Updated {{name}}",
       deleted: "Deleted {{name}}",
-      saveFailed:
-        "Could not save cash flow rule. Please review your inputs.",
+      saveFailed: "Could not save cash flow rule. Please review your inputs.",
     },
   },
 } as const;

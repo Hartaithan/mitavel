@@ -16,6 +16,7 @@ import {
 import {
   Select,
   SelectContent,
+  SelectEmpty,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -32,6 +33,7 @@ interface FormSelectFieldProps<TValue extends string> {
   readonly onValueChange: (value: TValue) => void;
   readonly error?: FormError;
   readonly description?: string;
+  readonly emptyLabel?: string;
   readonly disabled?: boolean;
   readonly triggerClassName?: string;
   readonly className?: string;
@@ -45,6 +47,7 @@ export const FormSelectField = <TValue extends string>({
   onValueChange,
   error,
   description,
+  emptyLabel,
   disabled = false,
   triggerClassName,
   className,
@@ -81,6 +84,9 @@ export const FormSelectField = <TValue extends string>({
           </SelectTrigger>
         </FormFieldControl>
         <SelectContent>
+          {options.items.length === 0 && (
+            <SelectEmpty>{emptyLabel ?? t("common.noOptions")}</SelectEmpty>
+          )}
           {options.items.map((item) => (
             <SelectItem
               key={item.value}

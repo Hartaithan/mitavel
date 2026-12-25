@@ -1,6 +1,7 @@
 import {
   Select,
   SelectContent,
+  SelectEmpty,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -117,5 +118,22 @@ describe("Select (native)", () => {
     expect(screen.queryByText("Select currency")).toBeNull();
     expect(screen.queryByText("US Dollar")).toBeNull();
     expect(screen.queryByText("Euro")).toBeNull();
+  });
+
+  it("renders SelectEmpty content when opened with no options", async () => {
+    await render(
+      <Select title="Select target" closeLabel="Close">
+        <SelectTrigger>
+          <SelectValue placeholder="Choose target" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectEmpty>No options available</SelectEmpty>
+        </SelectContent>
+      </Select>,
+    );
+
+    await fireEvent.press(screen.getByRole("combobox"));
+
+    expect(screen.getByText("No options available")).toBeTruthy();
   });
 });

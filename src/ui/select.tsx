@@ -348,6 +348,18 @@ const SelectContent = ({
   );
 };
 
+type SelectEmptyProps = React.ComponentProps<typeof Text>;
+
+const SelectEmpty = ({ className, ...props }: SelectEmptyProps) => (
+  <Text
+    className={cn(
+      "w-full px-3 py-4 text-center text-sm leading-5 text-muted-foreground",
+      className,
+    )}
+    {...props}
+  />
+);
+
 type SelectLabelProps = React.ComponentProps<typeof Text>;
 
 const SelectLabel = ({ className, ...props }: SelectLabelProps) => (
@@ -451,6 +463,7 @@ const SelectScrollDownButton = (_props: SelectScrollDownButtonProps) => null;
 export {
   Select,
   SelectContent,
+  SelectEmpty,
   SelectGroup,
   SelectItem,
   SelectLabel,
