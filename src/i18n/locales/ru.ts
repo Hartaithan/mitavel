@@ -90,8 +90,11 @@ export const ru = {
     header: {
       title: "Портфель",
       addInstrument: "Добавить инструмент",
+      addCashFlow: "Добавить поток",
       emptySubtitle: "Инструменты еще не добавлены",
       summarySubtitle: "{{active}} активн. · {{planned}} план.",
+      summaryWithRulesSubtitle:
+        "{{active}} активн. · {{planned}} план. · {{rules}}",
       activeCount: {
         one: "{{count}} активный",
         few: "{{count}} активных",
@@ -103,6 +106,12 @@ export const ru = {
         few: "{{count}} плановых",
         many: "{{count}} плановых",
         other: "{{count}} плановых",
+      },
+      rulesCount: {
+        one: "{{count}} правило",
+        few: "{{count}} правила",
+        many: "{{count}} правил",
+        other: "{{count}} правила",
       },
     },
     summary: {
@@ -377,6 +386,123 @@ export const ru = {
       title: "Данные прогноза недоступны",
       description:
         "Не удалось загрузить расчеты портфеля. Перезапустите приложение или проверьте данные.",
+    },
+  },
+  cashFlows: {
+    section: {
+      title: "Правила потоков",
+      titleWithCount: "Правила потоков ({{count}})",
+      addButton: "Добавить поток",
+      addButtonShort: "Добавить",
+    },
+    empty: {
+      title: "Правил потоков пока нет",
+      description:
+        "Добавьте регулярные или разовые пополнения и снятия для моделирования денежных потоков.",
+      noEligibleTargetsTitle: "Нет подходящих инструментов",
+      noEligibleTargetsDescription:
+        "Включите «Пополняемый» или «Частичное снятие» у инструмента, чтобы добавить правила потоков.",
+    },
+    direction: {
+      contribution: "Пополнение",
+      contributionWithSign: "Пополнение (+)",
+      withdrawal: "Снятие",
+      withdrawalWithSign: "Снятие (-)",
+    },
+    scheduleKind: {
+      label: "График",
+      recurring: "Регулярно",
+      oneOff: "Разово",
+    },
+    cadence: {
+      label: "Периодичность",
+      weekly: "Еженедельно",
+      biweekly: "Раз в 2 нед.",
+      monthly: "Ежемесячно",
+      quarterly: "Ежеквартально",
+      annual: "Ежегодно",
+    },
+    row: {
+      unnamedContribution: "Пополнение",
+      unnamedWithdrawal: "Снятие",
+      targetMissing: "Счет удален",
+      targetIncompatibleContribution: "Без пополнения",
+      targetIncompatibleWithdrawal: "Снятие запрещено",
+      targetMatured: "Счет погашен",
+      scheduleOneOff: "Разово · {{date}}",
+      scheduleRecurring: "{{cadence}} · с {{startDate}}",
+      scheduleRecurringRange: "{{cadence}} · {{startDate}} - {{endDate}}",
+      scheduleRecurringWithDay: "{{cadence}} ({{day}}-го) · с {{startDate}}",
+      scheduleRecurringRangeWithDay:
+        "{{cadence}} ({{day}}-го) · {{startDate}} - {{endDate}}",
+      editAction: "Изменить",
+    },
+    form: {
+      addTitle: "Новое правило потока",
+      editTitle: "Редактировать правило",
+      editTitleWithName: "Редактирование: {{name}}",
+      subtitle: "Изменения сразу обновляют прогноз черновика",
+      createSubmit: "Создать правило",
+      saveSubmit: "Сохранить изменения",
+      directionLabel: "Направление",
+      nameLabel: "Название (необязательно)",
+      namePlaceholder: "Например, Ежемесячное пополнение",
+      targetLabel: "Целевой инструмент",
+      targetPlaceholder: "Выберите инструмент",
+      noCompatibleContributionTargets:
+        "Нет инструментов с разрешенным пополнением. Включите «Пополняемый» у инструмента.",
+      noCompatibleWithdrawalTargets:
+        "Нет инструментов с разрешенным частичным снятием. Включите «Частичное снятие» у инструмента.",
+      targetClearedNotice:
+        "Выбранный инструмент не подходит для этого направления. Выберите другой счет.",
+      amountLabel: "Сумма",
+      amountLabelWithCurrency: "Сумма ({{currency}})",
+      amountPlaceholder: "0",
+      dateLabel: "Дата операции",
+      startDateLabel: "Дата начала",
+      endDateLabel: "Дата окончания (необязательно)",
+      endDatePlaceholder: "Без ограничения",
+      clearEndDate: "Очистить",
+      dayOfMonthLabel: "День месяца (необязательно, 1-31)",
+      dayOfMonthPlaceholder: "Как в дате начала",
+      dayOfMonthHelper:
+        "Дни 29-31 переносятся на последний день коротких месяцев.",
+      discard: {
+        title: "Отменить изменения?",
+        description: "Несохраненные изменения правила будут потеряны.",
+        stay: "Продолжить",
+        confirm: "Сбросить",
+      },
+    },
+    delete: {
+      button: "Удалить правило",
+      title: "Удалить правило потока?",
+      description: "Вы уверены, что хотите удалить «{{name}}» из черновика?",
+      confirm: "Удалить",
+      cancel: "Отмена",
+    },
+    validation: {
+      amountRequired: "Введите сумму.",
+      amountInvalid: "Введите корректное конечное число.",
+      amountNonPositive: "Сумма должна быть больше нуля.",
+      targetRequired: "Выберите целевой инструмент.",
+      targetNotFound: "Выбранный инструмент больше не существует.",
+      targetNotReplenishable:
+        "Для пополнения целевой инструмент должен быть пополняемым.",
+      withdrawalNotAllowed:
+        "Целевой инструмент должен разрешать частичное снятие.",
+      targetMatured:
+        "Целевой инструмент уже погашен. Выберите действующий или плановый инструмент.",
+      dateInvalid: "Введите корректную дату (ГГГГ-ММ-ДД).",
+      endDateBeforeStart: "Дата окончания не может быть раньше даты начала.",
+      dayOfMonthInvalid: "Введите целое число от 1 до 31.",
+    },
+    toast: {
+      created: "Правило «{{name}}» добавлено",
+      updated: "Правило «{{name}}» обновлено",
+      deleted: "Правило «{{name}}» удалено",
+      saveFailed:
+        "Не удалось сохранить правило потока. Проверьте введенные данные.",
     },
   },
 } as const satisfies TranslationDictionary;

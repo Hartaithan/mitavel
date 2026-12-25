@@ -47,3 +47,5 @@ export interface VisibleInstrumentItem {
   readonly row: PortfolioInstrumentRow;
   readonly instrument: ProjectionInstrument;
 }
+
+export type CashFlowDraftStatus = "new" | "edited";

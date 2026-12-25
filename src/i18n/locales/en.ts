@@ -82,8 +82,11 @@ export const en = {
     header: {
       title: "Portfolio",
       addInstrument: "Add Instrument",
+      addCashFlow: "Add Cash Flow",
       emptySubtitle: "No instruments added yet",
       summarySubtitle: "{{active}} active · {{planned}} planned",
+      summaryWithRulesSubtitle:
+        "{{active}} active · {{planned}} planned · {{rules}}",
       activeCount: {
         one: "{{count}} active",
         other: "{{count}} active",
@@ -91,6 +94,10 @@ export const en = {
       plannedCount: {
         one: "{{count}} planned",
         other: "{{count}} planned",
+      },
+      rulesCount: {
+        one: "{{count}} rule",
+        other: "{{count}} rules",
       },
     },
     summary: {
@@ -361,6 +368,125 @@ export const en = {
       title: "Projection data unavailable",
       description:
         "Could not load portfolio calculations. Please restart the app or check your data.",
+    },
+  },
+  cashFlows: {
+    section: {
+      title: "Cash Flow Rules",
+      titleWithCount: "Cash Flow Rules ({{count}})",
+      addButton: "Add Cash Flow",
+      addButtonShort: "Add",
+    },
+    empty: {
+      title: "No cash flow rules yet",
+      description:
+        "Add recurring or one-off contributions and withdrawals to model scheduled cash flows.",
+      noEligibleTargetsTitle: "No eligible instruments",
+      noEligibleTargetsDescription:
+        "Enable Replenishable or Partial withdrawal on an instrument to add cash flow rules.",
+    },
+    direction: {
+      contribution: "Contribution",
+      contributionWithSign: "Contribution (+)",
+      withdrawal: "Withdrawal",
+      withdrawalWithSign: "Withdrawal (-)",
+    },
+    scheduleKind: {
+      label: "Schedule",
+      recurring: "Recurring",
+      oneOff: "One-off",
+    },
+    cadence: {
+      label: "Frequency",
+      weekly: "Weekly",
+      biweekly: "Biweekly",
+      monthly: "Monthly",
+      quarterly: "Quarterly",
+      annual: "Annual",
+    },
+    row: {
+      unnamedContribution: "Contribution",
+      unnamedWithdrawal: "Withdrawal",
+      targetMissing: "Missing target",
+      targetIncompatibleContribution: "Not replenishable",
+      targetIncompatibleWithdrawal: "Withdrawal blocked",
+      targetMatured: "Target matured",
+      scheduleOneOff: "One-off · {{date}}",
+      scheduleRecurring: "{{cadence}} · from {{startDate}}",
+      scheduleRecurringRange: "{{cadence}} · {{startDate}} - {{endDate}}",
+      scheduleRecurringWithDay:
+        "{{cadence}} (day {{day}}) · from {{startDate}}",
+      scheduleRecurringRangeWithDay:
+        "{{cadence}} (day {{day}}) · {{startDate}} - {{endDate}}",
+      editAction: "Edit",
+    },
+    form: {
+      addTitle: "Add Cash Flow Rule",
+      editTitle: "Edit Cash Flow Rule",
+      editTitleWithName: "Edit {{name}}",
+      subtitle: "Changes update the live Working Draft projection immediately",
+      createSubmit: "Create Rule",
+      saveSubmit: "Save Changes",
+      directionLabel: "Direction",
+      nameLabel: "Label (optional)",
+      namePlaceholder: "e.g. Monthly salary top-up",
+      targetLabel: "Target instrument",
+      targetPlaceholder: "Select target instrument",
+      noCompatibleContributionTargets:
+        "No instruments have Replenishable enabled. Enable Replenishable on an instrument to add contributions.",
+      noCompatibleWithdrawalTargets:
+        "No instruments have Partial withdrawal enabled. Enable Partial withdrawal on an instrument to add withdrawals.",
+      targetClearedNotice:
+        "Selected instrument is not eligible for this direction. Choose a compatible target.",
+      amountLabel: "Amount",
+      amountLabelWithCurrency: "Amount ({{currency}})",
+      amountPlaceholder: "0",
+      dateLabel: "Execution date",
+      startDateLabel: "Start date",
+      endDateLabel: "End date (optional)",
+      endDatePlaceholder: "No end date",
+      clearEndDate: "Clear",
+      dayOfMonthLabel: "Day of month (optional, 1-31)",
+      dayOfMonthPlaceholder: "Use start date day",
+      dayOfMonthHelper:
+        "Days 29-31 clamp to the last day of shorter months.",
+      discard: {
+        title: "Discard unsaved changes?",
+        description: "Your edits to this cash flow rule have not been saved.",
+        stay: "Keep editing",
+        confirm: "Discard",
+      },
+    },
+    delete: {
+      button: "Delete Rule",
+      title: "Delete Cash Flow Rule?",
+      description:
+        "Are you sure you want to remove {{name}} from your working draft?",
+      confirm: "Delete",
+      cancel: "Cancel",
+    },
+    validation: {
+      amountRequired: "Enter an amount.",
+      amountInvalid: "Enter a valid finite number.",
+      amountNonPositive: "Amount must be greater than zero.",
+      targetRequired: "Select a target instrument.",
+      targetNotFound: "Selected target instrument no longer exists.",
+      targetNotReplenishable:
+        "Target instrument must have Replenishable enabled for contributions.",
+      withdrawalNotAllowed:
+        "Target instrument must allow partial withdrawals.",
+      targetMatured:
+        "Target instrument has already matured. Choose an active or planned instrument.",
+      dateInvalid: "Enter a valid date (YYYY-MM-DD).",
+      endDateBeforeStart: "End date cannot be earlier than start date.",
+      dayOfMonthInvalid: "Enter a whole day between 1 and 31.",
+    },
+    toast: {
+      created: "Added {{name}} to draft",
+      updated: "Updated {{name}}",
+      deleted: "Deleted {{name}}",
+      saveFailed:
+        "Could not save cash flow rule. Please review your inputs.",
     },
   },
 } as const;
