@@ -1,15 +1,10 @@
 import type { CashFlowTargetIssueKind } from "@/features/cash-flow-editor/models/cash-flow-form";
 import type { CashFlowDraftStatus } from "@/features/portfolio/models/portfolio";
-import {
-  formatCashFlowSignedAmount,
-  getCashFlowDisplayName,
-  getCashFlowScheduleSummary,
-  getCashFlowTargetIssueLabel,
-} from "@/features/portfolio/utils/cash-flow-display";
-import { getInstrumentDisplayName } from "@/features/portfolio/utils/instrument-labels";
+import { createCashFlowDisplay } from "@/features/portfolio/utils/cash-flow-display";
+import { createInstrumentLabels } from "@/features/portfolio/utils/instrument-labels";
 import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
 import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";
-import { useFormatters, useT } from "@/i18n/hooks";
+import { useLocalized, useT } from "@/i18n/hooks";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import { Icon } from "@/ui/icon";
@@ -133,28 +128,21 @@ export const CashFlowRow: FC<CashFlowRowProps> = ({
   onEdit,
 }) => {
   const t = useT();
-  const formatters = useFormatters();
+  const cashFlowDisplay = useLocalized(createCashFlowDisplay);
+  const instrumentLabels = useLocalized(createInstrumentLabels);
 
   const isContribution = rule.direction === "contribution";
-  const displayName = getCashFlowDisplayName(rule, t);
-  const scheduleSummary = getCashFlowScheduleSummary(
-    rule.schedule,
-    t,
-    formatters.formatCalendarDate,
-  );
+  const displayName = cashFlowDisplay.displayName(rule);
+  const scheduleSummary = cashFlowDisplay.scheduleSummary(rule.schedule);
   const targetName =
     targetInstrument !== undefined
-      ? getInstrumentDisplayName(targetInstrument, t)
+      ? instrumentLabels.displayName(targetInstrument)
       : undefined;
   const targetIssueLabel =
     targetIssue !== null
-      ? getCashFlowTargetIssueLabel(targetIssue, t)
+      ? cashFlowDisplay.targetIssueLabel(targetIssue)
       : undefined;
-  const formattedAmount = formatCashFlowSignedAmount(
-    rule,
-    targetInstrument,
-    formatters,
-  );
+  const formattedAmount = cashFlowDisplay.signedAmount(rule, targetInstrument);
   // keep target warnings visually dominant ahead of draft highlight state
   const isDraftHighlighted = draftStatus !== undefined && targetIssue === null;
 

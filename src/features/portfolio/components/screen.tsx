@@ -6,7 +6,7 @@ import { PortfolioModals } from "@/features/portfolio/components/modals";
 import { PortfolioHeaderActions } from "@/features/portfolio/components/portfolio-header-actions";
 import { SummarySection } from "@/features/portfolio/components/summary-section";
 import type { PortfolioModalState } from "@/features/portfolio/models/portfolio";
-import { formatPortfolioHeaderSubtitle } from "@/features/portfolio/utils/portfolio-header";
+import { createPortfolioHeaderFormatter } from "@/features/portfolio/utils/portfolio-header";
 import { computeLifecycleCounts } from "@/features/portfolio/utils/portfolio-lifecycle";
 import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
 import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";
@@ -16,7 +16,7 @@ import {
   useCashFlowRules,
   useInstruments,
 } from "@/hooks/use-portfolio";
-import { useT } from "@/i18n/hooks";
+import { useLocalized, useT } from "@/i18n/hooks";
 import { indexById } from "@/utils/collection";
 import { useState, type FC } from "react";
 import { View } from "react-native";
@@ -27,6 +27,7 @@ export const PortfolioScreen: FC = () => {
   const cashFlowRules = useCashFlowRules();
   const calculationAnchorDate = useCalculationAnchorDate();
   const readModelStatus = useReadModelStatus();
+  const formatHeaderSubtitle = useLocalized(createPortfolioHeaderFormatter);
 
   const [modalState, setModalState] = useState<PortfolioModalState>({
     kind: "closed",
@@ -56,11 +57,10 @@ export const PortfolioScreen: FC = () => {
     <>
       <ScreenContainer
         title={t("portfolio.header.title")}
-        subtitle={formatPortfolioHeaderSubtitle(
+        subtitle={formatHeaderSubtitle(
           instruments.length,
           lifecycleCounts,
           cashFlowRules.length,
-          t,
         )}
         headerRight={
           <PortfolioHeaderActions

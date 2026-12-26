@@ -1,8 +1,8 @@
 import { hasAnyEligibleCashFlowTarget } from "@/features/cash-flow-editor/utils/cash-flow-targets";
 import { CashFlowRow } from "@/features/portfolio/components/cash-flow-row";
 import {
+  createCashFlowDisplay,
   getCashFlowTargetIssueMap,
-  sortCashFlowRulesForDisplay,
 } from "@/features/portfolio/utils/cash-flow-display";
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
@@ -11,7 +11,7 @@ import type {
   ProjectionInstrument,
 } from "@/features/projection-engine/models/instrument";
 import { useViewportLayout } from "@/hooks/use-viewport-layout";
-import { useLocale, useT } from "@/i18n/hooks";
+import { useLocalized, useT } from "@/i18n/hooks";
 import { Button } from "@/ui/button";
 import { Card } from "@/ui/card";
 import {
@@ -115,9 +115,9 @@ export const CashFlowsSection: FC<CashFlowsSectionProps> = ({
   onEditCashFlow,
 }) => {
   const t = useT();
-  const locale = useLocale();
+  const cashFlowDisplay = useLocalized(createCashFlowDisplay);
 
-  const sortedRules = sortCashFlowRulesForDisplay(cashFlowRules, t, locale);
+  const sortedRules = cashFlowDisplay.sortRules(cashFlowRules);
   const targetIssueMap = getCashFlowTargetIssueMap(
     cashFlowRules,
     instruments,

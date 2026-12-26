@@ -1,9 +1,7 @@
 import type { PortfolioSummaryReadModel } from "@/database/models/repository";
 import type { PortfolioLifecycleCounts } from "@/features/portfolio/models/portfolio";
 import { useViewportLayout } from "@/hooks/use-viewport-layout";
-import { useFormatters, useT } from "@/i18n/hooks";
-import type { LocaleFormatters } from "@/i18n/models/format";
-import type { Translator } from "@/i18n/models/translation";
+import { useI18n, useT } from "@/i18n/hooks";
 import { Badge } from "@/ui/badge";
 import { Card } from "@/ui/card";
 import { Text } from "@/ui/text";
@@ -14,10 +12,10 @@ import { View } from "react-native";
 const CARD_BASE_CLASS =
   "gap-0 rounded-card border-border-subtle bg-card p-4 shadow-none sm:p-5 justify-between";
 
-const formatActiveInstrumentsSubtitle = (
+const useActiveInstrumentsSubtitle = (
   counts: PortfolioLifecycleCounts,
-  t: Translator,
 ): string => {
+  const t = useT();
   if (counts.active === 0 && counts.planned === 0) {
     return t("portfolio.summary.noActiveInstruments");
   }
@@ -33,17 +31,16 @@ const formatActiveInstrumentsSubtitle = (
   return activeLabel;
 };
 
-const formatPerCurrencyRatesSubtitle = (
+const usePerCurrencyRatesSubtitle = (
   rates: PortfolioSummaryReadModel["perCurrencyRates"],
-  t: Translator,
-  formatNumber: LocaleFormatters["formatNumber"],
 ): string => {
+  const { t, formatters } = useI18n();
   if (rates.length === 0) return t("portfolio.summary.noActiveInstruments");
   return rates
     .map((item) =>
       t("portfolio.summary.perCurrencyRate", {
         currency: item.currency,
-        rate: formatNumber(item.weightedRate * 100, {
+        rate: formatters.formatNumber(item.weightedRate * 100, {
           minimumFractionDigits: 1,
           maximumFractionDigits: 1,
         }),
@@ -66,20 +63,19 @@ const ActiveCapitalCard: FC<ActiveCapitalCardProps> = ({
   counts,
   className,
 }) => {
-  const t = useT();
-  const { formatCurrency } = useFormatters();
+  const { t, formatters } = useI18n();
 
-  const runRateAmount = formatCurrency(
+  const runRateAmount = formatters.formatCurrency(
     summary.monthlyPassiveIncome,
     summary.displayCurrency,
     { maximumFractionDigits: 0, signed: true },
   );
-  const totalCapital = formatCurrency(
+  const totalCapital = formatters.formatCurrency(
     summary.totalActiveCapital,
     summary.displayCurrency,
     { maximumFractionDigits: 0 },
   );
-  const subtitle = formatActiveInstrumentsSubtitle(counts, t);
+  const subtitle = useActiveInstrumentsSubtitle(counts);
 
   return (
     <Card className={cn(CARD_BASE_CLASS, className)}>
@@ -104,17 +100,14 @@ const ActiveCapitalCard: FC<ActiveCapitalCardProps> = ({
 };
 
 const WeightedYieldCard: FC<SummaryCardProps> = ({ summary, className }) => {
-  const t = useT();
-  const { formatNumber } = useFormatters();
+  const { t, formatters } = useI18n();
 
-  const formattedWeightedRate = formatNumber(
+  const formattedWeightedRate = formatters.formatNumber(
     summary.weightedNominalRate * 100,
     { minimumFractionDigits: 2, maximumFractionDigits: 2 },
   );
-  const perCurrencySubtitle = formatPerCurrencyRatesSubtitle(
+  const perCurrencySubtitle = usePerCurrencyRatesSubtitle(
     summary.perCurrencyRates,
-    t,
-    formatNumber,
   );
 
   return (
@@ -141,11 +134,10 @@ const WeightedYieldCard: FC<SummaryCardProps> = ({ summary, className }) => {
 };
 
 const IdleCapitalCard: FC<SummaryCardProps> = ({ summary, className }) => {
-  const t = useT();
-  const { formatCurrency } = useFormatters();
+  const { t, formatters } = useI18n();
 
   const hasIdleCapital = summary.idleCapital > 0;
-  const formattedIdleCapital = formatCurrency(
+  const formattedIdleCapital = formatters.formatCurrency(
     summary.idleCapital,
     summary.displayCurrency,
     { maximumFractionDigits: 0 },

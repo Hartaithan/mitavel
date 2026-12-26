@@ -9,21 +9,13 @@ import type {
   CardBadgeVariant,
   IdentityIconConfig,
 } from "@/features/portfolio/models/portfolio";
-import {
-  getInstrumentBadgeLabel,
-  getInstrumentDisplayName,
-  getInstrumentLifecycleLabel,
-  getInstrumentRoutingLabel,
-  getInstrumentScheduleSummary,
-} from "@/features/portfolio/utils/instrument-labels";
+import { createInstrumentLabels } from "@/features/portfolio/utils/instrument-labels";
 import type {
   InstrumentId,
   ProjectionInstrument,
 } from "@/features/projection-engine/models/instrument";
 import { useViewportLayout } from "@/hooks/use-viewport-layout";
-import { useFormatters, useT } from "@/i18n/hooks";
-import type { LocaleFormatters } from "@/i18n/models/format";
-import type { Translator } from "@/i18n/models/translation";
+import { useI18n, useLocalized } from "@/i18n/hooks";
 import type { CurrencyCode } from "@/models/currency";
 import type { InstrumentDraftStatus } from "@/store/models/portfolio";
 import { Card } from "@/ui/card";
@@ -31,13 +23,6 @@ import { cn } from "@/utils/styles";
 import { CalendarClock, Landmark, PiggyBank } from "lucide-react-native";
 import type { FC } from "react";
 import { View } from "react-native";
-
-interface CardFormatContext {
-  readonly displayCurrency: CurrencyCode;
-  readonly t: Translator;
-  readonly formatCurrency: LocaleFormatters["formatCurrency"];
-  readonly formatNumber: LocaleFormatters["formatNumber"];
-}
 
 const getBadgeVariant = (
   instrument: ProjectionInstrument,
@@ -66,45 +51,48 @@ const getIdentityIconConfig = (
   };
 };
 
-const formatRateLabel = (
-  annualRate: number,
-  ctx: CardFormatContext,
-): string => {
-  const formattedRate = ctx.formatNumber(annualRate * 100, {
+const useRateLabel = (annualRate: number): string => {
+  const { t, formatters } = useI18n();
+  const formattedRate = formatters.formatNumber(annualRate * 100, {
     minimumFractionDigits: 1,
     maximumFractionDigits: 2,
   });
-  return `${formattedRate}% ${ctx.t("portfolio.summary.ratePerAnnumUnit")}`;
+  return `${formattedRate}% ${t("portfolio.summary.ratePerAnnumUnit")}`;
 };
 
 // format display-currency equivalent and multiplier from the same snapshot
-const formatFxEquivalentText = (
+const useFxEquivalentText = (
   instrument: ProjectionInstrument,
   row: PortfolioInstrumentRow,
-  ctx: CardFormatContext,
+  displayCurrency: CurrencyCode,
 ): string | undefined => {
-  if (instrument.currency === ctx.displayCurrency) return undefined;
-  return ctx.t("portfolio.card.fxEquivalent", {
-    amount: ctx.formatCurrency(row.openingBalanceDisplay, ctx.displayCurrency, {
-      maximumFractionDigits: 0,
-    }),
-    rate: ctx.formatNumber(row.toDisplayMultiplier, {
+  const { t, formatters } = useI18n();
+  if (instrument.currency === displayCurrency) return undefined;
+  return t("portfolio.card.fxEquivalent", {
+    amount: formatters.formatCurrency(
+      row.openingBalanceDisplay,
+      displayCurrency,
+      { maximumFractionDigits: 0 },
+    ),
+    rate: formatters.formatNumber(row.toDisplayMultiplier, {
       maximumFractionDigits: 4,
     }),
   });
 };
 
 // show projected monthly yield only for active instruments
-const formatMonthlyYieldText = (
+const useMonthlyYieldText = (
   row: PortfolioInstrumentRow,
-  ctx: CardFormatContext,
+  displayCurrency: CurrencyCode,
 ): string | undefined => {
+  const { t, formatters } = useI18n();
   if (row.status !== "active") return undefined;
-  return ctx.t("portfolio.card.monthlyYield", {
-    amount: ctx.formatCurrency(row.monthlyYieldDisplay, ctx.displayCurrency, {
-      maximumFractionDigits: 0,
-      signed: true,
-    }),
+  return t("portfolio.card.monthlyYield", {
+    amount: formatters.formatCurrency(
+      row.monthlyYieldDisplay,
+      displayCurrency,
+      { maximumFractionDigits: 0, signed: true },
+    ),
   });
 };
 
@@ -127,16 +115,16 @@ export const InstrumentCard: FC<InstrumentCardProps> = ({
   onEdit,
   onOverride,
 }) => {
-  const t = useT();
-  const { formatCurrency, formatNumber, formatCalendarDate } = useFormatters();
+  const { t, formatters } = useI18n();
+  const labels = useLocalized(createInstrumentLabels);
   const { isMobile } = useViewportLayout();
-
-  const formatCtx: CardFormatContext = {
+  const rateLabel = useRateLabel(instrument.annualRate);
+  const fxEquivalentText = useFxEquivalentText(
+    instrument,
+    row,
     displayCurrency,
-    t,
-    formatCurrency,
-    formatNumber,
-  };
+  );
+  const monthlyYieldText = useMonthlyYieldText(row, displayCurrency);
 
   return (
     <Card
@@ -157,27 +145,22 @@ export const InstrumentCard: FC<InstrumentCardProps> = ({
       >
         <CardIdentitySection
           isMobile={isMobile}
-          displayName={getInstrumentDisplayName(instrument, t)}
-          badgeLabel={getInstrumentBadgeLabel(instrument, row.status, t)}
+          displayName={labels.displayName(instrument)}
+          badgeLabel={labels.badgeLabel(instrument, row.status)}
           badgeVariant={getBadgeVariant(instrument, row.status)}
           iconConfig={getIdentityIconConfig(instrument, row.status)}
-          rateLabel={formatRateLabel(instrument.annualRate, formatCtx)}
-          lifecycleLabel={getInstrumentLifecycleLabel(
-            instrument,
-            row.status,
-            t,
-            formatCalendarDate,
-          )}
+          rateLabel={rateLabel}
+          lifecycleLabel={labels.lifecycleLabel(instrument, row.status)}
         />
         <CardFinancialSection
           isMobile={isMobile}
           row={row}
-          nativeBalanceText={formatCurrency(
+          nativeBalanceText={formatters.formatCurrency(
             row.openingBalanceNative,
             instrument.currency,
           )}
-          fxEquivalentText={formatFxEquivalentText(instrument, row, formatCtx)}
-          monthlyYieldText={formatMonthlyYieldText(row, formatCtx)}
+          fxEquivalentText={fxEquivalentText}
+          monthlyYieldText={monthlyYieldText}
         />
       </View>
 
@@ -185,10 +168,10 @@ export const InstrumentCard: FC<InstrumentCardProps> = ({
         isMobile={isMobile}
         instrument={instrument}
         canOverride={row.status === "active"}
-        routingLabel={getInstrumentRoutingLabel(instrument, instrumentsById, t)}
-        scheduleSummary={getInstrumentScheduleSummary(instrument, t)}
+        routingLabel={labels.routingLabel(instrument, instrumentsById)}
+        scheduleSummary={labels.scheduleSummary(instrument)}
         anchorLabel={t("portfolio.card.balanceAnchor", {
-          date: formatCalendarDate(instrument.balanceAnchorDate),
+          date: formatters.formatCalendarDate(instrument.balanceAnchorDate),
         })}
         onOverride={onOverride}
         onEdit={onEdit}
