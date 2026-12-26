@@ -8,35 +8,35 @@ import type { StaticTranslationKey } from "@/i18n/models/translation";
 import { useSettingsStore } from "@/store/settings";
 import {
   act,
-  cleanup,
   fireEvent,
   render,
   screen,
   within,
 } from "@testing-library/react-native";
-import * as React from "react";
 
-interface MockBottomSheetSurfaceProps {
-  readonly open: boolean;
-  readonly children?: React.ReactNode;
-}
+jest.mock("@/ui/bottom-sheet-surface", () =>
+  jest
+    .requireActual<typeof import("../../../../tests/mocks/sheet-modal")>(
+      "../../../../tests/mocks/sheet-modal",
+    )
+    .createBottomSheetSurfaceMock(),
+);
 
-jest.mock("@/ui/bottom-sheet-surface", () => ({
-  BottomSheetSurface: ({ open, children }: MockBottomSheetSurfaceProps) =>
-    open ? children : null,
-}));
+jest.mock("@rn-primitives/slot", () =>
+  jest
+    .requireActual<typeof import("../../../../tests/mocks/rn-primitives")>(
+      "../../../../tests/mocks/rn-primitives",
+    )
+    .createSlotMock(),
+);
 
-interface MockSlotProps {
-  readonly children?: React.ReactNode;
-}
-
-jest.mock("@rn-primitives/slot", () => ({
-  Slot: ({ children }: MockSlotProps) => children,
-}));
-
-jest.mock("uniwind", () => ({
-  withUniwind: (Component: React.ComponentType<unknown>) => Component,
-}));
+jest.mock("uniwind", () =>
+  jest
+    .requireActual<typeof import("../../../../tests/mocks/uniwind")>(
+      "../../../../tests/mocks/uniwind",
+    )
+    .createUniwindMock(),
+);
 
 jest.mock("lucide-react-native", () => ({
   Check: () => null,
@@ -62,17 +62,6 @@ const PRELABELED_OPTIONS = createSelectOptions([
 const STATIC_OPTIONS = createStaticSelectOptions(ACTION_KEY_MAP);
 
 describe("FormSelectField", () => {
-  const initialLocale = useSettingsStore.getState().locale;
-
-  beforeEach(() => {
-    useSettingsStore.getState().setLocale("en");
-  });
-
-  afterEach(async () => {
-    await cleanup();
-    useSettingsStore.getState().setLocale(initialLocale);
-  });
-
   it("renders default localized empty message when opened with no options", async () => {
     await render(
       <FormSelectField
