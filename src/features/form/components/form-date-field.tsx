@@ -4,7 +4,7 @@ import {
   FORM_LABEL_CLASS,
   getFormControlClassName,
 } from "@/features/form/utils/field-styles";
-import { useFormatters, useLocaleDefinition, useT } from "@/i18n/hooks";
+import { useI18n } from "@/i18n/hooks";
 import {
   CalendarDateField,
   CalendarDateFieldContent,
@@ -43,9 +43,7 @@ export const FormDateField: FC<FormDateFieldProps> = ({
   error,
   className,
 }) => {
-  const t = useT();
-  const { formatCalendarDate } = useFormatters();
-  const { dayjsLocale, firstDayOfWeek } = useLocaleDefinition();
+  const { t, formatters, definition } = useI18n();
   const hasError = error !== undefined;
   return (
     <FormField invalid={hasError} className={className}>
@@ -65,15 +63,15 @@ export const FormDateField: FC<FormDateFieldProps> = ({
             className={getFormControlClassName(hasError, "md:min-h-0")}
           >
             <CalendarDateFieldValue
-              formatDate={(iso) => formatCalendarDate(iso)}
+              formatDate={(iso) => formatters.formatCalendarDate(iso)}
               placeholder={t("datePicker.pickDate")}
               className="tabular-nums"
             />
           </CalendarDateFieldTrigger>
         </FormFieldControl>
         <CalendarDateFieldContent
-          locale={dayjsLocale}
-          firstDayOfWeek={firstDayOfWeek}
+          locale={definition.dayjsLocale}
+          firstDayOfWeek={definition.firstDayOfWeek}
         />
       </CalendarDateField>
       {description !== undefined && (

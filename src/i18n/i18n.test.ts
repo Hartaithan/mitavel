@@ -1,6 +1,7 @@
 /// <reference types="node" />
 import { getI18n } from "@/i18n/i18n";
-import type { I18n, LocalizedFactory } from "@/i18n/models/i18n";
+import { LOCALES } from "@/i18n/locales";
+import type { I18n } from "@/i18n/models/i18n";
 import type { StaticTranslationKey } from "@/i18n/models/translation";
 import { useSettingsStore } from "@/store/settings";
 import { readdirSync, readFileSync } from "fs";
@@ -10,13 +11,17 @@ import { cwd } from "process";
 interface SummaryLabels {
   readonly editLabel: string;
   readonly formattedDate: string;
-  readonly formatCount: (count: number) => string;
+  readonly countLabel: string;
 }
 
-const createSummaryLabels: LocalizedFactory<SummaryLabels> = (i18n: I18n) => ({
+const formatSummaryLabels = (
+  i18n: I18n,
+  isoDate: string,
+  count: number,
+): SummaryLabels => ({
   editLabel: i18n.t("common.edit"),
-  formattedDate: i18n.formatters.formatCalendarDate("2027-04-30"),
-  formatCount: (count) => i18n.t("counts.instruments", { count }),
+  formattedDate: i18n.formatters.formatCalendarDate(isoDate),
+  countLabel: i18n.t("counts.instruments", { count }),
 });
 
 describe("getI18n bundle caching", () => {
@@ -29,6 +34,8 @@ describe("getI18n bundle caching", () => {
     expect(ru).not.toBe(enFirst);
     expect(enFirst.locale).toBe("en");
     expect(ru.locale).toBe("ru");
+    expect(enFirst.definition).toBe(LOCALES.en);
+    expect(ru.definition).toBe(LOCALES.ru);
     expect(ru.t).not.toBe(enFirst.t);
     expect(ru.formatters).not.toBe(enFirst.formatters);
 
@@ -38,27 +45,29 @@ describe("getI18n bundle caching", () => {
       "Apr 30, 2027",
     );
     expect(ru.formatters.formatCalendarDate("2027-04-30")).toBe("30 апр. 2027");
+    expect(enFirst.formatters.compareText("Alpha", "Альфа")).toBeLessThan(0);
+    expect(ru.formatters.compareText("Альфа", "Alpha")).toBeLessThan(0);
   });
 });
 
-describe("isolated multi-locale factory evaluation", () => {
-  it("evaluates factories independently per locale without mutating or reading useSettingsStore", () => {
+describe("isolated multi-locale helper evaluation", () => {
+  it("evaluates pure (i18n, ...) helpers independently per locale without mutating or reading useSettingsStore", () => {
     useSettingsStore.getState().setLocale("ru");
     const getStateSpy = jest.spyOn(useSettingsStore, "getState");
 
     try {
-      const enLabels = createSummaryLabels(getI18n("en"));
-      const ruLabels = createSummaryLabels(getI18n("ru"));
+      const enLabels = formatSummaryLabels(getI18n("en"), "2027-04-30", 2);
+      const ruLabels = formatSummaryLabels(getI18n("ru"), "2027-04-30", 2);
 
       expect(getStateSpy).not.toHaveBeenCalled();
 
       expect(enLabels.editLabel).toBe("Edit");
       expect(enLabels.formattedDate).toBe("Apr 30, 2027");
-      expect(enLabels.formatCount(2)).toBe("2 instruments");
+      expect(enLabels.countLabel).toBe("2 instruments");
 
       expect(ruLabels.editLabel).toBe("Изменить");
       expect(ruLabels.formattedDate).toBe("30 апр. 2027");
-      expect(ruLabels.formatCount(2)).toBe("2 инструмента");
+      expect(ruLabels.countLabel).toBe("2 инструмента");
     } finally {
       getStateSpy.mockRestore();
     }

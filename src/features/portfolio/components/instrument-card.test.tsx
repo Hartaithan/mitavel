@@ -1,6 +1,12 @@
 import type { PortfolioInstrumentRow } from "@/database/models/repository";
 import { InstrumentCard } from "@/features/portfolio/components/instrument-card";
-import { createInstrumentLabels } from "@/features/portfolio/utils/instrument-labels";
+import {
+  formatInstrumentBadgeLabel,
+  formatInstrumentDisplayName,
+  formatInstrumentLifecycleLabel,
+  formatInstrumentRoutingLabel,
+  formatInstrumentScheduleSummary,
+} from "@/features/portfolio/utils/instrument-labels";
 import type {
   InstrumentId,
   ProjectionInstrument,
@@ -10,20 +16,24 @@ import type {
 import { getI18n } from "@/i18n/i18n";
 import type { Locale } from "@/i18n/models/locale";
 import { useSettingsStore } from "@/store/settings";
-import { act, cleanup, render, screen } from "@testing-library/react-native";
+import { act, render, screen } from "@testing-library/react-native";
 import * as React from "react";
 
-interface MockSlotProps {
-  readonly children?: React.ReactNode;
-}
+jest.mock("@rn-primitives/slot", () =>
+  jest
+    .requireActual<typeof import("../../../../tests/mocks/rn-primitives")>(
+      "../../../../tests/mocks/rn-primitives",
+    )
+    .createSlotMock(),
+);
 
-jest.mock("@rn-primitives/slot", () => ({
-  Slot: ({ children }: MockSlotProps) => children,
-}));
-
-jest.mock("uniwind", () => ({
-  withUniwind: (Component: React.ComponentType<unknown>) => Component,
-}));
+jest.mock("uniwind", () =>
+  jest
+    .requireActual<typeof import("../../../../tests/mocks/uniwind")>(
+      "../../../../tests/mocks/uniwind",
+    )
+    .createUniwindMock(),
+);
 
 jest.mock("lucide-react-native", () => ({
   ArrowRight: () => null,
@@ -105,15 +115,16 @@ const INSTRUMENTS_BY_ID: ReadonlyMap<InstrumentId, ProjectionInstrument> =
 
 const expectCardLabelsForLocale = (locale: Locale): void => {
   const i18n = getI18n(locale);
-  const labels = createInstrumentLabels(i18n);
   const formattedRate = i18n.formatters.formatNumber(
     INSTRUMENT.annualRate * 100,
     { minimumFractionDigits: 1, maximumFractionDigits: 2 },
   );
 
-  expect(screen.getByText(labels.displayName(INSTRUMENT))).toBeTruthy();
   expect(
-    screen.getByText(labels.badgeLabel(INSTRUMENT, ROW.status)),
+    screen.getByText(formatInstrumentDisplayName(i18n, INSTRUMENT)),
+  ).toBeTruthy();
+  expect(
+    screen.getByText(formatInstrumentBadgeLabel(i18n, INSTRUMENT, ROW.status)),
   ).toBeTruthy();
   expect(
     screen.getByText(
@@ -121,7 +132,9 @@ const expectCardLabelsForLocale = (locale: Locale): void => {
     ),
   ).toBeTruthy();
   expect(
-    screen.getByText(labels.lifecycleLabel(INSTRUMENT, ROW.status)),
+    screen.getByText(
+      formatInstrumentLifecycleLabel(i18n, INSTRUMENT, ROW.status),
+    ),
   ).toBeTruthy();
   expect(
     screen.getByText(
@@ -148,9 +161,13 @@ const expectCardLabelsForLocale = (locale: Locale): void => {
     ),
   ).toBeTruthy();
   expect(
-    screen.getByText(labels.routingLabel(INSTRUMENT, INSTRUMENTS_BY_ID)),
+    screen.getByText(
+      formatInstrumentRoutingLabel(i18n, INSTRUMENT, INSTRUMENTS_BY_ID),
+    ),
   ).toBeTruthy();
-  expect(screen.getByText(labels.scheduleSummary(INSTRUMENT))).toBeTruthy();
+  expect(
+    screen.getByText(formatInstrumentScheduleSummary(i18n, INSTRUMENT)),
+  ).toBeTruthy();
   expect(
     screen.getByText(
       i18n.t("portfolio.card.balanceAnchor", {
@@ -168,20 +185,6 @@ const expectCardLabelsForLocale = (locale: Locale): void => {
 };
 
 describe("InstrumentCard", () => {
-  const initialLocale = useSettingsStore.getState().locale;
-  const initialDisplayCurrency = useSettingsStore.getState().displayCurrency;
-
-  beforeEach(() => {
-    useSettingsStore.getState().setLocale("en");
-  });
-
-  afterEach(async () => {
-    await cleanup();
-    useSettingsStore.getState().setLocale(initialLocale);
-    useSettingsStore.getState().setDisplayCurrency(initialDisplayCurrency);
-    useSettingsStore.getState().resetFxRates();
-  });
-
   it("updates rendered localized labels on locale switch with unchanged prop references", async () => {
     await render(
       <InstrumentCard

@@ -13,12 +13,6 @@ import type { StoreApi } from "zustand/vanilla";
 
 export type CashFlowScheduleKind = CashFlowSchedule["kind"];
 
-export type CashFlowTargetIssueKind =
-  | "missing_target"
-  | "target_not_replenishable"
-  | "withdrawal_not_allowed"
-  | "target_matured";
-
 export interface CashFlowFormDraft {
   readonly name: string;
   readonly direction: CashFlowDirection;
@@ -69,12 +63,6 @@ export interface CreateCashFlowFormStateParams {
   readonly calculationAnchorDate: CalendarDate;
   readonly rule?: CashFlowRule;
   readonly createId?: () => CashFlowRuleId;
-}
-
-export interface GetEligibleCashFlowTargetsParams {
-  readonly instruments: readonly ProjectionInstrument[];
-  readonly direction: CashFlowDirection;
-  readonly calculationAnchorDate: CalendarDate;
 }
 
 export interface ApplyCashFlowDirectionChangeParams {

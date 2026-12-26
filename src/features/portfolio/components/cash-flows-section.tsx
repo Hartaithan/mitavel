@@ -1,9 +1,9 @@
-import { hasAnyEligibleCashFlowTarget } from "@/features/cash-flow-editor/utils/cash-flow-targets";
 import { CashFlowRow } from "@/features/portfolio/components/cash-flow-row";
+import { sortCashFlowRules } from "@/features/portfolio/utils/cash-flow-display";
 import {
-  createCashFlowDisplay,
   getCashFlowTargetIssueMap,
-} from "@/features/portfolio/utils/cash-flow-display";
+  hasAnyEligibleCashFlowTarget,
+} from "@/features/portfolio/utils/cash-flow-targets";
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
 import type {
@@ -11,7 +11,7 @@ import type {
   ProjectionInstrument,
 } from "@/features/projection-engine/models/instrument";
 import { useViewportLayout } from "@/hooks/use-viewport-layout";
-import { useLocalized, useT } from "@/i18n/hooks";
+import { useI18n, useT } from "@/i18n/hooks";
 import { Button } from "@/ui/button";
 import { Card } from "@/ui/card";
 import {
@@ -114,10 +114,9 @@ export const CashFlowsSection: FC<CashFlowsSectionProps> = ({
   onAddCashFlow,
   onEditCashFlow,
 }) => {
-  const t = useT();
-  const cashFlowDisplay = useLocalized(createCashFlowDisplay);
+  const i18n = useI18n();
 
-  const sortedRules = cashFlowDisplay.sortRules(cashFlowRules);
+  const sortedRules = sortCashFlowRules(i18n, cashFlowRules);
   const targetIssueMap = getCashFlowTargetIssueMap(
     cashFlowRules,
     instruments,
@@ -132,7 +131,7 @@ export const CashFlowsSection: FC<CashFlowsSectionProps> = ({
     <Card className="gap-0 rounded-card border-border-subtle bg-card p-4 shadow-none sm:p-5">
       <View className="flex-row items-center justify-between gap-3">
         <Text className="min-w-0 flex-1 text-base font-semibold text-foreground">
-          {t("cashFlows.section.titleWithCount", {
+          {i18n.t("cashFlows.section.titleWithCount", {
             count: cashFlowRules.length,
           })}
         </Text>

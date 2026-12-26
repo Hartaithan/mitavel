@@ -17,12 +17,15 @@ import {
 import {
   ACCRUAL_BASIS_OPTIONS,
   INTEREST_ROUTING_OPTIONS,
-  createInstrumentFormDisplay,
+} from "@/features/instrument-editor/constants/instrument-form";
+import {
+  formatInstrumentRulesSummary,
   getPayoutScheduleOptions,
 } from "@/features/instrument-editor/utils/instrument-form-helpers";
 import { getCompatibleRoutingTargets } from "@/features/instrument-editor/utils/instrument-form-targets";
+import { buildInstrumentSelectOptions } from "@/features/portfolio/utils/instrument-labels";
 import { useInstruments } from "@/hooks/use-portfolio";
-import { useLocalized, useT } from "@/i18n/hooks";
+import { useI18n, useT } from "@/i18n/hooks";
 import {
   Collapsible,
   CollapsibleContent,
@@ -40,7 +43,7 @@ interface FieldLayoutProps {
 }
 
 const RulesSummaryText: FC = () => {
-  const formDisplay = useLocalized(createInstrumentFormDisplay);
+  const i18n = useI18n();
   const instruments = useInstruments();
   const summarySlice = useInstrumentFormShallowSelector((state) => ({
     kind: state.draft.kind,
@@ -57,7 +60,7 @@ const RulesSummaryText: FC = () => {
       numberOfLines={1}
       className="mt-0.5 text-[11px] text-muted-foreground"
     >
-      {formDisplay.buildRulesSummary(summarySlice, instruments)}
+      {formatInstrumentRulesSummary(i18n, summarySlice, instruments)}
     </Text>
   );
 };
@@ -172,8 +175,7 @@ const InterestRoutingField: FC<FieldLayoutProps> = ({ className }) => {
 };
 
 const RoutingTargetField: FC<FieldLayoutProps> = ({ className }) => {
-  const t = useT();
-  const formDisplay = useLocalized(createInstrumentFormDisplay);
+  const i18n = useI18n();
   const instruments = useInstruments();
   const id = useInstrumentFormSelector((state) => state.id);
   const currency = useInstrumentFormSelector((state) => state.draft.currency);
@@ -185,20 +187,21 @@ const RoutingTargetField: FC<FieldLayoutProps> = ({ className }) => {
   );
   const { setField } = useInstrumentFormActions();
 
-  const targetOptions = formDisplay.buildTargetInstrumentOptions(
+  const targetOptions = buildInstrumentSelectOptions(
+    i18n,
     getCompatibleRoutingTargets({ instruments, currentId: id, currency }),
   );
   const emptyDescription =
     targetOptions.items.length === 0
-      ? t("portfolio.form.rules.noCompatibleRoutingTargets")
+      ? i18n.t("portfolio.form.rules.noCompatibleRoutingTargets")
       : undefined;
 
   return (
     <FormSelectField
-      label={t("portfolio.form.rules.routingTargetLabel")}
+      label={i18n.t("portfolio.form.rules.routingTargetLabel")}
       value={targetId}
       options={targetOptions}
-      placeholder={t("portfolio.form.rules.routingTargetPlaceholder")}
+      placeholder={i18n.t("portfolio.form.rules.routingTargetPlaceholder")}
       onValueChange={(nextTarget) =>
         setField("routingTargetInstrumentId", nextTarget)
       }

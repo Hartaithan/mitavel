@@ -3,28 +3,20 @@ import {
   useCashFlowFormStore,
 } from "@/features/cash-flow-editor/components/cash-flow-form-store-context";
 import {
-  CADENCE_OPTION_KEYS,
-  SCHEDULE_KIND_OPTION_KEYS,
+  CADENCE_OPTIONS,
+  SCHEDULE_KIND_OPTIONS,
 } from "@/features/cash-flow-editor/constants/cash-flow-form";
 import { isMonthBasedCadence } from "@/features/cash-flow-editor/utils/cash-flow-form";
 import { FormDateField } from "@/features/form/components/form-date-field";
+import { FormSegmentedField } from "@/features/form/components/form-segmented-field";
 import { FormSelectField } from "@/features/form/components/form-select-field";
 import { FormTextField } from "@/features/form/components/form-text-field";
-import { FORM_LABEL_CLASS } from "@/features/form/utils/field-styles";
-import { createStaticSelectOptions } from "@/features/form/utils/select-options";
 import { isValidCalendarDate } from "@/features/projection-engine/utils/calendar-date";
 import { useT } from "@/i18n/hooks";
 import { Button } from "@/ui/button";
-import { FormField, FormFieldControl, FormFieldLabel } from "@/ui/form-field";
-import { SegmentedControl, SegmentedControlItem } from "@/ui/segmented-control";
 import { Text } from "@/ui/text";
 import type { FC } from "react";
 import { View } from "react-native";
-
-const SCHEDULE_KIND_OPTIONS = createStaticSelectOptions(
-  SCHEDULE_KIND_OPTION_KEYS,
-);
-const CADENCE_OPTIONS = createStaticSelectOptions(CADENCE_OPTION_KEYS);
 
 const ScheduleKindField: FC = () => {
   const t = useT();
@@ -33,29 +25,13 @@ const ScheduleKindField: FC = () => {
   );
   const { changeScheduleKind } = useCashFlowFormActions();
 
-  const handleScheduleKindSelect = (nextValue: string): void => {
-    const selected = SCHEDULE_KIND_OPTIONS.getSelected(nextValue);
-    if (selected !== undefined) changeScheduleKind(selected.value);
-  };
-
   return (
-    <FormField>
-      <FormFieldLabel className={FORM_LABEL_CLASS}>
-        {t("cashFlows.scheduleKind.label")}
-      </FormFieldLabel>
-      <FormFieldControl>
-        <SegmentedControl
-          value={scheduleKind}
-          onValueChange={handleScheduleKindSelect}
-        >
-          {SCHEDULE_KIND_OPTIONS.items.map((option) => (
-            <SegmentedControlItem key={option.value} value={option.value}>
-              <Text>{t(option.labelKey)}</Text>
-            </SegmentedControlItem>
-          ))}
-        </SegmentedControl>
-      </FormFieldControl>
-    </FormField>
+    <FormSegmentedField
+      label={t("cashFlows.scheduleKind.label")}
+      value={scheduleKind}
+      options={SCHEDULE_KIND_OPTIONS}
+      onValueChange={changeScheduleKind}
+    />
   );
 };
 

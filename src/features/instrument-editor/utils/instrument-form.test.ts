@@ -1,3 +1,11 @@
+import { getFormErrorKey } from "@/features/form/utils/form-error";
+import {
+  ACCRUAL_BASIS_OPTIONS,
+  CURRENCY_OPTIONS,
+  INSTRUMENT_KIND_OPTIONS,
+  INTEREST_ROUTING_OPTIONS,
+  MATURITY_ACTION_OPTIONS,
+} from "@/features/instrument-editor/constants/instrument-form";
 import type {
   FieldErrorRecorder,
   InstrumentFormDraft,
@@ -9,12 +17,7 @@ import { createInitialInstrumentFormState } from "@/features/instrument-editor/u
 import { isInstrumentDraftDirty } from "@/features/instrument-editor/utils/instrument-form-equality";
 import { parseSavingsPayout } from "@/features/instrument-editor/utils/instrument-form-field-parsers";
 import {
-  ACCRUAL_BASIS_OPTIONS,
-  INSTRUMENT_KIND_OPTIONS,
-  INTEREST_ROUTING_OPTIONS,
-  MATURITY_ACTION_OPTIONS,
-  createInstrumentFormDisplay,
-  getFormErrorKey,
+  formatInstrumentRulesSummary,
   getPayoutScheduleOptions,
   hasDependentFormError,
   hasLayerTwoFieldError,
@@ -35,6 +38,7 @@ import {
 } from "@/features/instrument-editor/utils/instrument-form-transitions";
 import { validateInstrumentForm } from "@/features/instrument-editor/utils/instrument-form-validation";
 import { isPlannedFormDraft } from "@/features/instrument-editor/utils/instrument-predicates";
+import { buildInstrumentSelectOptions } from "@/features/portfolio/utils/instrument-labels";
 import * as engineValidation from "@/features/projection-engine/engine/validation";
 import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
 import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";
@@ -1254,19 +1258,19 @@ describe("instrument-form-helpers", () => {
     ).toBe("portfolio.validation.maturityTargetUnavailable:date=2027-01-15");
   });
 
-  it("exposes static keyed select options and localized form display helpers", () => {
+  it("exposes static select options and builds localized instrument options", () => {
     const enI18n = getI18n("en");
     const ruI18n = getI18n("ru");
-    const enDisplay = createInstrumentFormDisplay(enI18n);
-    const ruDisplay = createInstrumentFormDisplay(ruI18n);
 
     expect(INSTRUMENT_KIND_OPTIONS.items.map((item) => item.value)).toEqual([
       "term_deposit",
       "savings_account",
     ]);
-    expect(
-      INSTRUMENT_KIND_OPTIONS.getSelected("savings_account")?.labelKey,
-    ).toBe("portfolio.form.kind.savings");
+    expect(INSTRUMENT_KIND_OPTIONS.getSelected("savings_account")).toEqual({
+      kind: "key",
+      value: "savings_account",
+      labelKey: "portfolio.form.kind.savings",
+    });
 
     expect(
       getPayoutScheduleOptions("term_deposit").items.map((item) => item.value),
@@ -1297,12 +1301,16 @@ describe("instrument-form-helpers", () => {
       "rollover",
     ]);
 
-    expect(enDisplay.buildCurrencyOptions().getSelected("USD")?.label).toBe(
-      `USD - ${enI18n.t("currencies.USD")}`,
-    );
-    expect(ruDisplay.buildCurrencyOptions().getSelected("RUB")?.label).toBe(
-      `RUB - ${ruI18n.t("currencies.RUB")}`,
-    );
+    expect(CURRENCY_OPTIONS.getSelected("USD")).toEqual({
+      kind: "label",
+      value: "USD",
+      label: "USD",
+    });
+    expect(CURRENCY_OPTIONS.getSelected("RUB")).toEqual({
+      kind: "label",
+      value: "RUB",
+      label: "RUB",
+    });
 
     const savTarget = createSavingsAccount({
       id: "sav-target",
@@ -1315,18 +1323,20 @@ describe("instrument-form-helpers", () => {
       currency: "RUB",
     });
     expect(
-      enDisplay.buildTargetInstrumentOptions([savTarget, unnamedSavings]).items,
+      buildInstrumentSelectOptions(enI18n, [savTarget, unnamedSavings]).items,
     ).toEqual([
-      { value: "sav-target", label: "Main Savings (RUB)" },
+      { kind: "label", value: "sav-target", label: "Main Savings (RUB)" },
       {
+        kind: "label",
         value: "sav-unnamed",
         label: `${enI18n.t("portfolio.card.unnamed.savingsAccount")} (RUB)`,
       },
     ]);
     expect(
-      ruDisplay.buildTargetInstrumentOptions([unnamedSavings]).items,
+      buildInstrumentSelectOptions(ruI18n, [unnamedSavings]).items,
     ).toEqual([
       {
+        kind: "label",
         value: "sav-unnamed",
         label: `${ruI18n.t("portfolio.card.unnamed.savingsAccount")} (RUB)`,
       },
@@ -1334,9 +1344,8 @@ describe("instrument-form-helpers", () => {
   });
 
   it("builds rules summaries and resolves anchor/maturity minimum dates", () => {
-    const enDisplay = createInstrumentFormDisplay(getI18n("en"));
+    const enI18n = getI18n("en");
     const ruI18n = getI18n("ru");
-    const ruDisplay = createInstrumentFormDisplay(ruI18n);
     const target = createSavingsAccount({
       id: "sav-1",
       name: "Reserve",
@@ -1347,10 +1356,10 @@ describe("instrument-form-helpers", () => {
       createId: () => "dep-sum",
     }).draft;
 
-    expect(enDisplay.buildRulesSummary(baseDeposit, [target])).toBe(
+    expect(formatInstrumentRulesSummary(enI18n, baseDeposit, [target])).toBe(
       "Last day of month · Withdraws to idle cash · Fixed principal",
     );
-    expect(ruDisplay.buildRulesSummary(baseDeposit, [target])).toBe(
+    expect(formatInstrumentRulesSummary(ruI18n, baseDeposit, [target])).toBe(
       [
         ruI18n.t("portfolio.card.payout.lastDayOfMonth"),
         ruI18n.t("portfolio.card.routing.withdraw"),
@@ -1372,7 +1381,9 @@ describe("instrument-form-helpers", () => {
       routingTargetInstrumentId: "sav-1",
       replenishable: true,
     };
-    expect(enDisplay.buildRulesSummary(savingsTransfer, [target])).toBe(
+    expect(
+      formatInstrumentRulesSummary(enI18n, savingsTransfer, [target]),
+    ).toBe(
       "Day 15 of month · Min monthly balance · Transfers to Reserve · Replenishable",
     );
 
@@ -1381,7 +1392,9 @@ describe("instrument-form-helpers", () => {
       payoutDay: "99",
       routingTargetInstrumentId: "missing",
     };
-    expect(enDisplay.buildRulesSummary(missingTransferTarget, [target])).toBe(
+    expect(
+      formatInstrumentRulesSummary(enI18n, missingTransferTarget, [target]),
+    ).toBe(
       "Day of month · Min monthly balance · Transfer to target · Replenishable",
     );
 

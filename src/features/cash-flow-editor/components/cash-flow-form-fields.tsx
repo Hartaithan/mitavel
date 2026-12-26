@@ -4,27 +4,21 @@ import {
 } from "@/features/cash-flow-editor/components/cash-flow-form-store-context";
 import { CashFlowScheduleFields } from "@/features/cash-flow-editor/components/cash-flow-schedule-fields";
 import {
-  DIRECTION_OPTION_KEYS,
+  DIRECTION_OPTIONS,
   NO_COMPATIBLE_TARGETS_KEYS,
   TARGET_ISSUE_BANNER_KEYS,
 } from "@/features/cash-flow-editor/constants/cash-flow-form";
-import type {
-  CashFlowFormError,
-  CashFlowTargetIssueKind,
-} from "@/features/cash-flow-editor/models/cash-flow-form";
+import { FormErrorMessage } from "@/features/form/components/form-error-message";
+import { FormSegmentedField } from "@/features/form/components/form-segmented-field";
+import { FormSelectField } from "@/features/form/components/form-select-field";
+import { FormTextField } from "@/features/form/components/form-text-field";
+import { getFormErrorKey } from "@/features/form/utils/form-error";
+import type { CashFlowTargetIssueKind } from "@/features/portfolio/models/portfolio";
 import {
   evaluateCashFlowTarget,
   getEligibleCashFlowTargets,
-} from "@/features/cash-flow-editor/utils/cash-flow-targets";
-import { FormErrorMessage } from "@/features/form/components/form-error-message";
-import { FormSelectField } from "@/features/form/components/form-select-field";
-import { FormTextField } from "@/features/form/components/form-text-field";
-import { FORM_LABEL_CLASS } from "@/features/form/utils/field-styles";
-import {
-  createSelectOptions,
-  createStaticSelectOptions,
-} from "@/features/form/utils/select-options";
-import { createInstrumentLabels } from "@/features/portfolio/utils/instrument-labels";
+} from "@/features/portfolio/utils/cash-flow-targets";
+import { buildInstrumentSelectOptions } from "@/features/portfolio/utils/instrument-labels";
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type { CashFlowDirection } from "@/features/projection-engine/models/cash-flow";
 import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";
@@ -32,16 +26,14 @@ import {
   useCalculationAnchorDate,
   useInstruments,
 } from "@/hooks/use-portfolio";
-import { useLocalized, useT } from "@/i18n/hooks";
+import { useI18n, useT } from "@/i18n/hooks";
+import type { I18n } from "@/i18n/models/i18n";
 import {
   Banner,
   BannerContent,
   BannerDescription,
   BannerIcon,
 } from "@/ui/banner";
-import { FormField, FormFieldControl, FormFieldLabel } from "@/ui/form-field";
-import { SegmentedControl, SegmentedControlItem } from "@/ui/segmented-control";
-import { Text } from "@/ui/text";
 import type { FC } from "react";
 import { View } from "react-native";
 
@@ -51,15 +43,6 @@ const useSelectedTargetInstrument = (): ProjectionInstrument | undefined => {
     (state) => state.draft.targetInstrumentId,
   );
   return instruments.find((item) => item.id === targetInstrumentId);
-};
-
-const getFormErrorKey = (error: CashFlowFormError): string => {
-  if (error.params === undefined) return error.key;
-  const serializedParams = Object.entries(error.params)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([key, value]) => `${key}=${String(value)}`)
-    .join("&");
-  return `${error.key}:${serializedParams}`;
 };
 
 const FormErrorsBanner: FC = () => {
@@ -81,37 +64,21 @@ const FormErrorsBanner: FC = () => {
   );
 };
 
-const DIRECTION_OPTIONS = createStaticSelectOptions(DIRECTION_OPTION_KEYS);
-
 const DirectionField: FC = () => {
   const t = useT();
   const instruments = useInstruments();
   const direction = useCashFlowFormStore((state) => state.draft.direction);
   const { changeDirection } = useCashFlowFormActions();
 
-  const handleDirectionSelect = (nextValue: string): void => {
-    const selected = DIRECTION_OPTIONS.getSelected(nextValue);
-    if (selected !== undefined) changeDirection(selected.value, instruments);
-  };
-
   return (
-    <FormField>
-      <FormFieldLabel className={FORM_LABEL_CLASS}>
-        {t("cashFlows.form.directionLabel")}
-      </FormFieldLabel>
-      <FormFieldControl>
-        <SegmentedControl
-          value={direction}
-          onValueChange={handleDirectionSelect}
-        >
-          {DIRECTION_OPTIONS.items.map((option) => (
-            <SegmentedControlItem key={option.value} value={option.value}>
-              <Text>{t(option.labelKey)}</Text>
-            </SegmentedControlItem>
-          ))}
-        </SegmentedControl>
-      </FormFieldControl>
-    </FormField>
+    <FormSegmentedField
+      label={t("cashFlows.form.directionLabel")}
+      value={direction}
+      options={DIRECTION_OPTIONS}
+      onValueChange={(nextDirection) =>
+        changeDirection(nextDirection, instruments)
+      }
+    />
   );
 };
 
@@ -212,8 +179,7 @@ const resolveExistingTargetIssue = ({
 };
 
 const TargetInstrumentField: FC = () => {
-  const t = useT();
-  const labels = useLocalized(createInstrumentLabels);
+  const i18n = useI18n();
   const instruments = useInstruments();
   const calculationAnchorDate = useCalculationAnchorDate();
   const isEdit = useCashFlowFormStore((state) => state.isEdit);
@@ -234,12 +200,7 @@ const TargetInstrumentField: FC = () => {
     direction,
     calculationAnchorDate,
   });
-  const targetOptions = createSelectOptions(
-    eligibleTargets.map((item) => ({
-      value: item.id,
-      label: labels.optionLabel(item),
-    })),
-  );
+  const targetOptions = buildInstrumentSelectOptions(i18n, eligibleTargets);
 
   const selectedInstrument = useSelectedTargetInstrument();
   const existingTargetIssue = resolveExistingTargetIssue({
@@ -255,10 +216,10 @@ const TargetInstrumentField: FC = () => {
   return (
     <View className="gap-2">
       <FormSelectField
-        label={t("cashFlows.form.targetLabel")}
+        label={i18n.t("cashFlows.form.targetLabel")}
         value={targetInstrumentId}
         options={targetOptions}
-        placeholder={t("cashFlows.form.targetPlaceholder")}
+        placeholder={i18n.t("cashFlows.form.targetPlaceholder")}
         onValueChange={(nextId) => setField("targetInstrumentId", nextId)}
         disabled={eligibleTargets.length === 0}
         error={error}
@@ -273,31 +234,33 @@ const TargetInstrumentField: FC = () => {
   );
 };
 
-const useAmountLabel = (
+const formatAmountLabel = (
+  i18n: I18n,
   selectedTarget: ProjectionInstrument | undefined,
 ): string => {
-  const t = useT();
-  if (selectedTarget === undefined) return t("cashFlows.form.amountLabel");
-  return t("cashFlows.form.amountLabelWithCurrency", {
+  if (selectedTarget === undefined) {
+    return i18n.t("cashFlows.form.amountLabel");
+  }
+  return i18n.t("cashFlows.form.amountLabelWithCurrency", {
     currency: selectedTarget.currency,
   });
 };
 
 const AmountField: FC = () => {
-  const t = useT();
+  const i18n = useI18n();
   const amount = useCashFlowFormStore((state) => state.draft.amount);
   const error = useCashFlowFormStore((state) => state.fieldErrors.amount);
   const { setField } = useCashFlowFormActions();
 
   const selectedTarget = useSelectedTargetInstrument();
-  const label = useAmountLabel(selectedTarget);
+  const label = formatAmountLabel(i18n, selectedTarget);
 
   return (
     <FormTextField
       label={label}
       value={amount}
       onChangeText={(text) => setField("amount", text)}
-      placeholder={t("cashFlows.form.amountPlaceholder")}
+      placeholder={i18n.t("cashFlows.form.amountPlaceholder")}
       error={error}
       numeric
       keyboardType="decimal-pad"

@@ -12,19 +12,18 @@ import {
   useInstrumentFormActions,
   useInstrumentFormSelector,
 } from "@/features/instrument-editor/components/instrument-form-store-context";
+import { MATURITY_ACTION_OPTIONS } from "@/features/instrument-editor/constants/instrument-form";
 import type { GetCompatibleMaturityTargetsParams } from "@/features/instrument-editor/models/instrument-form";
-import {
-  MATURITY_ACTION_OPTIONS,
-  createInstrumentFormDisplay,
-} from "@/features/instrument-editor/utils/instrument-form-helpers";
 import {
   getCompatibleMaturityTransferTargets,
   getCompatibleRolloverTargets,
 } from "@/features/instrument-editor/utils/instrument-form-targets";
+import { buildInstrumentSelectOptions } from "@/features/portfolio/utils/instrument-labels";
 import type { InstrumentId } from "@/features/projection-engine/models/instrument";
 import type { MaturityActionKind } from "@/features/projection-engine/models/maturity";
 import { useInstruments } from "@/hooks/use-portfolio";
-import { useLocalized, useT } from "@/i18n/hooks";
+import { useI18n, useT } from "@/i18n/hooks";
+import type { I18n } from "@/i18n/models/i18n";
 import { cn } from "@/utils/styles";
 import type { FC } from "react";
 import { View } from "react-native";
@@ -41,34 +40,36 @@ const SWITCH_FIELD_CLASS = cn(
 const EMPTY_TARGET_OPTIONS: SelectOptionCollection<InstrumentId> =
   createSelectOptions([]);
 
-const useMaturityTargetOptions = (
+const resolveMaturityTargetOptions = (
+  i18n: I18n,
   actionKind: MaturityActionKind,
   params: GetCompatibleMaturityTargetsParams,
 ): SelectOptionCollection<InstrumentId> => {
-  const formDisplay = useLocalized(createInstrumentFormDisplay);
   if (actionKind === "rollover") {
-    return formDisplay.buildTargetInstrumentOptions(
+    return buildInstrumentSelectOptions(
+      i18n,
       getCompatibleRolloverTargets(params),
     );
   }
   if (actionKind === "transfer") {
-    return formDisplay.buildTargetInstrumentOptions(
+    return buildInstrumentSelectOptions(
+      i18n,
       getCompatibleMaturityTransferTargets(params),
     );
   }
   return EMPTY_TARGET_OPTIONS;
 };
 
-const useEmptyMaturityTargetsHint = (
+const getEmptyMaturityTargetsHint = (
+  i18n: I18n,
   actionKind: MaturityActionKind,
   targetCount: number,
 ): string | undefined => {
-  const t = useT();
   if (targetCount > 0) return undefined;
   if (actionKind === "rollover") {
-    return t("portfolio.form.rules.noCompatibleRolloverTargets");
+    return i18n.t("portfolio.form.rules.noCompatibleRolloverTargets");
   }
-  return t("portfolio.form.rules.noCompatibleTransferTargets");
+  return i18n.t("portfolio.form.rules.noCompatibleTransferTargets");
 };
 
 const MaturityActionField: FC<FieldLayoutProps> = ({ className }) => {
@@ -96,7 +97,7 @@ const MaturityActionField: FC<FieldLayoutProps> = ({ className }) => {
 };
 
 const MaturityTargetField: FC<FieldLayoutProps> = ({ className }) => {
-  const t = useT();
+  const i18n = useI18n();
   const instruments = useInstruments();
   const id = useInstrumentFormSelector((state) => state.id);
   const currency = useInstrumentFormSelector((state) => state.draft.currency);
@@ -114,23 +115,24 @@ const MaturityTargetField: FC<FieldLayoutProps> = ({ className }) => {
   );
   const { setField } = useInstrumentFormActions();
 
-  const targetOptions = useMaturityTargetOptions(actionKind, {
+  const targetOptions = resolveMaturityTargetOptions(i18n, actionKind, {
     instruments,
     currentId: id,
     currency,
     maturityDate,
   });
-  const emptyHint = useEmptyMaturityTargetsHint(
+  const emptyHint = getEmptyMaturityTargetsHint(
+    i18n,
     actionKind,
     targetOptions.items.length,
   );
 
   return (
     <FormSelectField
-      label={t("portfolio.form.rules.maturityTargetLabel")}
+      label={i18n.t("portfolio.form.rules.maturityTargetLabel")}
       value={targetId}
       options={targetOptions}
-      placeholder={t("portfolio.form.rules.maturityTargetPlaceholder")}
+      placeholder={i18n.t("portfolio.form.rules.maturityTargetPlaceholder")}
       onValueChange={(nextTarget) =>
         setField("maturityTargetInstrumentId", nextTarget)
       }

@@ -1,16 +1,11 @@
-import type { ReadModelLifecycleStatus } from "@/database/models/read-model-types";
-import type { CashFlowTargetIssueKind } from "@/features/cash-flow-editor/models/cash-flow-form";
+import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type {
-  CashFlowCadence,
-  CashFlowRule,
+  CashFlowDirection,
   CashFlowRuleId,
-  CashFlowSchedule,
 } from "@/features/projection-engine/models/cash-flow";
 import type {
   InstrumentId,
-  PayoutSchedule,
   ProjectionInstrument,
-  SavingsAccrualBasis,
 } from "@/features/projection-engine/models/instrument";
 import type { LucideIcon } from "lucide-react-native";
 
@@ -20,45 +15,17 @@ export interface PortfolioLifecycleCounts {
   readonly matured: number;
 }
 
-export interface InstrumentLabels {
-  readonly displayName: (instrument: ProjectionInstrument) => string;
-  readonly optionLabel: (instrument: ProjectionInstrument) => string;
-  readonly badgeLabel: (
-    instrument: ProjectionInstrument,
-    lifecycle: ReadModelLifecycleStatus,
-  ) => string;
-  readonly lifecycleLabel: (
-    instrument: ProjectionInstrument,
-    lifecycle: ReadModelLifecycleStatus,
-  ) => string;
-  readonly routingLabel: (
-    instrument: ProjectionInstrument,
-    instrumentsById: ReadonlyMap<InstrumentId, ProjectionInstrument>,
-  ) => string;
-  readonly payoutScheduleLabel: (schedule: PayoutSchedule) => string;
-  readonly accrualBasisLabel: (accrualBasis: SavingsAccrualBasis) => string;
-  readonly scheduleSummary: (instrument: ProjectionInstrument) => string;
-}
+export type CashFlowTargetIssueKind =
+  | "missing_target"
+  | "target_not_replenishable"
+  | "withdrawal_not_allowed"
+  | "target_matured";
 
-export interface CashFlowDisplay {
-  readonly displayName: (rule: CashFlowRule) => string;
-  readonly cadenceLabel: (cadence: CashFlowCadence) => string;
-  readonly scheduleSummary: (schedule: CashFlowSchedule) => string;
-  readonly signedAmount: (
-    rule: CashFlowRule,
-    targetInstrument: ProjectionInstrument | undefined,
-  ) => string;
-  readonly targetIssueLabel: (issue: CashFlowTargetIssueKind) => string;
-  readonly sortRules: (
-    rules: readonly CashFlowRule[],
-  ) => readonly CashFlowRule[];
+export interface GetEligibleCashFlowTargetsParams {
+  readonly instruments: readonly ProjectionInstrument[];
+  readonly direction: CashFlowDirection;
+  readonly calculationAnchorDate: CalendarDate;
 }
-
-export type PortfolioHeaderFormatter = (
-  totalCount: number,
-  counts: PortfolioLifecycleCounts,
-  ruleCount: number,
-) => string;
 
 export type CardBadgeVariant = "primary" | "warning" | "positive" | "secondary";
 

@@ -2,9 +2,9 @@ import {
   useCashFlowFormActions,
   useCashFlowFormStore,
 } from "@/features/cash-flow-editor/components/cash-flow-form-store-context";
-import { createCashFlowDisplay } from "@/features/portfolio/utils/cash-flow-display";
+import { formatCashFlowDisplayName } from "@/features/portfolio/utils/cash-flow-display";
 import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
-import { useLocalized, useT } from "@/i18n/hooks";
+import { useI18n, useT } from "@/i18n/hooks";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -62,16 +62,43 @@ export const DiscardChangesDialog: FC = () => {
   );
 };
 
-const useDeleteDescription = (
-  open: boolean,
-  rule: CashFlowRule | undefined,
-): string | null => {
-  const t = useT();
-  const cashFlowDisplay = useLocalized(createCashFlowDisplay);
-  if (!open || rule === undefined) return null;
-  return t("cashFlows.delete.description", {
-    name: cashFlowDisplay.displayName(rule),
-  });
+interface DeleteCashFlowDialogBodyProps {
+  readonly rule: CashFlowRule;
+  readonly onConfirmDelete: () => void;
+}
+
+const DeleteCashFlowDialogBody: FC<DeleteCashFlowDialogBodyProps> = ({
+  rule,
+  onConfirmDelete,
+}) => {
+  const i18n = useI18n();
+  const { setActiveDialog } = useCashFlowFormActions();
+
+  const handleConfirmDelete = (): void => {
+    setActiveDialog("none");
+    scheduleAfterDialogClose(onConfirmDelete);
+  };
+
+  return (
+    <AlertDialogContent>
+      <AlertDialogHeader>
+        <AlertDialogTitle>{i18n.t("cashFlows.delete.title")}</AlertDialogTitle>
+        <AlertDialogDescription>
+          {i18n.t("cashFlows.delete.description", {
+            name: formatCashFlowDisplayName(i18n, rule),
+          })}
+        </AlertDialogDescription>
+      </AlertDialogHeader>
+      <AlertDialogFooter>
+        <AlertDialogCancel>
+          <Text>{i18n.t("cashFlows.delete.cancel")}</Text>
+        </AlertDialogCancel>
+        <AlertDialogAction variant="destructive" onPress={handleConfirmDelete}>
+          <Text>{i18n.t("cashFlows.delete.confirm")}</Text>
+        </AlertDialogAction>
+      </AlertDialogFooter>
+    </AlertDialogContent>
+  );
 };
 
 interface DeleteCashFlowDialogProps {
@@ -83,42 +110,23 @@ export const DeleteCashFlowDialog: FC<DeleteCashFlowDialogProps> = ({
   rule,
   onConfirmDelete,
 }) => {
-  const t = useT();
-  const open = useCashFlowFormStore((state) => state.activeDialog === "delete");
   const { setActiveDialog } = useCashFlowFormActions();
+  const open = useCashFlowFormStore((state) => state.activeDialog === "delete");
 
-  const description = useDeleteDescription(open, rule);
+  const isOpen = open && rule !== undefined;
 
   const handleOpenChange = (nextOpen: boolean): void => {
     setActiveDialog(nextOpen ? "delete" : "none");
   };
 
-  const handleConfirmDelete = (): void => {
-    setActiveDialog("none");
-    scheduleAfterDialogClose(onConfirmDelete);
-  };
-
   return (
-    <AlertDialog open={open} onOpenChange={handleOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{t("cashFlows.delete.title")}</AlertDialogTitle>
-          {description !== null && (
-            <AlertDialogDescription>{description}</AlertDialogDescription>
-          )}
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>
-            <Text>{t("cashFlows.delete.cancel")}</Text>
-          </AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            onPress={handleConfirmDelete}
-          >
-            <Text>{t("cashFlows.delete.confirm")}</Text>
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
+    <AlertDialog open={isOpen} onOpenChange={handleOpenChange}>
+      {isOpen && (
+        <DeleteCashFlowDialogBody
+          rule={rule}
+          onConfirmDelete={onConfirmDelete}
+        />
+      )}
     </AlertDialog>
   );
 };

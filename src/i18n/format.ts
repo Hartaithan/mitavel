@@ -9,6 +9,7 @@ import type {
 } from "@/i18n/models/format";
 import type { Locale } from "@/i18n/models/locale";
 import type { CurrencyCode } from "@/models/currency";
+import { compareIds } from "@/utils/collection";
 import { getCurrencyDefinition } from "@/utils/currency";
 import dayjs from "dayjs";
 import "dayjs/locale/ru";
@@ -26,7 +27,7 @@ const getNumberFormat = (
 ): Intl.NumberFormat => {
   const sortedEntries = Object.entries(options)
     .filter(([, value]) => value !== undefined)
-    .sort(([a], [b]) => a.localeCompare(b));
+    .sort(([a], [b]) => compareIds(a, b));
   const cacheKey = `${localeTag}|${JSON.stringify(sortedEntries)}`;
 
   const cached = numberFormatCache.get(cacheKey);
@@ -210,6 +211,36 @@ export const formatCalendarDate = (
   return parsed.locale(dayjsLocale).format(formatTemplate);
 };
 
+const collatorCache = new Map<string, Intl.Collator>();
+
+const getCollator = (localeTag: string): Intl.Collator | undefined => {
+  if (typeof Intl === "undefined" || typeof Intl.Collator !== "function") {
+    return undefined;
+  }
+
+  const cached = collatorCache.get(localeTag);
+  if (cached) return cached;
+
+  const collator = new Intl.Collator(localeTag, { sensitivity: "accent" });
+  collatorCache.set(localeTag, collator);
+  return collator;
+};
+
+export const compareLocalizedText = (
+  left: string,
+  right: string,
+  locale: Locale = DEFAULT_LOCALE,
+): number => {
+  const localeTag = LOCALES[locale].tag;
+  const collator = getCollator(localeTag);
+  if (collator) return collator.compare(left, right);
+
+  // hermes fallback when Intl.Collator is unavailable
+  return left
+    .toLocaleLowerCase(localeTag)
+    .localeCompare(right.toLocaleLowerCase(localeTag), localeTag);
+};
+
 export const createFormatters = (
   locale: Locale = DEFAULT_LOCALE,
 ): LocaleFormatters => ({
@@ -221,4 +252,5 @@ export const createFormatters = (
   formatPercent: (ratio, options) => formatPercent(ratio, locale, options),
   formatCalendarDate: (isoDate, preset) =>
     formatCalendarDate(isoDate, locale, preset),
+  compareText: (left, right) => compareLocalizedText(left, right, locale),
 });

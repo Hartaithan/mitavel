@@ -1,37 +1,13 @@
-import type { CashFlowTargetIssueKind } from "@/features/cash-flow-editor/models/cash-flow-form";
-import { evaluateCashFlowTarget } from "@/features/cash-flow-editor/utils/cash-flow-targets";
-import type { CashFlowDisplay } from "@/features/portfolio/models/portfolio";
-import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
+import { CADENCE_LABEL_KEYS } from "@/features/portfolio/constants/cash-flow";
+import type { CashFlowTargetIssueKind } from "@/features/portfolio/models/portfolio";
 import type {
-  CashFlowCadence,
   CashFlowRule,
-  CashFlowRuleId,
   CashFlowSchedule,
 } from "@/features/projection-engine/models/cash-flow";
 import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";
-import { validateCashFlowRules } from "@/features/projection-engine/utils/cash-flow-schedule";
-import { LOCALES } from "@/i18n/locales";
 import type { I18n } from "@/i18n/models/i18n";
 import type { StaticTranslationKey } from "@/i18n/models/translation";
-import { compareIds, indexById } from "@/utils/collection";
-
-const resolveCashFlowDisplayName = (rule: CashFlowRule, i18n: I18n): string => {
-  const trimmed = rule.name?.trim();
-  if (trimmed) return trimmed;
-  return rule.direction === "contribution"
-    ? i18n.t("cashFlows.row.unnamedContribution")
-    : i18n.t("cashFlows.row.unnamedWithdrawal");
-};
-
-const CADENCE_LABEL_KEYS: Readonly<
-  Record<CashFlowCadence, StaticTranslationKey>
-> = {
-  weekly: "cashFlows.cadence.weekly",
-  biweekly: "cashFlows.cadence.biweekly",
-  monthly: "cashFlows.cadence.monthly",
-  quarterly: "cashFlows.cadence.quarterly",
-  annual: "cashFlows.cadence.annual",
-};
+import { compareIds } from "@/utils/collection";
 
 const TARGET_ISSUE_LABEL_KEYS: Readonly<
   Record<CashFlowTargetIssueKind, StaticTranslationKey>
@@ -42,9 +18,20 @@ const TARGET_ISSUE_LABEL_KEYS: Readonly<
   target_matured: "cashFlows.row.targetMatured",
 };
 
-const resolveCashFlowScheduleSummary = (
-  schedule: CashFlowSchedule,
+export const formatCashFlowDisplayName = (
   i18n: I18n,
+  rule: CashFlowRule,
+): string => {
+  const trimmed = rule.name?.trim();
+  if (trimmed) return trimmed;
+  return rule.direction === "contribution"
+    ? i18n.t("cashFlows.row.unnamedContribution")
+    : i18n.t("cashFlows.row.unnamedWithdrawal");
+};
+
+export const formatCashFlowScheduleSummary = (
+  i18n: I18n,
+  schedule: CashFlowSchedule,
 ): string => {
   const { formatCalendarDate } = i18n.formatters;
   if (schedule.kind === "one_off") {
@@ -86,10 +73,10 @@ const resolveCashFlowScheduleSummary = (
   return i18n.t("cashFlows.row.scheduleRecurring", { cadence, startDate });
 };
 
-const formatCashFlowSignedAmount = (
+export const formatCashFlowSignedAmount = (
+  i18n: I18n,
   rule: CashFlowRule,
   targetInstrument: ProjectionInstrument | undefined,
-  i18n: I18n,
 ): string => {
   const signedAmount =
     rule.direction === "contribution" ? rule.amount : -rule.amount;
@@ -106,35 +93,10 @@ const formatCashFlowSignedAmount = (
   });
 };
 
-// index static engine target errors and pre-anchor matured targets by rule id for row warning badges
-export const getCashFlowTargetIssueMap = (
-  rules: readonly CashFlowRule[],
-  instruments: readonly ProjectionInstrument[],
-  calculationAnchorDate: CalendarDate,
-): ReadonlyMap<CashFlowRuleId, CashFlowTargetIssueKind> => {
-  const issues = new Map<CashFlowRuleId, CashFlowTargetIssueKind>();
-  const validation = validateCashFlowRules(rules, instruments);
-  for (const error of validation.errors) {
-    if (!issues.has(error.ruleId)) {
-      issues.set(error.ruleId, error.code);
-    }
-  }
-
-  const instrumentsById = indexById(instruments);
-  for (const rule of rules) {
-    if (issues.has(rule.id)) continue;
-    const issue = evaluateCashFlowTarget(
-      instrumentsById.get(rule.targetInstrumentId),
-      rule.direction,
-      calculationAnchorDate,
-    );
-    if (issue !== null) {
-      issues.set(rule.id, issue);
-    }
-  }
-
-  return issues;
-};
+export const formatCashFlowTargetIssueLabel = (
+  i18n: I18n,
+  issue: CashFlowTargetIssueKind,
+): string => i18n.t(TARGET_ISSUE_LABEL_KEYS[issue]);
 
 const getScheduleKindRank = (rule: CashFlowRule): number =>
   rule.schedule.kind === "recurring" ? 0 : 1;
@@ -142,40 +104,36 @@ const getScheduleKindRank = (rule: CashFlowRule): number =>
 const getDirectionRank = (rule: CashFlowRule): number =>
   rule.direction === "contribution" ? 0 : 1;
 
+interface KeyedCashFlowRule {
+  readonly rule: CashFlowRule;
+  readonly scheduleRank: number;
+  readonly directionRank: number;
+  readonly label: string;
+}
+
 // sort rules: recurring -> one-off, contribution -> withdrawal, label ascending -> id ascending
-const sortCashFlowRules = (
-  rules: readonly CashFlowRule[],
+export const sortCashFlowRules = (
   i18n: I18n,
+  rules: readonly CashFlowRule[],
 ): readonly CashFlowRule[] => {
   if (rules.length <= 1) return rules;
-  const localeTag = LOCALES[i18n.locale].tag;
-  return [...rules].sort((left, right) => {
-    const scheduleDiff = getScheduleKindRank(left) - getScheduleKindRank(right);
+  const keyed: KeyedCashFlowRule[] = rules.map((rule) => ({
+    rule,
+    scheduleRank: getScheduleKindRank(rule),
+    directionRank: getDirectionRank(rule),
+    label: formatCashFlowDisplayName(i18n, rule),
+  }));
+  keyed.sort((left, right) => {
+    const scheduleDiff = left.scheduleRank - right.scheduleRank;
     if (scheduleDiff !== 0) return scheduleDiff;
 
-    const directionDiff = getDirectionRank(left) - getDirectionRank(right);
+    const directionDiff = left.directionRank - right.directionRank;
     if (directionDiff !== 0) return directionDiff;
 
-    const leftLabel = resolveCashFlowDisplayName(left, i18n).toLocaleLowerCase(
-      localeTag,
-    );
-    const rightLabel = resolveCashFlowDisplayName(
-      right,
-      i18n,
-    ).toLocaleLowerCase(localeTag);
-    const labelDiff = leftLabel.localeCompare(rightLabel, localeTag);
+    const labelDiff = i18n.formatters.compareText(left.label, right.label);
     if (labelDiff !== 0) return labelDiff;
 
-    return compareIds(left.id, right.id);
+    return compareIds(left.rule.id, right.rule.id);
   });
+  return keyed.map((entry) => entry.rule);
 };
-
-export const createCashFlowDisplay = (i18n: I18n): CashFlowDisplay => ({
-  displayName: (rule) => resolveCashFlowDisplayName(rule, i18n),
-  cadenceLabel: (cadence) => i18n.t(CADENCE_LABEL_KEYS[cadence]),
-  scheduleSummary: (schedule) => resolveCashFlowScheduleSummary(schedule, i18n),
-  signedAmount: (rule, targetInstrument) =>
-    formatCashFlowSignedAmount(rule, targetInstrument, i18n),
-  targetIssueLabel: (issue) => i18n.t(TARGET_ISSUE_LABEL_KEYS[issue]),
-  sortRules: (rules) => sortCashFlowRules(rules, i18n),
-});

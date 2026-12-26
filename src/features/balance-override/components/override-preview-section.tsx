@@ -1,10 +1,10 @@
 import type { SimulatedBalanceResult } from "@/features/balance-override/models/override-balance";
 import { resolveOverrideDeltaPreview } from "@/features/balance-override/utils/override-balance";
-import { createInstrumentLabels } from "@/features/portfolio/utils/instrument-labels";
+import { formatInstrumentDisplayName } from "@/features/portfolio/utils/instrument-labels";
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";
 import { isValidCalendarDate } from "@/features/projection-engine/utils/calendar-date";
-import { useFormatters, useLocalized, useT } from "@/i18n/hooks";
+import { useI18n } from "@/i18n/hooks";
 import type { CurrencyCode } from "@/models/currency";
 import {
   Banner,
@@ -31,10 +31,14 @@ interface ApproximateWarningBannerProps {
 const ApproximateWarningBanner: FC<ApproximateWarningBannerProps> = ({
   excludedSources,
 }) => {
-  const t = useT();
-  const labels = useLocalized(createInstrumentLabels);
+  const i18n = useI18n();
+
   const sources = Array.from(
-    new Set(excludedSources.map(labels.displayName)),
+    new Set(
+      excludedSources.map((source) =>
+        formatInstrumentDisplayName(i18n, source),
+      ),
+    ),
   ).join(", ");
 
   return (
@@ -42,7 +46,7 @@ const ApproximateWarningBanner: FC<ApproximateWarningBannerProps> = ({
       <BannerIcon />
       <BannerContent>
         <BannerDescription className="text-foreground-secondary">
-          {t("portfolio.override.approximateWarning", { sources })}
+          {i18n.t("portfolio.override.approximateWarning", { sources })}
         </BannerDescription>
       </BannerContent>
     </Banner>
@@ -64,8 +68,7 @@ export const OverridePreviewSection: FC<OverridePreviewSectionProps> = ({
   currency,
   actualBalanceInput,
 }) => {
-  const t = useT();
-  const { formatCurrency, formatCalendarDate } = useFormatters();
+  const { t, formatters } = useI18n();
 
   if (simulatedResult.kind === "unavailable_before_anchor") {
     return (
@@ -74,7 +77,7 @@ export const OverridePreviewSection: FC<OverridePreviewSectionProps> = ({
         <BannerContent>
           <BannerDescription className="text-foreground-secondary">
             {t("portfolio.override.preAnchorNotice", {
-              date: formatCalendarDate(currentBalanceAnchorDate),
+              date: formatters.formatCalendarDate(currentBalanceAnchorDate),
             })}
           </BannerDescription>
         </BannerContent>
@@ -87,7 +90,7 @@ export const OverridePreviewSection: FC<OverridePreviewSectionProps> = ({
     actualBalanceInput,
   );
   const formattedAnchorDate = isValidCalendarDate(anchorDate)
-    ? formatCalendarDate(anchorDate)
+    ? formatters.formatCalendarDate(anchorDate)
     : anchorDate;
 
   return (
@@ -100,7 +103,7 @@ export const OverridePreviewSection: FC<OverridePreviewSectionProps> = ({
             })}
           </Text>
           <Text className="shrink-0 font-sans-semibold text-xs text-foreground-secondary tabular-nums">
-            {formatCurrency(simulatedResult.balance, currency)}
+            {formatters.formatCurrency(simulatedResult.balance, currency)}
           </Text>
         </View>
         {deltaPreview !== null && (
@@ -110,7 +113,10 @@ export const OverridePreviewSection: FC<OverridePreviewSectionProps> = ({
                 {t("portfolio.override.actualPreviewLabel")}
               </Text>
               <Text className="shrink-0 font-sans-bold text-xs text-foreground tabular-nums">
-                {formatCurrency(deltaPreview.actualBalance, currency)}
+                {formatters.formatCurrency(
+                  deltaPreview.actualBalance,
+                  currency,
+                )}
               </Text>
             </View>
             <View className="flex-row items-center justify-between gap-3 border-t border-border/60 pt-2.5">
@@ -123,7 +129,9 @@ export const OverridePreviewSection: FC<OverridePreviewSectionProps> = ({
                   getDeltaColorClass(deltaPreview.delta),
                 )}
               >
-                {formatCurrency(deltaPreview.delta, currency, { signed: true })}
+                {formatters.formatCurrency(deltaPreview.delta, currency, {
+                  signed: true,
+                })}
               </Text>
             </View>
           </>

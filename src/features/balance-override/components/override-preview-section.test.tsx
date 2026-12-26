@@ -1,26 +1,29 @@
 import { OverridePreviewSection } from "@/features/balance-override/components/override-preview-section";
 import type { ApproximateSimulatedBalanceResult } from "@/features/balance-override/models/override-balance";
-import { createInstrumentLabels } from "@/features/portfolio/utils/instrument-labels";
+import { formatInstrumentDisplayName } from "@/features/portfolio/utils/instrument-labels";
 import { getI18n } from "@/i18n/i18n";
 import { useSettingsStore } from "@/store/settings";
-import { act, cleanup, render, screen } from "@testing-library/react-native";
-import type * as React from "react";
+import { act, render, screen } from "@testing-library/react-native";
 import {
   createSavingsAccount,
   createTermDeposit,
 } from "../../../../tests/fixtures/instruments";
 
-interface MockSlotProps {
-  readonly children?: React.ReactNode;
-}
+jest.mock("@rn-primitives/slot", () =>
+  jest
+    .requireActual<typeof import("../../../../tests/mocks/rn-primitives")>(
+      "../../../../tests/mocks/rn-primitives",
+    )
+    .createSlotMock(),
+);
 
-jest.mock("@rn-primitives/slot", () => ({
-  Slot: ({ children }: MockSlotProps) => children,
-}));
-
-jest.mock("uniwind", () => ({
-  withUniwind: (Component: React.ComponentType<unknown>) => Component,
-}));
+jest.mock("uniwind", () =>
+  jest
+    .requireActual<typeof import("../../../../tests/mocks/uniwind")>(
+      "../../../../tests/mocks/uniwind",
+    )
+    .createUniwindMock(),
+);
 
 jest.mock("lucide-react-native", () => ({
   AlertCircle: () => null,
@@ -43,21 +46,14 @@ const renderApproximatePreview = (
   );
 
 describe("OverridePreviewSection", () => {
-  beforeEach(() => {
-    useSettingsStore.getState().setLocale("en");
-  });
-
-  afterEach(async () => {
-    await cleanup();
-    useSettingsStore.getState().setLocale("en");
-  });
-
   it("deduplicates identical localized labels for two unnamed excluded instruments of the same kind", async () => {
     const enI18n = getI18n("en");
-    const enLabels = createInstrumentLabels(enI18n);
     const firstUnnamedDeposit = createTermDeposit({ id: "dep-unnamed-1" });
     const secondUnnamedDeposit = createTermDeposit({ id: "dep-unnamed-2" });
-    const expectedLabel = enLabels.displayName(firstUnnamedDeposit);
+    const expectedLabel = formatInstrumentDisplayName(
+      enI18n,
+      firstUnnamedDeposit,
+    );
 
     await renderApproximatePreview({
       kind: "approximate",
@@ -83,7 +79,6 @@ describe("OverridePreviewSection", () => {
 
   it("preserves encounter order while deduplicating mixed named and unnamed excluded instruments", async () => {
     const enI18n = getI18n("en");
-    const enLabels = createInstrumentLabels(enI18n);
     const unnamedDepositFirst = createTermDeposit({ id: "dep-unnamed-a" });
     const namedDeposit = createTermDeposit({
       id: "dep-named",
@@ -109,9 +104,9 @@ describe("OverridePreviewSection", () => {
     });
 
     const expectedSources = [
-      enLabels.displayName(unnamedDepositFirst),
+      formatInstrumentDisplayName(enI18n, unnamedDepositFirst),
       "Bank B Deposit",
-      enLabels.displayName(unnamedSavings),
+      formatInstrumentDisplayName(enI18n, unnamedSavings),
     ].join(", ");
 
     expect(
@@ -126,8 +121,6 @@ describe("OverridePreviewSection", () => {
   it("updates rendered excluded source names when locale switches to Russian", async () => {
     const enI18n = getI18n("en");
     const ruI18n = getI18n("ru");
-    const enLabels = createInstrumentLabels(enI18n);
-    const ruLabels = createInstrumentLabels(ruI18n);
     const namedDeposit = createTermDeposit({
       id: "dep-named",
       name: "Bank B Deposit",
@@ -147,9 +140,9 @@ describe("OverridePreviewSection", () => {
       screen.getByText(
         enI18n.t("portfolio.override.approximateWarning", {
           sources: [
-            enLabels.displayName(namedDeposit),
-            enLabels.displayName(unnamedDeposit),
-            enLabels.displayName(unnamedSavings),
+            formatInstrumentDisplayName(enI18n, namedDeposit),
+            formatInstrumentDisplayName(enI18n, unnamedDeposit),
+            formatInstrumentDisplayName(enI18n, unnamedSavings),
           ].join(", "),
         }),
       ),
@@ -163,9 +156,9 @@ describe("OverridePreviewSection", () => {
       screen.getByText(
         ruI18n.t("portfolio.override.approximateWarning", {
           sources: [
-            ruLabels.displayName(namedDeposit),
-            ruLabels.displayName(unnamedDeposit),
-            ruLabels.displayName(unnamedSavings),
+            formatInstrumentDisplayName(ruI18n, namedDeposit),
+            formatInstrumentDisplayName(ruI18n, unnamedDeposit),
+            formatInstrumentDisplayName(ruI18n, unnamedSavings),
           ].join(", "),
         }),
       ),

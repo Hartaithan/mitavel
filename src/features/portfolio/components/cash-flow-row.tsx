@@ -1,10 +1,17 @@
-import type { CashFlowTargetIssueKind } from "@/features/cash-flow-editor/models/cash-flow-form";
-import type { CashFlowDraftStatus } from "@/features/portfolio/models/portfolio";
-import { createCashFlowDisplay } from "@/features/portfolio/utils/cash-flow-display";
-import { createInstrumentLabels } from "@/features/portfolio/utils/instrument-labels";
+import type {
+  CashFlowDraftStatus,
+  CashFlowTargetIssueKind,
+} from "@/features/portfolio/models/portfolio";
+import {
+  formatCashFlowDisplayName,
+  formatCashFlowScheduleSummary,
+  formatCashFlowSignedAmount,
+  formatCashFlowTargetIssueLabel,
+} from "@/features/portfolio/utils/cash-flow-display";
+import { formatInstrumentDisplayName } from "@/features/portfolio/utils/instrument-labels";
 import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
 import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";
-import { useLocalized, useT } from "@/i18n/hooks";
+import { useI18n } from "@/i18n/hooks";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import { Icon } from "@/ui/icon";
@@ -127,22 +134,24 @@ export const CashFlowRow: FC<CashFlowRowProps> = ({
   isLast,
   onEdit,
 }) => {
-  const t = useT();
-  const cashFlowDisplay = useLocalized(createCashFlowDisplay);
-  const instrumentLabels = useLocalized(createInstrumentLabels);
+  const i18n = useI18n();
 
   const isContribution = rule.direction === "contribution";
-  const displayName = cashFlowDisplay.displayName(rule);
-  const scheduleSummary = cashFlowDisplay.scheduleSummary(rule.schedule);
+  const displayName = formatCashFlowDisplayName(i18n, rule);
+  const scheduleSummary = formatCashFlowScheduleSummary(i18n, rule.schedule);
   const targetName =
     targetInstrument !== undefined
-      ? instrumentLabels.displayName(targetInstrument)
+      ? formatInstrumentDisplayName(i18n, targetInstrument)
       : undefined;
   const targetIssueLabel =
     targetIssue !== null
-      ? cashFlowDisplay.targetIssueLabel(targetIssue)
+      ? formatCashFlowTargetIssueLabel(i18n, targetIssue)
       : undefined;
-  const formattedAmount = cashFlowDisplay.signedAmount(rule, targetInstrument);
+  const formattedAmount = formatCashFlowSignedAmount(
+    i18n,
+    rule,
+    targetInstrument,
+  );
   // keep target warnings visually dominant ahead of draft highlight state
   const isDraftHighlighted = draftStatus !== undefined && targetIssue === null;
 
@@ -169,7 +178,7 @@ export const CashFlowRow: FC<CashFlowRowProps> = ({
         isContribution={isContribution}
         formattedAmount={formattedAmount}
         displayName={displayName}
-        editLabel={t("cashFlows.row.editAction")}
+        editLabel={i18n.t("cashFlows.row.editAction")}
         onEdit={() => onEdit(rule)}
       />
     </View>

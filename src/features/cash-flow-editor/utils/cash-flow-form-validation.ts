@@ -6,15 +6,15 @@ import type {
   CashFlowFormFieldName,
   CashFlowFormState,
   CashFlowFormValidationResult,
-  CashFlowTargetIssueKind,
   ValidateCashFlowFormParams,
 } from "@/features/cash-flow-editor/models/cash-flow-form";
 import { isMonthBasedCadence } from "@/features/cash-flow-editor/utils/cash-flow-form";
-import { evaluateCashFlowTarget } from "@/features/cash-flow-editor/utils/cash-flow-targets";
 import {
   parseDecimalInput,
   parsePositiveIntInput,
 } from "@/features/form/utils/decimal-input";
+import type { CashFlowTargetIssueKind } from "@/features/portfolio/models/portfolio";
+import { evaluateCashFlowTarget } from "@/features/portfolio/utils/cash-flow-targets";
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type {
   CashFlowRule,

@@ -87,3 +87,20 @@ export interface Translator {
       : [params: TranslationParams<K>]
   ): string;
 }
+
+export type TranslationParamValue = string | number;
+
+export type TranslationParamMap = Readonly<
+  Record<string, TranslationParamValue>
+>;
+
+export type TranslationParamFormatter = (
+  key: string,
+  value: TranslationParamValue,
+) => TranslationParamValue;
+
+export type TranslationMessage = {
+  [K in TranslationKey]: TranslationParams<K> extends undefined
+    ? { readonly key: K; readonly params?: undefined }
+    : { readonly key: K; readonly params: TranslationParams<K> };
+}[TranslationKey];

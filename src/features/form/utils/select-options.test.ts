@@ -15,7 +15,7 @@ const SAMPLE_KEY_MAP: Readonly<
 };
 
 describe("createSelectOptions", () => {
-  it("preserves items and looks up options by value", () => {
+  it("stamps kind label on items and looks up options by value", () => {
     const items = [
       { value: "rub", label: "RUB" },
       { value: "usd", label: "USD" },
@@ -23,12 +23,17 @@ describe("createSelectOptions", () => {
 
     const collection = createSelectOptions(items);
 
-    expect(collection.items).toBe(items);
+    expect(collection.items).toEqual([
+      { kind: "label", value: "rub", label: "RUB" },
+      { kind: "label", value: "usd", label: "USD" },
+    ]);
     expect(collection.getSelected("rub")).toEqual({
+      kind: "label",
       value: "rub",
       label: "RUB",
     });
     expect(collection.getSelected("usd")).toEqual({
+      kind: "label",
       value: "usd",
       label: "USD",
     });
@@ -53,15 +58,16 @@ describe("createSelectOptions", () => {
 });
 
 describe("createStaticSelectOptions", () => {
-  it("preserves keyMap order and looks up static options by value", () => {
+  it("preserves keyMap order, stamps kind key, and looks up static options by value", () => {
     const collection = createStaticSelectOptions(SAMPLE_KEY_MAP);
 
     expect(collection.items).toEqual([
-      { value: "first", labelKey: "common.save" },
-      { value: "second", labelKey: "common.cancel" },
-      { value: "third", labelKey: "common.delete" },
+      { kind: "key", value: "first", labelKey: "common.save" },
+      { kind: "key", value: "second", labelKey: "common.cancel" },
+      { kind: "key", value: "third", labelKey: "common.delete" },
     ]);
     expect(collection.getSelected("second")).toEqual({
+      kind: "key",
       value: "second",
       labelKey: "common.cancel",
     });
@@ -75,10 +81,11 @@ describe("createStaticSelectOptions", () => {
     ]);
 
     expect(subset.items).toEqual([
-      { value: "third", labelKey: "common.delete" },
-      { value: "first", labelKey: "common.save" },
+      { kind: "key", value: "third", labelKey: "common.delete" },
+      { kind: "key", value: "first", labelKey: "common.save" },
     ]);
     expect(subset.getSelected("first")).toEqual({
+      kind: "key",
       value: "first",
       labelKey: "common.save",
     });

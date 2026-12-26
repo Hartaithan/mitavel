@@ -7,7 +7,7 @@ import { validateCashFlowForm } from "@/features/cash-flow-editor/utils/cash-flo
 import {
   getEligibleCashFlowTargets,
   hasAnyEligibleCashFlowTarget,
-} from "@/features/cash-flow-editor/utils/cash-flow-targets";
+} from "@/features/portfolio/utils/cash-flow-targets";
 import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
 import type {
   ProjectionInstrument,

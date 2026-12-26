@@ -1,10 +1,8 @@
-import { CURRENCY_CODES } from "@/constants/currencies";
 import { FormDateField } from "@/features/form/components/form-date-field";
-import { FormErrorMessage } from "@/features/form/components/form-error-message";
+import { FormSegmentedField } from "@/features/form/components/form-segmented-field";
 import { FormTextField } from "@/features/form/components/form-text-field";
 import {
   FORM_COLUMN_CLASS,
-  FORM_LABEL_CLASS,
   FORM_ROW_CLASS,
 } from "@/features/form/utils/field-styles";
 import {
@@ -12,7 +10,10 @@ import {
   useInstrumentFormSelector,
 } from "@/features/instrument-editor/components/instrument-form-store-context";
 import {
+  CURRENCY_OPTIONS,
   INSTRUMENT_KIND_OPTIONS,
+} from "@/features/instrument-editor/constants/instrument-form";
+import {
   resolveAnchorMinDate,
   resolveMaturityMinDate,
 } from "@/features/instrument-editor/utils/instrument-form-helpers";
@@ -20,13 +21,6 @@ import { isDateAfter } from "@/features/portfolio/utils/instrument-predicates";
 import { useCalculationAnchorDate } from "@/hooks/use-portfolio";
 import { useT } from "@/i18n/hooks";
 import { Badge } from "@/ui/badge";
-import {
-  FormField,
-  FormFieldControl,
-  FormFieldError,
-  FormFieldLabel,
-} from "@/ui/form-field";
-import { SegmentedControl, SegmentedControlItem } from "@/ui/segmented-control";
 import { Text } from "@/ui/text";
 import type { FC } from "react";
 import { View } from "react-native";
@@ -41,41 +35,31 @@ const useIsPlannedDraft = (): boolean => {
   return isDateAfter(startDate, calculationAnchorDate);
 };
 
+const PlannedDraftBadge: FC = () => {
+  const t = useT();
+  return (
+    <Badge variant="primary">
+      <Text className="font-sans-semibold text-[10px]">
+        {t("portfolio.card.badges.planned")}
+      </Text>
+    </Badge>
+  );
+};
+
 const KindSelectorField: FC = () => {
   const t = useT();
   const isPlanned = useIsPlannedDraft();
   const { changeKind } = useInstrumentFormActions();
   const kind = useInstrumentFormSelector((state) => state.draft.kind);
 
-  const handleKindSelect = (nextValue: string): void => {
-    const selected = INSTRUMENT_KIND_OPTIONS.getSelected(nextValue);
-    if (selected !== undefined) changeKind(selected.value);
-  };
-
   return (
-    <FormField>
-      <View className="flex-row items-center justify-between gap-2">
-        <FormFieldLabel className={FORM_LABEL_CLASS}>
-          {t("portfolio.form.kind.label")}
-        </FormFieldLabel>
-        {isPlanned && (
-          <Badge variant="primary">
-            <Text className="font-sans-semibold text-[10px]">
-              {t("portfolio.card.badges.planned")}
-            </Text>
-          </Badge>
-        )}
-      </View>
-      <FormFieldControl>
-        <SegmentedControl value={kind} onValueChange={handleKindSelect}>
-          {INSTRUMENT_KIND_OPTIONS.items.map((option) => (
-            <SegmentedControlItem key={option.value} value={option.value}>
-              <Text>{t(option.labelKey)}</Text>
-            </SegmentedControlItem>
-          ))}
-        </SegmentedControl>
-      </FormFieldControl>
-    </FormField>
+    <FormSegmentedField
+      label={t("portfolio.form.kind.label")}
+      value={kind}
+      options={INSTRUMENT_KIND_OPTIONS}
+      onValueChange={changeKind}
+      headerRight={isPlanned ? <PlannedDraftBadge /> : undefined}
+    />
   );
 };
 
@@ -105,39 +89,17 @@ const CurrencyField: FC<FieldLayoutProps> = ({ className }) => {
   );
   const { setField } = useInstrumentFormActions();
 
-  const handleCurrencySelect = (nextValue: string): void => {
-    const matched = CURRENCY_CODES.find((code) => code === nextValue);
-    if (matched !== undefined) setField("currency", matched);
-  };
-
   return (
-    <FormField invalid={error !== undefined} className={className}>
-      <FormFieldLabel className={FORM_LABEL_CLASS}>
-        {t("portfolio.form.currencyLabel")}
-      </FormFieldLabel>
-      <FormFieldControl>
-        <SegmentedControl
-          value={currency}
-          onValueChange={handleCurrencySelect}
-          className="h-11 md:h-10"
-        >
-          {CURRENCY_CODES.map((code) => (
-            <SegmentedControlItem
-              key={code}
-              value={code}
-              className="h-full min-h-0 px-2 py-0"
-            >
-              <Text>{code}</Text>
-            </SegmentedControlItem>
-          ))}
-        </SegmentedControl>
-      </FormFieldControl>
-      {error !== undefined && (
-        <FormFieldError>
-          <FormErrorMessage error={error} />
-        </FormFieldError>
-      )}
-    </FormField>
+    <FormSegmentedField
+      label={t("portfolio.form.currencyLabel")}
+      value={currency}
+      options={CURRENCY_OPTIONS}
+      onValueChange={(nextCurrency) => setField("currency", nextCurrency)}
+      error={error}
+      controlClassName="h-11 md:h-10"
+      itemClassName="h-full min-h-0 px-2 py-0"
+      className={className}
+    />
   );
 };
 

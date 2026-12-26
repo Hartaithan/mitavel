@@ -6,11 +6,11 @@ import type {
   CashFlowFormState,
   CreateCashFlowFormStateParams,
 } from "@/features/cash-flow-editor/models/cash-flow-form";
-import { isInstrumentEligibleForCashFlow } from "@/features/cash-flow-editor/utils/cash-flow-targets";
 import {
   formatPlainDecimal,
   parseDecimalInput,
 } from "@/features/form/utils/decimal-input";
+import { isInstrumentEligibleForCashFlow } from "@/features/portfolio/utils/cash-flow-targets";
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type {
   CashFlowCadence,

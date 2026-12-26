@@ -4,6 +4,10 @@ import type {
   PluralCategory,
   PluralForms,
   TranslationKey,
+  TranslationMessage,
+  TranslationParamFormatter,
+  TranslationParamMap,
+  TranslationParamValue,
   TranslationValue,
   Translator,
 } from "@/i18n/models/translation";
@@ -121,4 +125,45 @@ export const createTranslator = (
 
     return interpolate(template, params);
   };
+};
+
+type MutableTranslationParamMap = Record<string, TranslationParamValue>;
+
+const formatMessageParams = (
+  params: TranslationParamMap,
+  formatParam: TranslationParamFormatter,
+): TranslationParamMap => {
+  let formatted: MutableTranslationParamMap | undefined;
+
+  for (const [key, value] of Object.entries(params)) {
+    const nextValue = formatParam(key, value);
+    if (nextValue === value) continue;
+
+    if (!formatted) {
+      formatted = { ...params };
+    }
+    formatted[key] = nextValue;
+  }
+
+  return formatted ?? params;
+};
+
+type UntypedTranslator = (
+  key: TranslationKey,
+  params?: TranslationParamMap,
+) => string;
+
+export const translateMessage = (
+  t: Translator,
+  message: TranslationMessage,
+  formatParam?: TranslationParamFormatter,
+): string => {
+  const translate = t as UntypedTranslator;
+  if (message.params === undefined || formatParam === undefined) {
+    return translate(message.key, message.params);
+  }
+  return translate(
+    message.key,
+    formatMessageParams(message.params, formatParam),
+  );
 };

@@ -10,14 +10,15 @@ import {
 } from "@/features/cash-flow-editor/components/cash-flow-form-store-context";
 import { createCashFlowFormStore } from "@/features/cash-flow-editor/store/cash-flow-form-store";
 import { createInitialCashFlowFormState } from "@/features/cash-flow-editor/utils/cash-flow-form";
-import { createCashFlowDisplay } from "@/features/portfolio/utils/cash-flow-display";
+import { formatCashFlowDisplayName } from "@/features/portfolio/utils/cash-flow-display";
 import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
 import {
   useCalculationAnchorDate,
   usePortfolioActions,
   useWorkingDraft,
 } from "@/hooks/use-portfolio";
-import { useT } from "@/i18n/hooks";
+import { useI18n, useT } from "@/i18n/hooks";
+import type { I18n } from "@/i18n/models/i18n";
 import { getCurrentI18n } from "@/i18n/runtime";
 import { Button } from "@/ui/button";
 import { Icon } from "@/ui/icon";
@@ -92,14 +93,16 @@ const CashFlowFormFooter: FC<CashFlowFormFooterProps> = ({ onSubmit }) => {
   );
 };
 
-const useCashFlowFormTitle = (rule: CashFlowRule | undefined): string => {
-  const t = useT();
-  if (rule === undefined) return t("cashFlows.form.addTitle");
+const formatCashFlowFormTitle = (
+  i18n: I18n,
+  rule: CashFlowRule | undefined,
+): string => {
+  if (rule === undefined) return i18n.t("cashFlows.form.addTitle");
   const trimmedName = rule.name?.trim();
   if (trimmedName) {
-    return t("cashFlows.form.editTitleWithName", { name: trimmedName });
+    return i18n.t("cashFlows.form.editTitleWithName", { name: trimmedName });
   }
-  return t("cashFlows.form.editTitle");
+  return i18n.t("cashFlows.form.editTitle");
 };
 
 interface CashFlowFormHeaderProps {
@@ -107,20 +110,20 @@ interface CashFlowFormHeaderProps {
 }
 
 const CashFlowFormHeader: FC<CashFlowFormHeaderProps> = ({ rule }) => {
-  const t = useT();
-  const title = useCashFlowFormTitle(rule);
+  const i18n = useI18n();
+  const title = formatCashFlowFormTitle(i18n, rule);
 
   return (
     <SheetModalHeader className="flex-row items-start justify-between gap-3">
       <View className="min-w-0 flex-1 gap-1">
         <SheetModalTitle>{title}</SheetModalTitle>
         <SheetModalDescription>
-          {t("cashFlows.form.subtitle")}
+          {i18n.t("cashFlows.form.subtitle")}
         </SheetModalDescription>
       </View>
       <SheetModalClose
-        aria-label={t("common.close")}
-        accessibilityLabel={t("common.close")}
+        aria-label={i18n.t("common.close")}
+        accessibilityLabel={i18n.t("common.close")}
       />
     </SheetModalHeader>
   );
@@ -164,7 +167,6 @@ const CashFlowFormSession: FC<CashFlowFormSessionProps> = ({
       ? "cashFlows.toast.updated"
       : "cashFlows.toast.created";
     const i18n = getCurrentI18n();
-    const cashFlowDisplay = createCashFlowDisplay(i18n);
     try {
       if (isEdit) {
         updateCashFlowRule(result.rule);
@@ -172,7 +174,9 @@ const CashFlowFormSession: FC<CashFlowFormSessionProps> = ({
         addCashFlowRule(result.rule);
       }
       toast.success(
-        i18n.t(toastKey, { name: cashFlowDisplay.displayName(result.rule) }),
+        i18n.t(toastKey, {
+          name: formatCashFlowDisplayName(i18n, result.rule),
+        }),
       );
       onClose();
     } catch {
@@ -183,12 +187,11 @@ const CashFlowFormSession: FC<CashFlowFormSessionProps> = ({
   const handleConfirmDelete = (): void => {
     if (rule === undefined) return;
     const i18n = getCurrentI18n();
-    const cashFlowDisplay = createCashFlowDisplay(i18n);
     try {
       removeCashFlowRule(rule.id);
       toast.success(
         i18n.t("cashFlows.toast.deleted", {
-          name: cashFlowDisplay.displayName(rule),
+          name: formatCashFlowDisplayName(i18n, rule),
         }),
       );
       onClose();

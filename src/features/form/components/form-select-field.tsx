@@ -3,7 +3,6 @@ import type { FormError } from "@/features/form/models/form";
 import type {
   FormSelectOptionCollection,
   FormSelectOptionItem,
-  StaticSelectOptionItem,
 } from "@/features/form/models/select";
 import {
   FORM_LABEL_CLASS,
@@ -28,11 +27,6 @@ import {
 } from "@/ui/select";
 import { cn } from "@/utils/styles";
 import type { ReactNode } from "react";
-
-// distinguish static keyed options from pre-labeled options
-const isStaticSelectOption = <TValue extends string>(
-  item: FormSelectOptionItem<TValue>,
-): item is StaticSelectOptionItem<TValue> => "labelKey" in item;
 
 interface FormSelectFieldProps<TValue extends string> {
   readonly label: string;
@@ -65,7 +59,7 @@ export const FormSelectField = <TValue extends string>({
   const hasError = error !== undefined;
 
   const getOptionLabel = (item: FormSelectOptionItem<TValue>): string =>
-    isStaticSelectOption(item) ? t(item.labelKey) : item.label;
+    item.kind === "key" ? t(item.labelKey) : item.label;
 
   // re-resolve trigger label on locale switch while preserving the selected value
   const resolveSelectedOption = (): Option => {

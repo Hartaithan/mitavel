@@ -11,7 +11,7 @@ import {
 } from "@/features/balance-override/utils/override-balance";
 import { FormDateField } from "@/features/form/components/form-date-field";
 import { FormTextField } from "@/features/form/components/form-text-field";
-import { createInstrumentLabels } from "@/features/portfolio/utils/instrument-labels";
+import { formatInstrumentDisplayName } from "@/features/portfolio/utils/instrument-labels";
 import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";
 import { isValidCalendarDate } from "@/features/projection-engine/utils/calendar-date";
 import {
@@ -19,7 +19,7 @@ import {
   usePortfolioActions,
   useWorkingDraft,
 } from "@/hooks/use-portfolio";
-import { useFormatters, useLocalized, useT } from "@/i18n/hooks";
+import { useI18n } from "@/i18n/hooks";
 import { getCurrentI18n } from "@/i18n/runtime";
 import type { PortfolioSnapshot } from "@/store/models/portfolio";
 import { Button } from "@/ui/button";
@@ -80,12 +80,10 @@ const BalanceOverrideBody: FC<BalanceOverrideBodyProps> = ({
   instrument,
   onClose,
 }) => {
+  const i18n = useI18n();
   const workingDraft = useWorkingDraft();
   const calculationAnchorDate = useCalculationAnchorDate();
   const { overrideInstrumentBalance } = usePortfolioActions();
-  const t = useT();
-  const { formatNumber } = useFormatters();
-  const labels = useLocalized(createInstrumentLabels);
 
   const [actualBalanceInput, setActualBalanceInput] = useState("");
   const [balanceAnchorDate, setBalanceAnchorDate] = useState<string>(
@@ -102,9 +100,9 @@ const BalanceOverrideBody: FC<BalanceOverrideBodyProps> = ({
     balanceAnchorDate,
     bounds,
   });
-  const instrumentName = labels.displayName(instrument);
-  const rateLabel = t("templates.ratePerAnnum", {
-    rate: formatNumber(instrument.annualRate * 100, {
+  const instrumentName = formatInstrumentDisplayName(i18n, instrument);
+  const rateLabel = i18n.t("templates.ratePerAnnum", {
+    rate: i18n.formatters.formatNumber(instrument.annualRate * 100, {
       minimumFractionDigits: 1,
       maximumFractionDigits: 2,
     }),
@@ -141,8 +139,7 @@ const BalanceOverrideBody: FC<BalanceOverrideBodyProps> = ({
       return;
     }
 
-    const i18n = getCurrentI18n();
-    const submitLabels = createInstrumentLabels(i18n);
+    const submitI18n = getCurrentI18n();
 
     try {
       overrideInstrumentBalance(
@@ -151,13 +148,13 @@ const BalanceOverrideBody: FC<BalanceOverrideBodyProps> = ({
         validation.balanceAnchorDate,
       );
       toast.success(
-        i18n.t("portfolio.toast.balanceOverridden", {
-          name: submitLabels.displayName(instrument),
+        submitI18n.t("portfolio.toast.balanceOverridden", {
+          name: formatInstrumentDisplayName(submitI18n, instrument),
         }),
       );
       onClose();
     } catch {
-      toast.error(i18n.t("portfolio.toast.saveFailed"));
+      toast.error(submitI18n.t("portfolio.toast.saveFailed"));
     }
   };
 
@@ -165,17 +162,19 @@ const BalanceOverrideBody: FC<BalanceOverrideBodyProps> = ({
     <>
       <SheetModalHeader className="flex-row items-start justify-between gap-3">
         <View className="min-w-0 flex-1 gap-1">
-          <SheetModalTitle>{t("portfolio.override.title")}</SheetModalTitle>
+          <SheetModalTitle>
+            {i18n.t("portfolio.override.title")}
+          </SheetModalTitle>
           <SheetModalDescription>
-            {t("portfolio.override.subtitle", {
+            {i18n.t("portfolio.override.subtitle", {
               name: instrumentName,
               rate: rateLabel,
             })}
           </SheetModalDescription>
         </View>
         <SheetModalClose
-          aria-label={t("common.close")}
-          accessibilityLabel={t("common.close")}
+          aria-label={i18n.t("common.close")}
+          accessibilityLabel={i18n.t("common.close")}
         />
       </SheetModalHeader>
 
@@ -191,13 +190,13 @@ const BalanceOverrideBody: FC<BalanceOverrideBodyProps> = ({
         )}
 
         <FormTextField
-          label={t("portfolio.override.actualBalanceLabel", {
+          label={i18n.t("portfolio.override.actualBalanceLabel", {
             currency: instrument.currency,
           })}
           value={actualBalanceInput}
           onChangeText={handleActualBalanceChange}
-          placeholder={t("portfolio.override.actualBalancePlaceholder")}
-          description={t("portfolio.override.description")}
+          placeholder={i18n.t("portfolio.override.actualBalancePlaceholder")}
+          description={i18n.t("portfolio.override.description")}
           error={fieldErrors.actualBalance}
           numeric
           keyboardType="decimal-pad"
@@ -206,7 +205,7 @@ const BalanceOverrideBody: FC<BalanceOverrideBodyProps> = ({
         />
 
         <FormDateField
-          label={t("portfolio.override.anchorDateLabel")}
+          label={i18n.t("portfolio.override.anchorDateLabel")}
           value={balanceAnchorDate}
           onChange={handleAnchorDateChange}
           minDate={bounds?.minDate}
@@ -221,14 +220,14 @@ const BalanceOverrideBody: FC<BalanceOverrideBodyProps> = ({
           onPress={onClose}
           className={cn("border border-border", footerButtonClass)}
         >
-          <Text>{t("common.cancel")}</Text>
+          <Text>{i18n.t("common.cancel")}</Text>
         </Button>
         <Button
           variant="default"
           onPress={handleSubmit}
           className={footerButtonClass}
         >
-          <Text>{t("portfolio.override.submit")}</Text>
+          <Text>{i18n.t("portfolio.override.submit")}</Text>
         </Button>
       </SheetModalFooter>
     </>

@@ -1,23 +1,17 @@
 import type {
+  KeyedOptionItem,
+  OptionCollection,
   SelectOptionCollection,
+  SelectOptionInput,
   SelectOptionItem,
   StaticSelectOptionCollection,
   StaticSelectOptionItem,
 } from "@/features/form/models/select";
 import type { StaticTranslationKey } from "@/i18n/models/translation";
 
-interface KeyedOptionItem {
-  readonly value: string;
-}
-
-interface KeyedOptionCollection<TItem extends KeyedOptionItem> {
-  readonly items: readonly TItem[];
-  readonly getSelected: (value: string) => TItem | undefined;
-}
-
 const createOptionCollection = <TItem extends KeyedOptionItem>(
   items: readonly TItem[],
-): KeyedOptionCollection<TItem> => {
+): OptionCollection<TItem> => {
   const byValue = new Map<string, TItem>();
   for (const item of items) {
     // reject duplicate values so items, getSelected, and React keys stay aligned
@@ -33,10 +27,17 @@ const createOptionCollection = <TItem extends KeyedOptionItem>(
 };
 
 export const createSelectOptions = <TValue extends string>(
-  items: readonly SelectOptionItem<TValue>[],
-): SelectOptionCollection<TValue> => createOptionCollection(items);
+  items: readonly SelectOptionInput<TValue>[],
+): SelectOptionCollection<TValue> => {
+  const labeled: readonly SelectOptionItem<TValue>[] = items.map((item) => ({
+    kind: "label",
+    value: item.value,
+    label: item.label,
+  }));
+  return createOptionCollection(labeled);
+};
 
-// store translation keys instead of resolved labels so FormSelectField translates at render time
+// store translation keys instead of resolved labels so option controls translate at render time
 export const createStaticSelectOptions = <TValue extends string>(
   keyMap: Readonly<Record<TValue, StaticTranslationKey>>,
   values?: readonly TValue[],
@@ -46,6 +47,7 @@ export const createStaticSelectOptions = <TValue extends string>(
     values ?? (Object.keys(keyMap) as TValue[]);
   const items: readonly StaticSelectOptionItem<TValue>[] = orderedValues.map(
     (value) => ({
+      kind: "key",
       value,
       labelKey: keyMap[value],
     }),

@@ -54,4 +54,5 @@ export interface LocaleFormatters {
     isoDate: string,
     preset?: CalendarDatePreset,
   ) => string;
+  readonly compareText: (left: string, right: string) => number;
 }

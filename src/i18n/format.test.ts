@@ -1,4 +1,5 @@
 import {
+  compareLocalizedText,
   createFormatters,
   formatCalendarDate,
   formatCurrency,
@@ -159,6 +160,77 @@ describe("createFormatters", () => {
     expect(ruFormatters.formatNumber(1234.5)).toMatch(
       /^1[\u00A0\u202F ]234,5$/,
     );
+    expect(ruFormatters.compareText("Альфа", "Alpha")).toBeLessThan(0);
+    expect(createFormatters("en").compareText("Alpha", "Альфа")).toBeLessThan(
+      0,
+    );
+  });
+});
+
+describe("compareLocalizedText", () => {
+  it("orders mixed Latin and Cyrillic text according to the active locale", () => {
+    expect(compareLocalizedText("Alpha", "Альфа", "en")).toBeLessThan(0);
+    expect(compareLocalizedText("Alpha", "Альфа")).toBeLessThan(0);
+    expect(compareLocalizedText("Альфа", "Alpha", "ru")).toBeLessThan(0);
+  });
+
+  it("treats text differing only in case as equal", () => {
+    expect(compareLocalizedText("Bonus", "bonus", "en")).toBe(0);
+    expect(compareLocalizedText("Депозит", "депозит", "ru")).toBe(0);
+    expect(createFormatters("en").compareText("Bonus", "bonus")).toBe(0);
+  });
+
+  it("reuses cached Intl.Collator instances per locale", () => {
+    const OriginalCollator = Intl.Collator;
+    const collatorSpy = jest
+      .spyOn(Intl, "Collator")
+      .mockImplementation(
+        (
+          locales?: Intl.LocalesArgument,
+          options?: Intl.CollatorOptions,
+        ): Intl.Collator => new OriginalCollator(locales, options),
+      );
+
+    try {
+      jest.isolateModules(() => {
+        const { compareLocalizedText: compareIsolated } =
+          jest.requireActual<typeof import("@/i18n/format")>("@/i18n/format");
+
+        expect(compareIsolated("Alpha", "Beta", "en")).toBeLessThan(0);
+        expect(compareIsolated("Bonus", "bonus", "en")).toBe(0);
+        expect(collatorSpy).toHaveBeenCalledTimes(1);
+
+        expect(compareIsolated("Альфа", "Alpha", "ru")).toBeLessThan(0);
+        expect(collatorSpy).toHaveBeenCalledTimes(2);
+      });
+    } finally {
+      collatorSpy.mockRestore();
+    }
+  });
+
+  it("falls back to locale-lowercased localeCompare when Intl.Collator is unavailable", () => {
+    const originalDescriptor = Object.getOwnPropertyDescriptor(
+      Intl,
+      "Collator",
+    );
+    Object.defineProperty(Intl, "Collator", {
+      value: undefined,
+      configurable: true,
+      writable: true,
+    });
+
+    try {
+      expect(compareLocalizedText("Bonus", "bonus", "en")).toBe(0);
+      expect(compareLocalizedText("Депозит", "депозит", "ru")).toBe(0);
+      expect(compareLocalizedText("Alpha", "Beta", "en")).toBeLessThan(0);
+      expect(compareLocalizedText("Альфа", "Бета", "ru")).toBeLessThan(0);
+      expect(compareLocalizedText("Alpha", "Альфа", "en")).toBeLessThan(0);
+      expect(compareLocalizedText("Альфа", "Alpha", "ru")).toBeLessThan(0);
+    } finally {
+      if (originalDescriptor) {
+        Object.defineProperty(Intl, "Collator", originalDescriptor);
+      }
+    }
   });
 });
 

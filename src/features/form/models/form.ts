@@ -1,6 +1,6 @@
 import type {
-  TranslationKey,
-  TranslationParams,
+  TranslationMessage,
+  TranslationParamMap,
 } from "@/i18n/models/translation";
 
 export interface NumberParseSuccess {
@@ -17,15 +17,9 @@ export interface NumberParseFailure {
 
 export type NumberParseResult = NumberParseSuccess | NumberParseFailure;
 
-export type FormMessageParams = Readonly<Record<string, string | number>>;
+export type FormMessageParams = TranslationParamMap;
 
-export type FormError = {
-  [K in TranslationKey]: TranslationParams<K> extends undefined
-    ? { readonly key: K; readonly params?: undefined }
-    : { readonly key: K; readonly params: TranslationParams<K> };
-}[TranslationKey];
-
-export type FormErrorFormatter = (error: FormError) => string;
+export type FormError = TranslationMessage;
 
 export interface FieldValidationSuccess<T> {
   readonly ok: true;

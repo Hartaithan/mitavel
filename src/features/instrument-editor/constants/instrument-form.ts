@@ -1,3 +1,12 @@
+import { CURRENCY_CODES } from "@/constants/currencies";
+import type {
+  SelectOptionCollection,
+  StaticSelectOptionCollection,
+} from "@/features/form/models/select";
+import {
+  createSelectOptions,
+  createStaticSelectOptions,
+} from "@/features/form/utils/select-options";
 import type {
   InstrumentFieldMeta,
   InstrumentFormDraft,
@@ -12,6 +21,7 @@ import type {
 } from "@/features/projection-engine/models/instrument";
 import type { MaturityActionKind } from "@/features/projection-engine/models/maturity";
 import type { StaticTranslationKey } from "@/i18n/models/translation";
+import type { CurrencyCode } from "@/models/currency";
 
 export const DEFAULT_TERM_MONTHS = 6;
 export const MAX_ANNUAL_RATE_PERCENT = 1000;
@@ -161,12 +171,15 @@ export const LAYER_TWO_FIELD_NAMES: readonly InstrumentFormFieldName[] =
     (field) => INSTRUMENT_FIELD_CONFIG[field].layer === 2,
   );
 
-export const INSTRUMENT_KIND_OPTION_KEYS = {
+const INSTRUMENT_KIND_OPTION_KEYS = {
   term_deposit: "portfolio.form.kind.termDeposit",
   savings_account: "portfolio.form.kind.savings",
 } as const satisfies Readonly<Record<InstrumentKind, StaticTranslationKey>>;
 
-export const SAVINGS_PAYOUT_OPTION_KEYS = {
+export const INSTRUMENT_KIND_OPTIONS: StaticSelectOptionCollection<InstrumentKind> =
+  createStaticSelectOptions(INSTRUMENT_KIND_OPTION_KEYS);
+
+const SAVINGS_PAYOUT_OPTION_KEYS = {
   first_day_of_month: "portfolio.form.rules.payoutOptions.firstDayOfMonth",
   last_day_of_month: "portfolio.form.rules.payoutOptions.lastDayOfMonth",
   day_of_month: "portfolio.form.rules.payoutOptions.dayOfMonth",
@@ -174,21 +187,28 @@ export const SAVINGS_PAYOUT_OPTION_KEYS = {
   Record<SavingsPayoutSchedule["kind"], StaticTranslationKey>
 >;
 
-export const PAYOUT_SCHEDULE_OPTION_KEYS = {
+const PAYOUT_SCHEDULE_OPTION_KEYS = {
   ...SAVINGS_PAYOUT_OPTION_KEYS,
   at_maturity: "portfolio.form.rules.payoutOptions.atMaturity",
 } as const satisfies Readonly<
   Record<PayoutSchedule["kind"], StaticTranslationKey>
 >;
 
-export const ACCRUAL_BASIS_OPTION_KEYS = {
+export const TERM_DEPOSIT_PAYOUT_OPTIONS: StaticSelectOptionCollection<
+  PayoutSchedule["kind"]
+> = createStaticSelectOptions(PAYOUT_SCHEDULE_OPTION_KEYS);
+
+const ACCRUAL_BASIS_OPTION_KEYS = {
   daily_balance: "portfolio.form.rules.accrualOptions.dailyBalance",
   min_monthly_balance: "portfolio.form.rules.accrualOptions.minMonthlyBalance",
 } as const satisfies Readonly<
   Record<SavingsAccrualBasis, StaticTranslationKey>
 >;
 
-export const INTEREST_ROUTING_OPTION_KEYS = {
+export const ACCRUAL_BASIS_OPTIONS: StaticSelectOptionCollection<SavingsAccrualBasis> =
+  createStaticSelectOptions(ACCRUAL_BASIS_OPTION_KEYS);
+
+const INTEREST_ROUTING_OPTION_KEYS = {
   capitalize: "portfolio.form.rules.routingOptions.capitalize",
   transfer: "portfolio.form.rules.routingOptions.transfer",
   withdraw: "portfolio.form.rules.routingOptions.withdraw",
@@ -196,32 +216,24 @@ export const INTEREST_ROUTING_OPTION_KEYS = {
   Record<InterestRouting["kind"], StaticTranslationKey>
 >;
 
-export const MATURITY_ACTION_OPTION_KEYS = {
+export const INTEREST_ROUTING_OPTIONS: StaticSelectOptionCollection<
+  InterestRouting["kind"]
+> = createStaticSelectOptions(INTEREST_ROUTING_OPTION_KEYS);
+
+const MATURITY_ACTION_OPTION_KEYS = {
   withdraw: "portfolio.form.rules.maturityOptions.withdraw",
   transfer: "portfolio.form.rules.maturityOptions.transfer",
   rollover: "portfolio.form.rules.maturityOptions.rollover",
 } as const satisfies Readonly<Record<MaturityActionKind, StaticTranslationKey>>;
 
-export const STATIC_PAYOUT_SUMMARY_KEYS = {
-  first_day_of_month: "portfolio.card.payout.firstDayOfMonth",
-  last_day_of_month: "portfolio.card.payout.lastDayOfMonth",
-  at_maturity: "portfolio.card.payout.atMaturity",
-} as const satisfies Readonly<
-  Record<Exclude<PayoutSchedule["kind"], "day_of_month">, StaticTranslationKey>
->;
+export const MATURITY_ACTION_OPTIONS: StaticSelectOptionCollection<MaturityActionKind> =
+  createStaticSelectOptions(MATURITY_ACTION_OPTION_KEYS);
 
-export const ACCRUAL_SUMMARY_KEYS = {
-  daily_balance: "portfolio.card.accrual.dailyBalance",
-  min_monthly_balance: "portfolio.card.accrual.minMonthlyBalance",
-} as const satisfies Readonly<
-  Record<SavingsAccrualBasis, StaticTranslationKey>
->;
+export const SAVINGS_PAYOUT_OPTIONS: StaticSelectOptionCollection<
+  PayoutSchedule["kind"]
+> = createStaticSelectOptions(SAVINGS_PAYOUT_OPTION_KEYS);
 
-export const ALL_PAYOUT_KINDS: readonly PayoutSchedule["kind"][] = Object.keys(
-  PAYOUT_SCHEDULE_OPTION_KEYS,
-) as readonly PayoutSchedule["kind"][];
-
-export const SAVINGS_PAYOUT_KINDS: readonly SavingsPayoutSchedule["kind"][] =
-  Object.keys(
-    SAVINGS_PAYOUT_OPTION_KEYS,
-  ) as readonly SavingsPayoutSchedule["kind"][];
+export const CURRENCY_OPTIONS: SelectOptionCollection<CurrencyCode> =
+  createSelectOptions(
+    CURRENCY_CODES.map((code) => ({ value: code, label: code })),
+  );

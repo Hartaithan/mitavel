@@ -1,7 +1,11 @@
 import {
-  createCashFlowDisplay,
-  getCashFlowTargetIssueMap,
+  formatCashFlowDisplayName,
+  formatCashFlowScheduleSummary,
+  formatCashFlowSignedAmount,
+  formatCashFlowTargetIssueLabel,
+  sortCashFlowRules,
 } from "@/features/portfolio/utils/cash-flow-display";
+import { getCashFlowTargetIssueMap } from "@/features/portfolio/utils/cash-flow-targets";
 import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
 import type {
   ProjectionInstrument,
@@ -11,8 +15,8 @@ import type {
 import { getI18n } from "@/i18n/i18n";
 
 const ANCHOR_DATE = "2026-10-01";
-const displayEn = createCashFlowDisplay(getI18n("en"));
-const displayRu = createCashFlowDisplay(getI18n("ru"));
+const enI18n = getI18n("en");
+const ruI18n = getI18n("ru");
 
 const DEPOSIT_REPLENISHABLE: TermDepositInstrument = {
   id: "inst-dep-1",
@@ -93,7 +97,7 @@ const INSTRUMENTS: readonly ProjectionInstrument[] = [
   FIXED_DEPOSIT,
 ];
 
-describe("cash-flow display factory", () => {
+describe("cash-flow display helpers", () => {
   it("resolves trimmed rule names and localized unnamed fallbacks", () => {
     const named: CashFlowRule = {
       id: "cf-1",
@@ -114,21 +118,31 @@ describe("cash-flow display factory", () => {
       direction: "withdrawal",
     };
 
-    expect(displayEn.displayName(named)).toBe("Monthly Top-up");
-    expect(displayEn.displayName(unnamedContrib)).toBe("Contribution");
-    expect(displayRu.displayName(unnamedWithdrawal)).toBe("Снятие");
+    expect(formatCashFlowDisplayName(enI18n, named)).toBe("Monthly Top-up");
+    expect(formatCashFlowDisplayName(enI18n, unnamedContrib)).toBe(
+      "Contribution",
+    );
+    expect(formatCashFlowDisplayName(ruI18n, unnamedWithdrawal)).toBe("Снятие");
   });
 
-  it("formats cadence labels and schedule summaries for one-off and recurring rules in en and ru", () => {
-    expect(displayEn.cadenceLabel("weekly")).toBe("Weekly");
-    expect(displayRu.cadenceLabel("annual")).toBe("Ежегодно");
-
+  it("formats schedule summaries for one-off and recurring rules in en and ru", () => {
     expect(
-      displayEn.scheduleSummary({ kind: "one_off", date: "2027-01-15" }),
+      formatCashFlowScheduleSummary(enI18n, {
+        kind: "one_off",
+        date: "2027-01-15",
+      }),
     ).toBe("One-off · Jan 15, 2027");
 
     expect(
-      displayEn.scheduleSummary({
+      formatCashFlowScheduleSummary(enI18n, {
+        kind: "recurring",
+        cadence: "weekly",
+        startDate: "2026-10-01",
+      }),
+    ).toBe("Weekly · from Oct 1, 2026");
+
+    expect(
+      formatCashFlowScheduleSummary(enI18n, {
         kind: "recurring",
         cadence: "monthly",
         startDate: "2026-10-01",
@@ -137,7 +151,7 @@ describe("cash-flow display factory", () => {
     ).toBe("Monthly (day 15) · from Oct 1, 2026");
 
     expect(
-      displayEn.scheduleSummary({
+      formatCashFlowScheduleSummary(enI18n, {
         kind: "recurring",
         cadence: "quarterly",
         startDate: "2026-10-01",
@@ -146,7 +160,7 @@ describe("cash-flow display factory", () => {
     ).toBe("Quarterly · Oct 1, 2026 - Oct 1, 2027");
 
     expect(
-      displayEn.scheduleSummary({
+      formatCashFlowScheduleSummary(enI18n, {
         kind: "recurring",
         cadence: "monthly",
         startDate: "2026-10-01",
@@ -156,12 +170,20 @@ describe("cash-flow display factory", () => {
     ).toBe("Monthly (day 10) · Oct 1, 2026 - Oct 1, 2027");
 
     expect(
-      displayRu.scheduleSummary({
+      formatCashFlowScheduleSummary(ruI18n, {
         kind: "recurring",
         cadence: "biweekly",
         startDate: "2026-10-01",
       }),
     ).toContain("Раз в 2 нед.");
+
+    expect(
+      formatCashFlowScheduleSummary(ruI18n, {
+        kind: "recurring",
+        cadence: "annual",
+        startDate: "2026-10-01",
+      }),
+    ).toContain("Ежегодно");
   });
 
   it("formats signed amounts in native target currency or plain decimal when target is missing", () => {
@@ -180,11 +202,15 @@ describe("cash-flow display factory", () => {
       schedule: { kind: "one_off", date: ANCHOR_DATE },
     };
 
-    expect(displayEn.signedAmount(contrib, DEPOSIT_REPLENISHABLE)).toContain(
-      "+",
+    expect(
+      formatCashFlowSignedAmount(enI18n, contrib, DEPOSIT_REPLENISHABLE),
+    ).toContain("+");
+    expect(formatCashFlowSignedAmount(enI18n, withdrawal, SAVINGS_USD)).toBe(
+      "-$500.00",
     );
-    expect(displayEn.signedAmount(withdrawal, SAVINGS_USD)).toBe("-$500.00");
-    expect(displayEn.signedAmount(contrib, undefined)).toBe("+25,000");
+    expect(formatCashFlowSignedAmount(enI18n, contrib, undefined)).toBe(
+      "+25,000",
+    );
   });
 
   it("detects missing, capability-incompatible, and pre-anchor matured targets", () => {
@@ -233,8 +259,12 @@ describe("cash-flow display factory", () => {
     expect(issues.get("cf-no-withdraw")).toBe("withdrawal_not_allowed");
     expect(issues.get("cf-matured")).toBe("target_matured");
 
-    expect(displayEn.targetIssueLabel("missing_target")).toBe("Missing target");
-    expect(displayRu.targetIssueLabel("target_matured")).toBe("Счет погашен");
+    expect(formatCashFlowTargetIssueLabel(enI18n, "missing_target")).toBe(
+      "Missing target",
+    );
+    expect(formatCashFlowTargetIssueLabel(ruI18n, "target_matured")).toBe(
+      "Счет погашен",
+    );
   });
 
   it("sorts rules deterministically: recurring -> one-off, contribution -> withdrawal, label -> id", () => {
@@ -305,7 +335,7 @@ describe("cash-flow display factory", () => {
       },
     ];
 
-    const sorted = displayEn.sortRules(rules);
+    const sorted = sortCashFlowRules(enI18n, rules);
     expect(sorted.map((rule) => rule.id)).toEqual([
       "cf-rec-c-a1",
       "cf-rec-c-a2",
@@ -345,10 +375,10 @@ describe("cash-flow display factory", () => {
     ];
 
     expect(
-      displayEn.sortRules(mixedScriptRules).map((rule) => rule.id),
+      sortCashFlowRules(enI18n, mixedScriptRules).map((rule) => rule.id),
     ).toEqual(["cf-latin", "cf-cyrillic"]);
     expect(
-      displayRu.sortRules(mixedScriptRules).map((rule) => rule.id),
+      sortCashFlowRules(ruI18n, mixedScriptRules).map((rule) => rule.id),
     ).toEqual(["cf-cyrillic", "cf-latin"]);
 
     const fallbackRules: readonly CashFlowRule[] = [
@@ -389,15 +419,11 @@ describe("cash-flow display factory", () => {
       },
     ];
 
-    expect(displayEn.sortRules(fallbackRules).map((rule) => rule.id)).toEqual([
-      "cf-bonus",
-      "cf-unnamed",
-      "cf-avans",
-    ]);
-    expect(displayRu.sortRules(fallbackRules).map((rule) => rule.id)).toEqual([
-      "cf-avans",
-      "cf-unnamed",
-      "cf-bonus",
-    ]);
+    expect(
+      sortCashFlowRules(enI18n, fallbackRules).map((rule) => rule.id),
+    ).toEqual(["cf-bonus", "cf-unnamed", "cf-avans"]);
+    expect(
+      sortCashFlowRules(ruI18n, fallbackRules).map((rule) => rule.id),
+    ).toEqual(["cf-avans", "cf-unnamed", "cf-bonus"]);
   });
 });

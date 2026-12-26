@@ -1,4 +1,5 @@
 import { FormErrorMessage } from "@/features/form/components/form-error-message";
+import { getFormErrorKey } from "@/features/form/utils/form-error";
 import {
   DeleteInstrumentDialog,
   DiscardChangesDialog,
@@ -12,11 +13,8 @@ import { InstrumentPrimaryFields } from "@/features/instrument-editor/components
 import { InstrumentRulesSection } from "@/features/instrument-editor/components/instrument-rules-section";
 import { createInstrumentFormStore } from "@/features/instrument-editor/store/instrument-form-store";
 import { createInitialInstrumentFormState } from "@/features/instrument-editor/utils/instrument-form";
-import {
-  getFormErrorKey,
-  hasDependentFormError,
-} from "@/features/instrument-editor/utils/instrument-form-helpers";
-import { createInstrumentLabels } from "@/features/portfolio/utils/instrument-labels";
+import { hasDependentFormError } from "@/features/instrument-editor/utils/instrument-form-helpers";
+import { formatInstrumentDisplayName } from "@/features/portfolio/utils/instrument-labels";
 import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";
 import { useDisplayCurrency } from "@/hooks/use-currency";
 import {
@@ -24,7 +22,8 @@ import {
   usePortfolioActions,
   useWorkingDraft,
 } from "@/hooks/use-portfolio";
-import { useT } from "@/i18n/hooks";
+import { useI18n, useT } from "@/i18n/hooks";
+import type { I18n } from "@/i18n/models/i18n";
 import { getCurrentI18n } from "@/i18n/runtime";
 import {
   Banner,
@@ -130,17 +129,16 @@ const InstrumentFormFooter: FC<InstrumentFormFooterProps> = ({ onSubmit }) => {
   );
 };
 
-const useInstrumentFormTitle = (
+const formatInstrumentFormTitle = (
+  i18n: I18n,
   instrument: ProjectionInstrument | undefined,
 ): string => {
-  const t = useT();
-  if (instrument === undefined) return t("portfolio.form.addTitle");
-  if (instrument.name !== undefined && instrument.name.trim().length > 0) {
-    return t("portfolio.form.editTitleWithName", {
-      name: instrument.name.trim(),
-    });
+  if (instrument === undefined) return i18n.t("portfolio.form.addTitle");
+  const trimmedName = instrument.name?.trim();
+  if (trimmedName) {
+    return i18n.t("portfolio.form.editTitleWithName", { name: trimmedName });
   }
-  return t("portfolio.form.editTitle");
+  return i18n.t("portfolio.form.editTitle");
 };
 
 interface InstrumentFormHeaderProps {
@@ -150,20 +148,20 @@ interface InstrumentFormHeaderProps {
 const InstrumentFormHeader: FC<InstrumentFormHeaderProps> = ({
   instrument,
 }) => {
-  const t = useT();
-  const title = useInstrumentFormTitle(instrument);
+  const i18n = useI18n();
+  const title = formatInstrumentFormTitle(i18n, instrument);
 
   return (
     <SheetModalHeader className="flex-row items-start justify-between gap-3">
       <View className="min-w-0 flex-1 gap-1">
         <SheetModalTitle>{title}</SheetModalTitle>
         <SheetModalDescription>
-          {t("portfolio.form.subtitle")}
+          {i18n.t("portfolio.form.subtitle")}
         </SheetModalDescription>
       </View>
       <SheetModalClose
-        aria-label={t("common.close")}
-        accessibilityLabel={t("common.close")}
+        aria-label={i18n.t("common.close")}
+        accessibilityLabel={i18n.t("common.close")}
       />
     </SheetModalHeader>
   );
@@ -209,7 +207,6 @@ const InstrumentFormSession: FC<InstrumentFormSessionProps> = ({
       ? "portfolio.toast.instrumentUpdated"
       : "portfolio.toast.instrumentCreated";
     const i18n = getCurrentI18n();
-    const labels = createInstrumentLabels(i18n);
     try {
       if (isEdit) {
         updateInstrument(result.instrument);
@@ -217,7 +214,9 @@ const InstrumentFormSession: FC<InstrumentFormSessionProps> = ({
         addInstrument(result.instrument);
       }
       toast.success(
-        i18n.t(toastKey, { name: labels.displayName(result.instrument) }),
+        i18n.t(toastKey, {
+          name: formatInstrumentDisplayName(i18n, result.instrument),
+        }),
       );
       onClose();
     } catch {
@@ -228,12 +227,11 @@ const InstrumentFormSession: FC<InstrumentFormSessionProps> = ({
   const handleConfirmDelete = (): void => {
     if (instrument === undefined) return;
     const i18n = getCurrentI18n();
-    const labels = createInstrumentLabels(i18n);
     try {
       removeInstrument(instrument.id);
       toast.success(
         i18n.t("portfolio.toast.instrumentDeleted", {
-          name: labels.displayName(instrument),
+          name: formatInstrumentDisplayName(i18n, instrument),
         }),
       );
       onClose();

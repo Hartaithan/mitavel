@@ -8,7 +8,12 @@ import {
 } from "@/i18n/locales";
 import { en } from "@/i18n/locales/en";
 import { ru } from "@/i18n/locales/ru";
-import { createTranslator, selectPluralForm } from "@/i18n/translator";
+import type { TranslationMessage, Translator } from "@/i18n/models/translation";
+import {
+  createTranslator,
+  selectPluralForm,
+  translateMessage,
+} from "@/i18n/translator";
 
 const collectLeafEntries = (
   node: Record<string, unknown>,
@@ -260,5 +265,56 @@ describe("createTranslator interpolation and CLDR pluralization", () => {
     expect(() =>
       callUnsafe("counts.instruments", { count: Number.POSITIVE_INFINITY }),
     ).toThrow(RangeError);
+  });
+});
+
+describe("translateMessage", () => {
+  it("translates parameterless, parameterized, and plural messages", () => {
+    const tEn = createTranslator("en");
+    const tRu = createTranslator("ru");
+
+    const staticMessage: TranslationMessage = { key: "common.save" };
+    const parameterizedMessage: TranslationMessage = {
+      key: "templates.ratePerAnnum",
+      params: { rate: 12.5 },
+    };
+    const pluralMessage: TranslationMessage = {
+      key: "counts.instruments",
+      params: { count: 2 },
+    };
+
+    expect(translateMessage(tEn, staticMessage)).toBe("Save");
+    expect(translateMessage(tRu, staticMessage)).toBe("Сохранить");
+    expect(translateMessage(tEn, parameterizedMessage)).toBe("12.5% p.a.");
+    expect(translateMessage(tRu, parameterizedMessage)).toBe("12.5% годовых");
+    expect(translateMessage(tEn, pluralMessage)).toBe("2 instruments");
+    expect(translateMessage(tRu, pluralMessage)).toBe("2 инструмента");
+  });
+
+  it("transforms selected params via formatParam while leaving unchanged params untouched", () => {
+    const tEn = createTranslator("en");
+    const params = { currency: "USD", rate: 12.5 } as const;
+    const message: TranslationMessage = {
+      key: "portfolio.summary.perCurrencyRate",
+      params,
+    };
+
+    const transformed = translateMessage(tEn, message, (key, value) =>
+      key === "rate" && typeof value === "number" ? value.toFixed(2) : value,
+    );
+    expect(transformed).toBe("USD 12.50%");
+    expect(params).toEqual({ currency: "USD", rate: 12.5 });
+
+    const unchanged = translateMessage(tEn, message, (_key, value) => value);
+    expect(unchanged).toBe("USD 12.5%");
+
+    let forwardedParams: unknown;
+    const spyTranslator = ((_key: string, nextParams?: unknown): string => {
+      forwardedParams = nextParams;
+      return "ok";
+    }) as Translator;
+
+    translateMessage(spyTranslator, message, (_key, value) => value);
+    expect(forwardedParams).toBe(params);
   });
 });

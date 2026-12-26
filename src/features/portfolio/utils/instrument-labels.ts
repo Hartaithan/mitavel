@@ -1,5 +1,6 @@
 import type { ReadModelLifecycleStatus } from "@/database/models/read-model-types";
-import type { InstrumentLabels } from "@/features/portfolio/models/portfolio";
+import type { SelectOptionCollection } from "@/features/form/models/select";
+import { createSelectOptions } from "@/features/form/utils/select-options";
 import type {
   InstrumentId,
   PayoutSchedule,
@@ -8,9 +9,9 @@ import type {
 } from "@/features/projection-engine/models/instrument";
 import type { I18n } from "@/i18n/models/i18n";
 
-const resolveInstrumentDisplayName = (
-  instrument: ProjectionInstrument,
+export const formatInstrumentDisplayName = (
   i18n: I18n,
+  instrument: ProjectionInstrument,
 ): string => {
   const trimmed = instrument.name?.trim();
   if (trimmed) return trimmed;
@@ -19,16 +20,27 @@ const resolveInstrumentDisplayName = (
     : i18n.t("portfolio.card.unnamed.savingsAccount");
 };
 
-const resolveInstrumentOptionLabel = (
-  instrument: ProjectionInstrument,
+export const formatInstrumentOptionLabel = (
   i18n: I18n,
+  instrument: ProjectionInstrument,
 ): string =>
-  `${resolveInstrumentDisplayName(instrument, i18n)} (${instrument.currency})`;
+  `${formatInstrumentDisplayName(i18n, instrument)} (${instrument.currency})`;
 
-const resolveInstrumentBadgeLabel = (
+export const buildInstrumentSelectOptions = (
+  i18n: I18n,
+  instruments: readonly ProjectionInstrument[],
+): SelectOptionCollection<InstrumentId> =>
+  createSelectOptions(
+    instruments.map((item) => ({
+      value: item.id,
+      label: formatInstrumentOptionLabel(i18n, item),
+    })),
+  );
+
+export const formatInstrumentBadgeLabel = (
+  i18n: I18n,
   instrument: ProjectionInstrument,
   lifecycle: ReadModelLifecycleStatus,
-  i18n: I18n,
 ): string => {
   if (lifecycle === "planned") return i18n.t("portfolio.card.badges.planned");
   if (lifecycle === "matured") return i18n.t("portfolio.card.badges.matured");
@@ -37,10 +49,10 @@ const resolveInstrumentBadgeLabel = (
     : i18n.t("portfolio.card.badges.termDeposit");
 };
 
-const resolveInstrumentLifecycleLabel = (
+export const formatInstrumentLifecycleLabel = (
+  i18n: I18n,
   instrument: ProjectionInstrument,
   lifecycle: ReadModelLifecycleStatus,
-  i18n: I18n,
 ): string => {
   const { formatCalendarDate } = i18n.formatters;
   if (lifecycle === "planned") {
@@ -61,10 +73,10 @@ const resolveInstrumentLifecycleLabel = (
   });
 };
 
-const resolveInstrumentRoutingLabel = (
+export const formatInstrumentRoutingLabel = (
+  i18n: I18n,
   instrument: ProjectionInstrument,
   instrumentsById: ReadonlyMap<InstrumentId, ProjectionInstrument>,
-  i18n: I18n,
 ): string => {
   const { interestRouting } = instrument;
   if (interestRouting.kind === "capitalize") {
@@ -78,13 +90,13 @@ const resolveInstrumentRoutingLabel = (
     return i18n.t("portfolio.card.routing.transferMissing");
   }
   return i18n.t("portfolio.card.routing.transfer", {
-    target: resolveInstrumentDisplayName(target, i18n),
+    target: formatInstrumentDisplayName(i18n, target),
   });
 };
 
-const resolvePayoutScheduleLabel = (
-  schedule: PayoutSchedule,
+export const formatPayoutScheduleLabel = (
   i18n: I18n,
+  schedule: PayoutSchedule,
 ): string => {
   if (schedule.kind === "first_day_of_month") {
     return i18n.t("portfolio.card.payout.firstDayOfMonth");
@@ -98,38 +110,22 @@ const resolvePayoutScheduleLabel = (
   return i18n.t("portfolio.card.payout.atMaturity");
 };
 
-const resolveAccrualBasisLabel = (
-  accrualBasis: SavingsAccrualBasis,
+export const formatAccrualBasisLabel = (
   i18n: I18n,
+  accrualBasis: SavingsAccrualBasis,
 ): string =>
   accrualBasis === "daily_balance"
     ? i18n.t("portfolio.card.accrual.dailyBalance")
     : i18n.t("portfolio.card.accrual.minMonthlyBalance");
 
-const resolveInstrumentScheduleSummary = (
-  instrument: ProjectionInstrument,
+export const formatInstrumentScheduleSummary = (
   i18n: I18n,
+  instrument: ProjectionInstrument,
 ): string => {
-  const payoutLabel = resolvePayoutScheduleLabel(
-    instrument.payoutSchedule,
+  const payoutLabel = formatPayoutScheduleLabel(
     i18n,
+    instrument.payoutSchedule,
   );
   if (instrument.kind !== "savings_account") return payoutLabel;
-  return `${payoutLabel} (${resolveAccrualBasisLabel(instrument.accrualBasis, i18n)})`;
+  return `${payoutLabel} (${formatAccrualBasisLabel(i18n, instrument.accrualBasis)})`;
 };
-
-export const createInstrumentLabels = (i18n: I18n): InstrumentLabels => ({
-  displayName: (instrument) => resolveInstrumentDisplayName(instrument, i18n),
-  optionLabel: (instrument) => resolveInstrumentOptionLabel(instrument, i18n),
-  badgeLabel: (instrument, lifecycle) =>
-    resolveInstrumentBadgeLabel(instrument, lifecycle, i18n),
-  lifecycleLabel: (instrument, lifecycle) =>
-    resolveInstrumentLifecycleLabel(instrument, lifecycle, i18n),
-  routingLabel: (instrument, instrumentsById) =>
-    resolveInstrumentRoutingLabel(instrument, instrumentsById, i18n),
-  payoutScheduleLabel: (schedule) => resolvePayoutScheduleLabel(schedule, i18n),
-  accrualBasisLabel: (accrualBasis) =>
-    resolveAccrualBasisLabel(accrualBasis, i18n),
-  scheduleSummary: (instrument) =>
-    resolveInstrumentScheduleSummary(instrument, i18n),
-});

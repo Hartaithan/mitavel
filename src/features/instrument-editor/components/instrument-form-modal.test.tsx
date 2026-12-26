@@ -1,76 +1,11 @@
 import { InstrumentFormModal } from "@/features/instrument-editor/components/instrument-form-modal";
-import { createInstrumentLabels } from "@/features/portfolio/utils/instrument-labels";
+import { formatInstrumentDisplayName } from "@/features/portfolio/utils/instrument-labels";
 import { getI18n } from "@/i18n/i18n";
 import type { PortfolioSnapshot } from "@/store/models/portfolio";
 import { useSettingsStore } from "@/store/settings";
-import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-} from "@testing-library/react-native";
-import * as React from "react";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import type * as React from "react";
 import { createTermDeposit } from "../../../../tests/fixtures/instruments";
-
-interface MockAlertDialogContext {
-  readonly open: boolean;
-  readonly onOpenChange: (open: boolean) => void;
-}
-
-interface MockRootProps {
-  readonly open?: boolean;
-  readonly onOpenChange?: (open: boolean) => void;
-  readonly children?: React.ReactNode;
-}
-
-interface MockPressProps {
-  readonly onPress?: (event: unknown) => void;
-  readonly disabled?: boolean;
-  readonly children?: React.ReactNode;
-}
-
-interface MockChildrenProps {
-  readonly children?: React.ReactNode;
-}
-
-interface MockSheetModalProps {
-  readonly onRequestClose?: () => void;
-  readonly children?: React.ReactNode;
-}
-
-interface MockToggleContext {
-  readonly value?: string;
-  readonly onValueChange?: (val: string) => void;
-}
-
-interface MockToggleRootProps extends MockToggleContext {
-  readonly children?: React.ReactNode;
-}
-
-interface MockToggleItemProps {
-  readonly value: string;
-  readonly children?: React.ReactNode;
-}
-
-interface MockCollapsibleProps {
-  readonly open?: boolean;
-  readonly onOpenChange?: (open: boolean) => void;
-  readonly children?: React.ReactNode;
-}
-
-interface MockSelectFieldProps {
-  readonly label: string;
-}
-
-interface MockDateFieldProps {
-  readonly label: string;
-  readonly value: string;
-}
-
-interface MockSwitchFieldProps {
-  readonly label: string;
-}
 
 const mockAddInstrument = jest.fn();
 const mockUpdateInstrument = jest.fn();
@@ -121,133 +56,33 @@ jest.mock("@/utils/modal-close-scheduler", () => ({
   },
 }));
 
-jest.mock("@/ui/sheet-modal", () => {
-  const rn = jest.requireActual<typeof import("react-native")>("react-native");
-  return {
-    SheetModal: ({ onRequestClose, children }: MockSheetModalProps) => (
-      <rn.View>
-        <rn.Pressable
-          testID="sheet-request-close"
-          onPress={() => onRequestClose?.()}
-        />
-        {children}
-      </rn.View>
-    ),
-    SheetModalContent: ({ children }: MockChildrenProps) => (
-      <rn.View>{children}</rn.View>
-    ),
-    SheetModalHeader: ({ children }: MockChildrenProps) => (
-      <rn.View>{children}</rn.View>
-    ),
-    SheetModalTitle: ({ children }: MockChildrenProps) => (
-      <rn.Text>{children}</rn.Text>
-    ),
-    SheetModalDescription: ({ children }: MockChildrenProps) => (
-      <rn.Text>{children}</rn.Text>
-    ),
-    SheetModalClose: () => null,
-    SheetModalBody: ({ children }: MockChildrenProps) => (
-      <rn.View>{children}</rn.View>
-    ),
-    SheetModalFooter: ({ children }: MockChildrenProps) => (
-      <rn.View>{children}</rn.View>
-    ),
-  };
-});
+jest.mock("@/ui/sheet-modal", () =>
+  jest
+    .requireActual<typeof import("../../../../tests/mocks/sheet-modal")>(
+      "../../../../tests/mocks/sheet-modal",
+    )
+    .createSheetModalMock(),
+);
 
-jest.mock("@rn-primitives/alert-dialog", () => {
-  const react = jest.requireActual<typeof import("react")>("react");
-  const rn = jest.requireActual<typeof import("react-native")>("react-native");
+jest.mock("@rn-primitives/alert-dialog", () =>
+  jest
+    .requireActual<typeof import("../../../../tests/mocks/rn-primitives")>(
+      "../../../../tests/mocks/rn-primitives",
+    )
+    .createAlertDialogMock(),
+);
 
-  const Ctx = react.createContext<MockAlertDialogContext | null>(null);
+jest.mock("@/ui/bottom-sheet-surface", () =>
+  jest
+    .requireActual<typeof import("../../../../tests/mocks/sheet-modal")>(
+      "../../../../tests/mocks/sheet-modal",
+    )
+    .createBottomSheetSurfaceMock(),
+);
 
-  const useRootContext = (): MockAlertDialogContext => {
-    const value = react.useContext(Ctx);
-    if (!value) throw new Error("Missing AlertDialogCtx");
-    return value;
-  };
-
-  const Root = ({ open = false, onOpenChange, children }: MockRootProps) => (
-    <Ctx.Provider
-      value={{
-        open,
-        onOpenChange: (nextOpen) => onOpenChange?.(nextOpen),
-      }}
-    >
-      {open && children}
-    </Ctx.Provider>
-  );
-
-  const Portal = ({ children }: MockChildrenProps) => <>{children}</>;
-  const Overlay = ({ children }: MockChildrenProps) => (
-    <rn.View>{children}</rn.View>
-  );
-  const Content = ({ children }: MockChildrenProps) => (
-    <rn.View>{children}</rn.View>
-  );
-
-  const DismissButton = ({
-    onPress,
-    disabled,
-    children,
-    ...props
-  }: MockPressProps) => {
-    const { onOpenChange } = useRootContext();
-    return (
-      <rn.Pressable
-        role="button"
-        disabled={disabled}
-        onPress={(ev: unknown) => {
-          if (disabled) return;
-          onOpenChange(false);
-          onPress?.(ev);
-        }}
-        {...props}
-      >
-        {children}
-      </rn.Pressable>
-    );
-  };
-
-  const Trigger = (props: Record<string, unknown>) => (
-    <rn.Pressable {...props} />
-  );
-  const Title = (props: Record<string, unknown>) => (
-    <rn.Text role="heading" {...props} />
-  );
-  const Description = (props: Record<string, unknown>) => (
-    <rn.Text {...props} />
-  );
-
-  return {
-    Root,
-    Trigger,
-    Portal,
-    Overlay,
-    Content,
-    Action: DismissButton,
-    Cancel: DismissButton,
-    Title,
-    Description,
-    useRootContext,
-  };
-});
-
-jest.mock("@/ui/bottom-sheet-surface", () => {
-  const zIndex = jest.requireActual<typeof import("@/constants/z-index")>(
-    "@/constants/z-index",
-  );
-  return {
-    BOTTOM_SHEET_SURFACE_CLASS: "bottom-sheet-surface",
-    SHEET_BACKDROP_CLASS: "absolute inset-0 bg-black/60",
-    SHEET_BACKDROP_ENTERING: {},
-    SHEET_BACKDROP_EXITING: {},
-    getBottomSheetLayerZIndex: (layer: keyof typeof zIndex.Z_INDEX) =>
-      zIndex.Z_INDEX[layer],
-    NativeOverlayWindow: ({ children }: MockChildrenProps) => <>{children}</>,
-    NativeSheetContainer: ({ children }: MockChildrenProps) => <>{children}</>,
-  };
-});
+interface MockChildrenProps {
+  readonly children?: React.ReactNode;
+}
 
 jest.mock("@/ui/native-only-animated-view", () => ({
   NativeOnlyAnimatedView: ({ children }: MockChildrenProps) => <>{children}</>,
@@ -257,44 +92,33 @@ jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
 
-jest.mock("@rn-primitives/slot", () => ({
-  Slot: ({ children }: MockChildrenProps) => children,
-}));
+jest.mock("@rn-primitives/slot", () =>
+  jest
+    .requireActual<typeof import("../../../../tests/mocks/rn-primitives")>(
+      "../../../../tests/mocks/rn-primitives",
+    )
+    .createSlotMock(),
+);
 
-jest.mock("@rn-primitives/toggle-group", () => {
-  const react = jest.requireActual<typeof import("react")>("react");
-  const rn = jest.requireActual<typeof import("react-native")>("react-native");
-  const Ctx = react.createContext<MockToggleContext>({});
-  return {
-    Root: ({ value, onValueChange, children }: MockToggleRootProps) => (
-      <Ctx.Provider value={{ value, onValueChange }}>
-        <rn.View>{children}</rn.View>
-      </Ctx.Provider>
-    ),
-    Item: ({ value, children }: MockToggleItemProps) => {
-      const ctx = react.useContext(Ctx);
-      return (
-        <rn.Pressable role="button" onPress={() => ctx.onValueChange?.(value)}>
-          {children}
-        </rn.Pressable>
-      );
-    },
-    useRootContext: () => react.useContext(Ctx),
-    utils: {
-      getIsSelected: (rootValue: string | undefined, itemValue: string) =>
-        rootValue === itemValue,
-    },
-  };
-});
+jest.mock("@rn-primitives/toggle-group", () =>
+  jest
+    .requireActual<typeof import("../../../../tests/mocks/rn-primitives")>(
+      "../../../../tests/mocks/rn-primitives",
+    )
+    .createToggleGroupMock(),
+);
 
-jest.mock("@rn-primitives/collapsible", () => {
-  const rn = jest.requireActual<typeof import("react-native")>("react-native");
-  return {
-    Root: ({ children }: MockCollapsibleProps) => <rn.View>{children}</rn.View>,
-    Trigger: ({ children }: MockChildrenProps) => <rn.View>{children}</rn.View>,
-    Content: ({ children }: MockChildrenProps) => <rn.View>{children}</rn.View>,
-  };
-});
+jest.mock("@rn-primitives/collapsible", () =>
+  jest
+    .requireActual<typeof import("../../../../tests/mocks/rn-primitives")>(
+      "../../../../tests/mocks/rn-primitives",
+    )
+    .createCollapsibleMock(),
+);
+
+interface MockSelectFieldProps {
+  readonly label: string;
+}
 
 jest.mock("@/features/form/components/form-select-field", () => {
   const rn = jest.requireActual<typeof import("react-native")>("react-native");
@@ -307,6 +131,11 @@ jest.mock("@/features/form/components/form-select-field", () => {
   };
 });
 
+interface MockDateFieldProps {
+  readonly label: string;
+  readonly value: string;
+}
+
 jest.mock("@/features/form/components/form-date-field", () => {
   const rn = jest.requireActual<typeof import("react-native")>("react-native");
   return {
@@ -318,6 +147,10 @@ jest.mock("@/features/form/components/form-date-field", () => {
     ),
   };
 });
+
+interface MockSwitchFieldProps {
+  readonly label: string;
+}
 
 jest.mock("@/features/form/components/form-switch-field", () => {
   const rn = jest.requireActual<typeof import("react-native")>("react-native");
@@ -334,9 +167,13 @@ jest.mock("@/ui/keyboard-accessory", () => ({
   KeyboardAccessory: () => null,
 }));
 
-jest.mock("uniwind", () => ({
-  withUniwind: (Component: React.ComponentType<unknown>) => Component,
-}));
+jest.mock("uniwind", () =>
+  jest
+    .requireActual<typeof import("../../../../tests/mocks/uniwind")>(
+      "../../../../tests/mocks/uniwind",
+    )
+    .createUniwindMock(),
+);
 
 jest.mock("lucide-react-native", () => ({
   AlertCircle: () => null,
@@ -349,9 +186,7 @@ jest.mock("lucide-react-native", () => ({
 }));
 
 beforeEach(() => {
-  jest.clearAllMocks();
   scheduledCallback = undefined;
-  useSettingsStore.getState().setLocale("en");
   mockWorkingDraft = {
     calculationAnchorDate: "2026-01-01",
     horizonMonths: 12,
@@ -360,10 +195,8 @@ beforeEach(() => {
   };
 });
 
-afterEach(async () => {
-  await cleanup();
+afterEach(() => {
   scheduledCallback = undefined;
-  useSettingsStore.getState().setLocale("en");
 });
 
 describe("InstrumentFormModal", () => {
@@ -393,9 +226,8 @@ describe("InstrumentFormModal", () => {
     });
 
     const ruI18n = getI18n("ru");
-    const ruLabels = createInstrumentLabels(ruI18n);
     const expectedToast = ruI18n.t("portfolio.toast.instrumentDeleted", {
-      name: ruLabels.displayName(unnamedDeposit),
+      name: formatInstrumentDisplayName(ruI18n, unnamedDeposit),
     });
 
     expect(mockRemoveInstrument).toHaveBeenCalledWith("dep-unnamed");

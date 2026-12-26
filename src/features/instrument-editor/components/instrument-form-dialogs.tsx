@@ -4,10 +4,12 @@ import {
 } from "@/features/instrument-editor/components/instrument-form-store-context";
 import type { InstrumentReferenceSummary } from "@/features/instrument-editor/models/instrument-form";
 import { findInstrumentReferences } from "@/features/instrument-editor/utils/instrument-form-targets";
-import { createInstrumentLabels } from "@/features/portfolio/utils/instrument-labels";
+import { formatCashFlowDisplayName } from "@/features/portfolio/utils/cash-flow-display";
+import { formatInstrumentDisplayName } from "@/features/portfolio/utils/instrument-labels";
 import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";
 import { useWorkingDraft } from "@/hooks/use-portfolio";
-import { useLocalized, useT } from "@/i18n/hooks";
+import { useI18n, useT } from "@/i18n/hooks";
+import type { I18n } from "@/i18n/models/i18n";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -34,34 +36,32 @@ interface ReferenceItem {
   readonly label: string;
 }
 
-const useReferenceItems = (
+const buildReferenceItems = (
+  i18n: I18n,
   references: InstrumentReferenceSummary,
 ): readonly ReferenceItem[] => {
-  const t = useT();
-  const labels = useLocalized(createInstrumentLabels);
   const items: ReferenceItem[] = [];
   for (const source of references.routingSources) {
     items.push({
       id: `routing-${source.id}`,
-      label: t("portfolio.delete.routingReference", {
-        name: labels.displayName(source),
+      label: i18n.t("portfolio.delete.routingReference", {
+        name: formatInstrumentDisplayName(i18n, source),
       }),
     });
   }
   for (const source of references.maturitySources) {
     items.push({
       id: `maturity-${source.id}`,
-      label: t("portfolio.delete.maturityReference", {
-        name: labels.displayName(source),
+      label: i18n.t("portfolio.delete.maturityReference", {
+        name: formatInstrumentDisplayName(i18n, source),
       }),
     });
   }
   for (const rule of references.cashFlowRules) {
-    const ruleName = rule.name?.trim() || rule.id;
     items.push({
       id: `cashflow-${rule.id}`,
-      label: t("portfolio.delete.cashFlowReference", {
-        name: ruleName,
+      label: i18n.t("portfolio.delete.cashFlowReference", {
+        name: formatCashFlowDisplayName(i18n, rule),
       }),
     });
   }
@@ -118,15 +118,15 @@ interface DeleteReferencesBannerProps {
 const DeleteReferencesBanner: FC<DeleteReferencesBannerProps> = ({
   references,
 }) => {
-  const t = useT();
-  const referenceItems = useReferenceItems(references);
+  const i18n = useI18n();
+  const referenceItems = buildReferenceItems(i18n, references);
 
   return (
     <Banner variant="warning">
       <BannerIcon />
       <BannerContent>
         <BannerDescription>
-          {t("portfolio.delete.referencesWarning")}
+          {i18n.t("portfolio.delete.referencesWarning")}
         </BannerDescription>
         <View className="mt-1 gap-0.5">
           {referenceItems.map((item) => (
@@ -143,6 +143,50 @@ const DeleteReferencesBanner: FC<DeleteReferencesBannerProps> = ({
   );
 };
 
+interface DeleteInstrumentDialogBodyProps {
+  readonly instrument: ProjectionInstrument;
+  readonly onConfirmDelete: () => void;
+}
+
+const DeleteInstrumentDialogBody: FC<DeleteInstrumentDialogBodyProps> = ({
+  instrument,
+  onConfirmDelete,
+}) => {
+  const i18n = useI18n();
+  const workingDraft = useWorkingDraft();
+  const { setActiveDialog } = useInstrumentFormActions();
+
+  const references = findInstrumentReferences(workingDraft, instrument.id);
+  const displayName = formatInstrumentDisplayName(i18n, instrument);
+
+  const handleConfirmDelete = (): void => {
+    setActiveDialog("none");
+    scheduleAfterDialogClose(onConfirmDelete);
+  };
+
+  return (
+    <AlertDialogContent>
+      <AlertDialogHeader>
+        <AlertDialogTitle>{i18n.t("portfolio.delete.title")}</AlertDialogTitle>
+        <AlertDialogDescription>
+          {i18n.t("portfolio.delete.description", { name: displayName })}
+        </AlertDialogDescription>
+      </AlertDialogHeader>
+      {references.hasReferences && (
+        <DeleteReferencesBanner references={references} />
+      )}
+      <AlertDialogFooter>
+        <AlertDialogCancel>
+          <Text>{i18n.t("portfolio.delete.cancel")}</Text>
+        </AlertDialogCancel>
+        <AlertDialogAction variant="destructive" onPress={handleConfirmDelete}>
+          <Text>{i18n.t("portfolio.delete.confirm")}</Text>
+        </AlertDialogAction>
+      </AlertDialogFooter>
+    </AlertDialogContent>
+  );
+};
+
 interface DeleteInstrumentDialogProps {
   readonly instrument?: ProjectionInstrument;
   readonly onConfirmDelete: () => void;
@@ -152,55 +196,25 @@ export const DeleteInstrumentDialog: FC<DeleteInstrumentDialogProps> = ({
   instrument,
   onConfirmDelete,
 }) => {
-  const t = useT();
-  const labels = useLocalized(createInstrumentLabels);
-  const workingDraft = useWorkingDraft();
   const open = useInstrumentFormSelector(
     (state) => state.activeDialog === "delete",
   );
   const { setActiveDialog } = useInstrumentFormActions();
 
-  const shouldCompute = open && instrument !== undefined;
-  const references = shouldCompute
-    ? findInstrumentReferences(workingDraft, instrument.id)
-    : undefined;
-  const displayName = shouldCompute ? labels.displayName(instrument) : "";
+  const isOpen = open && instrument !== undefined;
 
   const handleOpenChange = (nextOpen: boolean): void => {
     setActiveDialog(nextOpen ? "delete" : "none");
   };
 
-  const handleConfirmDelete = (): void => {
-    setActiveDialog("none");
-    scheduleAfterDialogClose(onConfirmDelete);
-  };
-
   return (
-    <AlertDialog open={open} onOpenChange={handleOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{t("portfolio.delete.title")}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {t("portfolio.delete.description", { name: displayName })}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-
-        {references !== undefined && references.hasReferences && (
-          <DeleteReferencesBanner references={references} />
-        )}
-
-        <AlertDialogFooter>
-          <AlertDialogCancel>
-            <Text>{t("portfolio.delete.cancel")}</Text>
-          </AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            onPress={handleConfirmDelete}
-          >
-            <Text>{t("portfolio.delete.confirm")}</Text>
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
+    <AlertDialog open={isOpen} onOpenChange={handleOpenChange}>
+      {isOpen && (
+        <DeleteInstrumentDialogBody
+          instrument={instrument}
+          onConfirmDelete={onConfirmDelete}
+        />
+      )}
     </AlertDialog>
   );
 };
