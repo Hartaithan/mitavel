@@ -6,21 +6,44 @@ import {
 import * as CurrencyHooks from "@/hooks/use-currency";
 import { createFormatters } from "@/i18n/format";
 import {
-  getT,
-  t,
   useFormatters,
+  useI18n,
   useLocale,
   useLocaleDefinition,
+  useLocalized,
   useSetLocale,
   useT,
 } from "@/i18n/hooks";
 import { DEFAULT_LOCALE, LOCALES } from "@/i18n/locales";
+import type { I18n, LocalizedFactory } from "@/i18n/models/i18n";
+import {
+  getCurrentI18n,
+  getFormatters,
+  getLocalized,
+  getT,
+  t,
+} from "@/i18n/runtime";
 import { createTranslator } from "@/i18n/translator";
 import { useSettingsStore } from "@/store/settings";
 import { createCurrencyConverter } from "@/utils/currency-converter";
+import { act } from "@testing-library/react-native";
 import { readFileSync } from "fs";
 import path from "path";
 import { cwd } from "process";
+import { renderHookWithCount } from "./utils/render-hook";
+
+interface SnapshotFormatter {
+  readonly locale: I18n["locale"];
+  readonly formatEditWithDate: (isoDate: string) => string;
+}
+
+const createSnapshotFormatter: LocalizedFactory<SnapshotFormatter> = (
+  i18n,
+) => ({
+  locale: i18n.locale,
+  formatEditWithDate: (isoDate) =>
+    `${i18n.t("common.edit")} (${i18n.formatters.formatCalendarDate(isoDate)})`,
+});
 
 describe("useSettingsStore state and slice isolation", () => {
   it("initializes with en, RUB, and 1 USD = 90 RUB", () => {
@@ -122,8 +145,13 @@ describe("canonical portfolio scenario across currency conversion and i18n forma
     expect(typeof useLocale).toBe("function");
     expect(typeof useLocaleDefinition).toBe("function");
     expect(typeof useSetLocale).toBe("function");
+    expect(typeof useI18n).toBe("function");
     expect(typeof useT).toBe("function");
     expect(typeof useFormatters).toBe("function");
+    expect(typeof useLocalized).toBe("function");
+    expect(typeof getCurrentI18n).toBe("function");
+    expect(typeof getLocalized).toBe("function");
+    expect(typeof getFormatters).toBe("function");
     expect(typeof getT).toBe("function");
     expect(typeof t).toBe("function");
 
@@ -146,6 +174,119 @@ describe("canonical portfolio scenario across currency conversion and i18n forma
     expect(t("common.edit")).toBe("Изменить");
     expect(t("counts.instruments", { count: 2 })).toBe("2 инструмента");
     expect(t("templates.ratePerAnnum", { rate: 12.5 })).toBe("12.5% годовых");
+  });
+
+  it("updates all i18n hooks on locale switch without a React Context wrapper", async () => {
+    const localeHook = await renderHookWithCount(() => useLocale());
+    const defHook = await renderHookWithCount(() => useLocaleDefinition());
+    const setLocaleHook = await renderHookWithCount(() => useSetLocale());
+    const tHook = await renderHookWithCount(() => useT());
+    const fmtHook = await renderHookWithCount(() => useFormatters());
+    const i18nHook = await renderHookWithCount(() => useI18n());
+    const localizedHook = await renderHookWithCount(() =>
+      useLocalized(createSnapshotFormatter),
+    );
+
+    expect(localeHook.getValue()).toBe("en");
+    expect(defHook.getValue()).toBe(LOCALES.en);
+    expect(tHook.getValue()("common.edit")).toBe("Edit");
+    expect(fmtHook.getValue().formatCalendarDate("2027-04-30")).toBe(
+      "Apr 30, 2027",
+    );
+    expect(i18nHook.getValue().locale).toBe("en");
+    expect(localizedHook.getValue().formatEditWithDate("2027-04-30")).toBe(
+      "Edit (Apr 30, 2027)",
+    );
+
+    await act(() => {
+      setLocaleHook.getValue()("ru");
+    });
+
+    expect(localeHook.getValue()).toBe("ru");
+    expect(defHook.getValue()).toBe(LOCALES.ru);
+    expect(tHook.getValue()("common.edit")).toBe("Изменить");
+    expect(fmtHook.getValue().formatCalendarDate("2027-04-30")).toBe(
+      "30 апр. 2027",
+    );
+    expect(i18nHook.getValue().locale).toBe("ru");
+    expect(localizedHook.getValue().formatEditWithDate("2027-04-30")).toBe(
+      "Изменить (30 апр. 2027)",
+    );
+
+    await localeHook.unmount();
+    await defHook.unmount();
+    await setLocaleHook.unmount();
+    await tHook.unmount();
+    await fmtHook.unmount();
+    await i18nHook.unmount();
+    await localizedHook.unmount();
+  });
+
+  it("does not rerender i18n subscribers when displayCurrency or fxRates change", async () => {
+    const localeHook = await renderHookWithCount(() => useLocale());
+    const tHook = await renderHookWithCount(() => useT());
+    const fmtHook = await renderHookWithCount(() => useFormatters());
+    const i18nHook = await renderHookWithCount(() => useI18n());
+    const localizedHook = await renderHookWithCount(() =>
+      useLocalized(createSnapshotFormatter),
+    );
+
+    const initialLocale = localeHook.getValue();
+    const initialT = tHook.getValue();
+    const initialFmt = fmtHook.getValue();
+    const initialI18n = i18nHook.getValue();
+
+    const localeRenders = localeHook.getRenderCount();
+    const tRenders = tHook.getRenderCount();
+    const fmtRenders = fmtHook.getRenderCount();
+    const i18nRenders = i18nHook.getRenderCount();
+    const localizedRenders = localizedHook.getRenderCount();
+
+    await act(() => {
+      useSettingsStore.getState().setDisplayCurrency("USD");
+      useSettingsStore.getState().setFxRate("USD", "RUB", 95);
+    });
+
+    expect(localeHook.getRenderCount()).toBe(localeRenders);
+    expect(tHook.getRenderCount()).toBe(tRenders);
+    expect(fmtHook.getRenderCount()).toBe(fmtRenders);
+    expect(i18nHook.getRenderCount()).toBe(i18nRenders);
+    expect(localizedHook.getRenderCount()).toBe(localizedRenders);
+
+    expect(localeHook.getValue()).toBe(initialLocale);
+    expect(tHook.getValue()).toBe(initialT);
+    expect(fmtHook.getValue()).toBe(initialFmt);
+    expect(i18nHook.getValue()).toBe(initialI18n);
+
+    await localeHook.unmount();
+    await tHook.unmount();
+    await fmtHook.unmount();
+    await i18nHook.unmount();
+    await localizedHook.unmount();
+  });
+
+  it("preserves imperative snapshot consistency across locale changes", () => {
+    const before = getLocalized(createSnapshotFormatter);
+    expect(before.locale).toBe("en");
+    expect(before.formatEditWithDate("2027-04-30")).toBe("Edit (Apr 30, 2027)");
+
+    useSettingsStore.getState().setLocale("ru");
+
+    const i18n = getCurrentI18n();
+    const after = createSnapshotFormatter(i18n);
+
+    expect(before.formatEditWithDate("2027-04-30")).toBe("Edit (Apr 30, 2027)");
+    expect(i18n.locale).toBe("ru");
+    expect(i18n.t("common.edit")).toBe("Изменить");
+    expect(after.formatEditWithDate("2027-04-30")).toBe(
+      "Изменить (30 апр. 2027)",
+    );
+
+    expect(getCurrentI18n()).toBe(i18n);
+    expect(getLocalized(createSnapshotFormatter).locale).toBe("ru");
+    expect(getT()).toBe(i18n.t);
+    expect(getFormatters()).toBe(i18n.formatters);
+    expect(t("common.edit")).toBe("Изменить");
   });
 });
 

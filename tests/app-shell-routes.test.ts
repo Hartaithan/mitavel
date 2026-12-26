@@ -5,8 +5,8 @@ import {
 } from "@/features/app-shell/constants/navigation";
 import { en } from "@/i18n/locales/en";
 import { ru } from "@/i18n/locales/ru";
+import type { TranslationKey } from "@/i18n/models/translation";
 import { createTranslator } from "@/i18n/translator";
-import type { TranslationKey } from "@/i18n/types";
 import { existsSync, readdirSync } from "fs";
 import path from "path";
 import { cwd } from "process";

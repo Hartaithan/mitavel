@@ -1,7 +1,7 @@
 import type { FormError, FormMessageParams } from "@/features/form/models/form";
 import { isValidCalendarDate } from "@/features/projection-engine/utils/calendar-date";
-import type { LocaleFormatters } from "@/i18n/format";
-import type { TranslationKey, Translator } from "@/i18n/types";
+import type { LocaleFormatters } from "@/i18n/models/format";
+import type { TranslationKey, Translator } from "@/i18n/models/translation";
 
 type UntypedTranslator = (
   key: TranslationKey,

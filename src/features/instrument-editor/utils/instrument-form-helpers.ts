@@ -1,8 +1,5 @@
 import { CURRENCY_CODES } from "@/constants/currencies";
-import type {
-  SelectOptionCollection,
-  StaticTranslationKey,
-} from "@/features/form/models/select";
+import type { SelectOptionCollection } from "@/features/form/models/select";
 import { parsePositiveIntInput } from "@/features/form/utils/decimal-input";
 import {
   buildOptionsFromKeyMap,
@@ -41,7 +38,10 @@ import {
   addDays,
   isValidCalendarDate,
 } from "@/features/projection-engine/utils/calendar-date";
-import type { Translator } from "@/i18n/types";
+import type {
+  StaticTranslationKey,
+  Translator,
+} from "@/i18n/models/translation";
 import type { CurrencyCode } from "@/models/currency";
 
 type StaticTranslator = (key: StaticTranslationKey) => string;

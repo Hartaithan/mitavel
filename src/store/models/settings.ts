@@ -1,4 +1,4 @@
-import type { Locale } from "@/i18n/types";
+import type { Locale } from "@/i18n/models/locale";
 import type { CurrencyCode, FxRateTable } from "@/models/currency";
 import type { PayloadValidationOutcome } from "@/store/models/migrations";
 import type { PersistenceStatusSlice } from "@/store/models/persistence";

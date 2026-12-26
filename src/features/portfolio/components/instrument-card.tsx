@@ -21,9 +21,9 @@ import type {
   ProjectionInstrument,
 } from "@/features/projection-engine/models/instrument";
 import { useViewportLayout } from "@/hooks/use-viewport-layout";
-import type { LocaleFormatters } from "@/i18n/format";
 import { useFormatters, useT } from "@/i18n/hooks";
-import type { Translator } from "@/i18n/types";
+import type { LocaleFormatters } from "@/i18n/models/format";
+import type { Translator } from "@/i18n/models/translation";
 import type { CurrencyCode } from "@/models/currency";
 import type { InstrumentDraftStatus } from "@/store/models/portfolio";
 import { Card } from "@/ui/card";

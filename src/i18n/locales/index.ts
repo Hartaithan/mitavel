@@ -1,10 +1,7 @@
 import { en } from "@/i18n/locales/en";
 import { ru } from "@/i18n/locales/ru";
-import type {
-  Locale,
-  LocaleMetadata,
-  TranslationDictionary,
-} from "@/i18n/types";
+import type { Locale, LocaleMetadata } from "@/i18n/models/locale";
+import type { TranslationDictionary } from "@/i18n/models/translation";
 
 export const LOCALES = {
   en: {

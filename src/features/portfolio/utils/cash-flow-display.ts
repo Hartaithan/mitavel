@@ -9,9 +9,10 @@ import type {
 } from "@/features/projection-engine/models/cash-flow";
 import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";
 import { validateCashFlowRules } from "@/features/projection-engine/utils/cash-flow-schedule";
-import type { LocaleFormatters } from "@/i18n/format";
 import { DEFAULT_LOCALE, LOCALES } from "@/i18n/locales";
-import type { Locale, Translator } from "@/i18n/types";
+import type { LocaleFormatters } from "@/i18n/models/format";
+import type { Locale } from "@/i18n/models/locale";
+import type { Translator } from "@/i18n/models/translation";
 import { compareIds, indexById } from "@/utils/collection";
 
 // resolve trimmed rule name or localized direction fallback

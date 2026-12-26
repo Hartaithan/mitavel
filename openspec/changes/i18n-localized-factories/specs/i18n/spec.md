@@ -18,7 +18,7 @@ The localization core SHALL expose a pure, store-free `I18n` bundle (`{ locale, 
 
 ### Requirement: Imperative Store-Backed Runtime Accessors
 
-The localization runtime SHALL expose store-backed imperative accessors (`getCurrentI18n`, `getLocalized`, `t`, `getT`, `getFormatters`) decoupled from React for non-render side effects, returning the active locale's cached `I18n` bundle or factory output at call time while preserving existing hook-module exports for backwards compatibility.
+The localization runtime (`@/i18n/runtime`) SHALL serve as the single entry point for store-backed imperative accessors (`getCurrentI18n`, `getLocalized`, `t`, `getT`, `getFormatters`) decoupled from React for non-render side effects, returning the active locale's cached `I18n` bundle or factory output at call time, while `@/i18n/hooks` exposes React hooks exclusively.
 
 #### Scenario: Reading active locale in imperative side effects
 

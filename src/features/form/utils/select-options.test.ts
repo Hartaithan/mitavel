@@ -1,8 +1,8 @@
-import type { StaticTranslationKey } from "@/features/form/models/select";
 import {
   buildOptionsFromKeyMap,
   createSelectOptions,
 } from "@/features/form/utils/select-options";
+import type { StaticTranslationKey } from "@/i18n/models/translation";
 import { createTranslator } from "@/i18n/translator";
 
 type SampleOptionValue = "first" | "second" | "third";

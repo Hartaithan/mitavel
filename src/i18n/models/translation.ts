@@ -1,20 +1,5 @@
-import type { LOCALES } from "@/i18n/locales";
 import type { en } from "@/i18n/locales/en";
 import type { CurrencyCode } from "@/models/currency";
-
-export interface LocaleMetadata {
-  readonly code: string;
-  readonly tag: string;
-  readonly nativeName: string;
-  readonly firstDayOfWeek: 0 | 1;
-  readonly dayjsLocale: string;
-}
-
-export type Locale = keyof typeof LOCALES;
-
-export interface LocaleDefinition extends LocaleMetadata {
-  readonly code: Locale;
-}
 
 export type PluralCategory = Intl.LDMLPluralRule;
 
@@ -89,9 +74,16 @@ export type TranslationParams<K extends TranslationKey> =
         : never
     : never;
 
-export type Translator = <K extends TranslationKey>(
-  key: K,
-  ...args: TranslationParams<K> extends undefined
-    ? []
-    : [params: TranslationParams<K>]
-) => string;
+export type StaticTranslationKey = {
+  [K in TranslationKey]: TranslationParams<K> extends undefined ? K : never;
+}[TranslationKey];
+
+export interface Translator {
+  (key: StaticTranslationKey): string;
+  <K extends TranslationKey>(
+    key: K,
+    ...args: TranslationParams<K> extends undefined
+      ? []
+      : [params: TranslationParams<K>]
+  ): string;
+}

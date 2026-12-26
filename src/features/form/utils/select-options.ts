@@ -1,9 +1,11 @@
 import type {
   SelectOptionCollection,
   SelectOptionItem,
-  StaticTranslationKey,
 } from "@/features/form/models/select";
-import type { Translator } from "@/i18n/types";
+import type {
+  StaticTranslationKey,
+  Translator,
+} from "@/i18n/models/translation";
 
 export const createSelectOptions = <TValue extends string>(
   items: readonly SelectOptionItem<TValue>[],
@@ -18,12 +20,10 @@ export const createSelectOptions = <TValue extends string>(
   };
 };
 
-type StaticTranslator = (key: StaticTranslationKey) => string;
-
 export const translateStaticKey = (
   t: Translator,
   key: StaticTranslationKey,
-): string => (t as StaticTranslator)(key);
+): string => t(key);
 
 export const buildOptionsFromKeyMap = <TValue extends string>(
   keyMap: Readonly<Record<TValue, StaticTranslationKey>>,

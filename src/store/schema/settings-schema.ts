@@ -4,7 +4,7 @@ import {
   DEFAULT_FX_RATES,
 } from "@/constants/currencies";
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from "@/i18n/locales";
-import type { Locale } from "@/i18n/types";
+import type { Locale } from "@/i18n/models/locale";
 import type { CurrencyCode, FxRateTable } from "@/models/currency";
 import type {
   PersistedSettingsData,

@@ -1,4 +1,3 @@
-import type { StaticTranslationKey } from "@/features/form/models/select";
 import type {
   InstrumentFieldMeta,
   InstrumentFormDraft,
@@ -11,6 +10,7 @@ import type {
   SavingsAccrualBasis,
 } from "@/features/projection-engine/models/instrument";
 import type { MaturityActionKind } from "@/features/projection-engine/models/maturity";
+import type { StaticTranslationKey } from "@/i18n/models/translation";
 
 export const DEFAULT_TERM_MONTHS = 6;
 export const MAX_ANNUAL_RATE_PERCENT = 1000;

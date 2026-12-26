@@ -20,7 +20,7 @@ import {
   useWorkingDraft,
 } from "@/hooks/use-portfolio";
 import { useFormatters, useT } from "@/i18n/hooks";
-import type { Translator } from "@/i18n/types";
+import type { Translator } from "@/i18n/models/translation";
 import type { PortfolioSnapshot } from "@/store/models/portfolio";
 import { Button } from "@/ui/button";
 import {

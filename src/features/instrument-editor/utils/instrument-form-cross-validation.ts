@@ -15,7 +15,7 @@ import type { RoutingValidationError } from "@/features/projection-engine/models
 import { validateCashFlowRules } from "@/features/projection-engine/utils/cash-flow-schedule";
 import { validateMaturityActions } from "@/features/projection-engine/utils/maturity-validation";
 import { validateInterestRouting } from "@/features/projection-engine/utils/routing";
-import type { TranslationKey } from "@/i18n/types";
+import type { TranslationKey } from "@/i18n/models/translation";
 import { indexById } from "@/utils/collection";
 
 type MutableFormFieldErrors = Partial<

@@ -2,11 +2,11 @@ import type {
   CashFlowScheduleKind,
   CashFlowTargetIssueKind,
 } from "@/features/cash-flow-editor/models/cash-flow-form";
-import type { StaticTranslationKey } from "@/features/form/models/select";
 import type {
   CashFlowCadence,
   CashFlowDirection,
 } from "@/features/projection-engine/models/cash-flow";
+import type { StaticTranslationKey } from "@/i18n/models/translation";
 
 export const DIRECTION_OPTION_KEYS: Readonly<
   Record<CashFlowDirection, StaticTranslationKey>

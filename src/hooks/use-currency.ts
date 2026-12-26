@@ -1,8 +1,8 @@
+import { useFormatters } from "@/i18n/hooks";
 import type {
   FormatCurrencyOptions,
   FormattedCurrencyParts,
-} from "@/i18n/format";
-import { useFormatters } from "@/i18n/hooks";
+} from "@/i18n/models/format";
 import type {
   ConvertMoneyOptions,
   CurrencyCode,

@@ -5,7 +5,7 @@ import {
 import { getCashFlowDisplayName } from "@/features/portfolio/utils/cash-flow-display";
 import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
 import { useT } from "@/i18n/hooks";
-import type { Translator } from "@/i18n/types";
+import type { Translator } from "@/i18n/models/translation";
 import {
   AlertDialog,
   AlertDialogAction,

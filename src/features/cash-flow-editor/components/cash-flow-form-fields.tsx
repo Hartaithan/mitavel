@@ -34,7 +34,7 @@ import {
   useInstruments,
 } from "@/hooks/use-portfolio";
 import { useT } from "@/i18n/hooks";
-import type { Translator } from "@/i18n/types";
+import type { Translator } from "@/i18n/models/translation";
 import {
   Banner,
   BannerContent,

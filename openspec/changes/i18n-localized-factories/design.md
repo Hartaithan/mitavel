@@ -15,8 +15,8 @@ See `proposal.md` for motivation and scope. Currently:
 
 - Eliminate `t: Translator` parameters from all application helper functions and component-local helpers outside `src/i18n/`.
 - Provide one uniform, React-Compiler-safe mechanism (`I18n` + `useLocalized` / `getLocalized` / `getCurrentI18n`) for reusable localized presentation logic, formatting, and locale-aware sorting across React render, imperative side effects, and pure unit tests.
-- Preserve strict layer boundaries: pure utilities and factories have zero React or Zustand imports; `src/i18n/types.ts` owns all exported i18n types.
-- Preserve backwards compatibility for existing `useLocale`, `useLocaleDefinition`, `useSetLocale`, `useT`, `useFormatters`, `getT`, `getFormatters`, and `t` imports from `@/i18n/hooks`.
+- Preserve strict layer boundaries: pure utilities and factories have zero React or Zustand imports; structured type-only modules under `src/i18n/models/` own all exported i18n types.
+- Keep a single canonical entry point per layer: React hooks live exclusively in `@/i18n/hooks`, imperative store-backed accessors live exclusively in `@/i18n/runtime`, and pure bundle access lives in `@/i18n/i18n`.
 
 **Non-Goals:**
 
@@ -31,16 +31,18 @@ See `proposal.md` for motivation and scope. Currently:
 
 Split `src/i18n/` into clear responsibilities:
 
-- **`src/i18n/types.ts`** (type-only): Move `CalendarDatePreset`, `FormatCurrencyOptions`, `FormattedCurrencyParts`, `FormatNumberOptions`, `FormatPercentOptions`, and `LocaleFormatters` here from `src/i18n/format.ts`, and move existing `StaticTranslationKey` here from `src/features/form/models/select.ts` (updating all consumers in `src/features/` so only one definition exists). Add `I18n` (`{ readonly locale: Locale; readonly t: Translator; readonly formatters: LocaleFormatters }`) and `LocalizedFactory<T> = (i18n: I18n) => T`. Keep `src/i18n/format.ts` free of exported interfaces/types.
+- **`src/i18n/models/`** (structured type-only modules, replacing `src/i18n/types.ts`):
+  - `src/i18n/models/locale.ts`: `LocaleMetadata`, `Locale`, `LocaleDefinition`.
+  - `src/i18n/models/translation.ts`: `PluralCategory`, `PluralForms`, `TranslationValue`, `TranslationShape`, `TranslationDictionary`, `TranslationKey`, `TranslationParams`, `StaticTranslationKey` (moved from `src/features/form/models/select.ts`), and `Translator` (an interface with a direct `(key: StaticTranslationKey): string` call-signature overload alongside the generic parameterized signature so static keys compile with zero casts).
+  - `src/i18n/models/format.ts`: `CalendarDatePreset`, `FormatCurrencyOptions`, `FormattedCurrencyParts`, `FormatNumberOptions`, `FormatPercentOptions`, `LocaleFormatters` (moved from `src/i18n/format.ts`). Keep `src/i18n/format.ts` free of exported interfaces/types.
+  - `src/i18n/models/i18n.ts`: `I18n` (`{ readonly locale: Locale; readonly t: Translator; readonly formatters: LocaleFormatters }`) and `LocalizedFactory<T> = (i18n: I18n) => T`.
 - **`src/i18n/i18n.ts`** (pure TS, zero React/Zustand imports):
   - `getI18n(locale: Locale): I18n` caches one `I18n` bundle per `Locale` in a module `Map<Locale, I18n>`. Switching `en -> ru -> en` restores the original cached `"en"` `I18n` reference.
-  - `translateStaticKey(t: Translator, key: StaticTranslationKey): string` centralizes the single typed static-key dispatch inside `src/i18n/` so feature modules never repeat `as StaticTranslator` casts.
-- **`src/i18n/runtime.ts`** (store-backed imperative layer, zero React imports):
+- **`src/i18n/runtime.ts`** (store-backed imperative layer, zero React imports, single entry point for imperative i18n API):
   - Reads `useSettingsStore.getState().locale` directly (no mirrored `currentLocale` variable or synchronization effects).
   - Exposes `getCurrentI18n()`, `getLocalized(factory)` (`factory(getCurrentI18n())`), `getT()`, `getFormatters()`, and `t`.
-- **`src/i18n/hooks.ts`** (React hooks layer):
+- **`src/i18n/hooks.ts`** (React hooks layer, hooks only):
   - Exposes `useLocale()`, `useLocaleDefinition()`, `useSetLocale()`, `useI18n()` (`getI18n(useLocale())`), `useT()`, `useFormatters()`, and `useLocalized(factory)` (`factory(useI18n())`).
-  - Re-exports `getT`, `getFormatters`, and `t` from `@/i18n/runtime` for backwards compatibility.
 
 **Why cache only `I18n` (not factory outputs via `WeakMap`):** Caching `I18n` per locale ensures `useI18n()` returns a stable object reference whenever `locale` is unchanged. React Compiler automatically memoizes `factory(i18n)` inside `useLocalized` for stable inputs (matching `AGENTS.md`'s rule against manual memoization without profiling proof), and `useLocalized` does not need to promise cross-call factory identity or introduce hidden cache semantics. If profiling ever proves a bailout on a heavy factory, a `WeakMap` cache can be added internally inside `useLocalized` / `getLocalized` without changing any public signature.
 
@@ -81,8 +83,8 @@ This prevents mixed-language notifications when locale changes between render an
 
 - **Static select options (`src/features/form/`):**
   - Keep `SelectOptionItem<TValue>` for pre-labeled dynamic options (such as target instruments) and add `StaticSelectOptionItem<TValue> = { readonly value: TValue; readonly labelKey: StaticTranslationKey }` / `StaticSelectOptionCollection<TValue>` with a pure `createStaticSelectOptions(keyMap, values?)` (zero `t` or `I18n` parameters).
-  - `FormSelectField` accepts either `SelectOptionCollection<TValue>` or `StaticSelectOptionCollection<TValue>` and resolves `labelKey` internally via `useT()` and `translateStaticKey` from `@/i18n/i18n` so switching locale updates both the selected trigger label and option list while keeping the selected value intact.
-  - `SegmentedControl` fields (`KindSelectorField`, `DirectionField`, `ScheduleKindField`) render `{translateStaticKey(t, option.labelKey)}` directly from pure static option collections.
+  - `FormSelectField` accepts either `SelectOptionCollection<TValue>` or `StaticSelectOptionCollection<TValue>` and resolves `labelKey` internally via `useT()` (`t(option.labelKey)` using the `StaticTranslationKey` overload on `Translator`) so switching locale updates both the selected trigger label and option list while keeping the selected value intact.
+  - `SegmentedControl` fields (`KindSelectorField`, `DirectionField`, `ScheduleKindField`) render `{t(option.labelKey)}` directly from pure static option collections.
   - Remove `buildOptionsFromKeyMap` and the five static `build*Options(t)` wrappers (`buildInstrumentKindOptions`, `buildPayoutScheduleOptions`, `buildAccrualBasisOptions`, `buildInterestRoutingOptions`, `buildMaturityActionOptions`), replacing `buildPayoutScheduleOptions(kind, t)` with a pure `getPayoutScheduleOptions(kind)` returning static keyed options.
 - **Balance override domain result (`src/features/balance-override/`):**
   - Change `ApproximateSimulatedBalanceResult` in `src/features/balance-override/models/override-balance.ts` from `excludedSourceNames: readonly string[]` to `excludedSources: readonly ProjectionInstrument[]` (preserving encounter order without duplicating instrument ids).
@@ -113,12 +115,12 @@ Update the **i18n boundary** bullet in `AGENTS.md` to codify the 3-rule project 
 - **No manual factory reference cache by default** -> `useLocalized(factory)` delegates memoization to React Compiler (`factory(useI18n())`). Mitigation: keep factories lightweight (plain objects of closures), pass module-level factory functions, and add an internal `WeakMap` cache only if profiling ever proves a React Compiler bailout.
 - **Mixed-language deferred notifications** -> Mixing render-time `useT()` with handler-time `getLocalized(...)` across `requestAnimationFrame` could produce bilingual toasts if locale changes mid-flight. Mitigation: enforce single-snapshot `const i18n = getCurrentI18n()` inside submit/delete handlers and cover with a regression test.
 - **Conditional local hook invocation** -> Replacing conditional helpers like `references?.hasReferences ? buildReferenceItems(...) : []` naively with hooks would violate Rules of Hooks. Mitigation: call local hooks unconditionally (guards after hooks) or extract a conditionally rendered sub-component.
-- **Incremental migration leaves old and new styles coexisting briefly** -> Mitigation: keep `src/i18n/hooks.ts` exports backwards-compatible so every atomic task leaves `npm run check` and `npm test` green; finish with a codebase-wide verification that zero application files outside `src/i18n/` accept `t: Translator`.
+- **Incremental migration leaves old and new styles coexisting briefly** -> Mitigation: keep existing React hook exports in `src/i18n/hooks.ts` intact and migrate imperative callers to `src/i18n/runtime.ts` upfront so every atomic task leaves `npm run check` and `npm test` green; finish with a codebase-wide verification that zero application files outside `src/i18n/` accept `t: Translator`.
 - **Reanimated UI-thread worklets (future charts)** -> `useLocalized` / `Intl` / `dayjs` run on the JS thread only; chart labels remain prepared on the JS thread before passing to worklets.
 
 ## Migration Plan
 
-1. Introduce `src/i18n/i18n.ts`, `src/i18n/runtime.ts`, updated `src/i18n/types.ts` (including moved `StaticTranslationKey` and `LocaleFormatters`), `src/i18n/format.ts`, and `src/i18n/hooks.ts` with unit tests proving `en -> ru -> en` caching, store isolation, and imperative snapshot consistency.
+1. Introduce `src/i18n/models/{locale,translation,format,i18n}.ts` (replacing `src/i18n/types.ts` with an overloaded `Translator` for `StaticTranslationKey`), `src/i18n/i18n.ts`, `src/i18n/runtime.ts`, updated `src/i18n/format.ts`, and hooks-only `src/i18n/hooks.ts` with unit tests proving `en -> ru -> en` caching, store isolation, static-key type safety, import boundaries, and imperative snapshot consistency.
 2. Migrate `src/features/form/` (`select-options`, `FormSelectField`, `form-error`, `FormErrorMessage`).
 3. Migrate `src/features/portfolio/` (`instrument-labels`, `cash-flow-display`, `portfolio-header`, and portfolio components).
 4. Migrate `src/features/balance-override/` (`override-balance` domain return type + deduplicated preview/modal components).

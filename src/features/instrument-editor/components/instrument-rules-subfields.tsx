@@ -25,7 +25,7 @@ import type { InstrumentId } from "@/features/projection-engine/models/instrumen
 import type { MaturityActionKind } from "@/features/projection-engine/models/maturity";
 import { useInstruments } from "@/hooks/use-portfolio";
 import { useT } from "@/i18n/hooks";
-import type { Translator } from "@/i18n/types";
+import type { Translator } from "@/i18n/models/translation";
 import { cn } from "@/utils/styles";
 import type { FC } from "react";
 import { View } from "react-native";

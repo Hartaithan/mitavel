@@ -1,4 +1,4 @@
-import type { TranslationKey } from "@/i18n/types";
+import type { TranslationKey } from "@/i18n/models/translation";
 
 export type AppNavDestinationId =
   "overview" | "portfolio" | "maturities" | "settings";

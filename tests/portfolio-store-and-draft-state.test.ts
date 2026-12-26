@@ -9,7 +9,7 @@ import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow
 import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";
 import type { PortfolioProjectionResult } from "@/features/projection-engine/models/portfolio-projection";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
-import type { Locale } from "@/i18n/types";
+import type { Locale } from "@/i18n/models/locale";
 import type { CurrencyCode, FxRateTable } from "@/models/currency";
 import {
   DEFAULT_HORIZON_MONTHS,

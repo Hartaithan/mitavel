@@ -1,5 +1,5 @@
 import type { PortfolioLifecycleCounts } from "@/features/portfolio/models/portfolio";
-import type { Translator } from "@/i18n/types";
+import type { Translator } from "@/i18n/models/translation";
 
 const formatInstrumentCounts = (
   counts: PortfolioLifecycleCounts,

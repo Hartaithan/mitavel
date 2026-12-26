@@ -1,9 +1,9 @@
 import type { PortfolioSummaryReadModel } from "@/database/models/repository";
 import type { PortfolioLifecycleCounts } from "@/features/portfolio/models/portfolio";
 import { useViewportLayout } from "@/hooks/use-viewport-layout";
-import type { LocaleFormatters } from "@/i18n/format";
 import { useFormatters, useT } from "@/i18n/hooks";
-import type { Translator } from "@/i18n/types";
+import type { LocaleFormatters } from "@/i18n/models/format";
+import type { Translator } from "@/i18n/models/translation";
 import { Badge } from "@/ui/badge";
 import { Card } from "@/ui/card";
 import { Text } from "@/ui/text";

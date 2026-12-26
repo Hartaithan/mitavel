@@ -1,4 +1,7 @@
-import type { TranslationKey, TranslationParams } from "@/i18n/types";
+import type {
+  TranslationKey,
+  TranslationParams,
+} from "@/i18n/models/translation";
 
 export interface NumberParseSuccess {
   readonly ok: true;

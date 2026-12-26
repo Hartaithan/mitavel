@@ -1,12 +1,12 @@
 import { DEFAULT_LOCALE, DICTIONARIES, LOCALES } from "@/i18n/locales";
+import type { Locale } from "@/i18n/models/locale";
 import type {
-  Locale,
   PluralCategory,
   PluralForms,
   TranslationKey,
   TranslationValue,
   Translator,
-} from "@/i18n/types";
+} from "@/i18n/models/translation";
 
 const pluralRulesCache = new Map<string, Intl.PluralRules>();
 

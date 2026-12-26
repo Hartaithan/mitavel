@@ -5,8 +5,8 @@ import type {
   ProjectionInstrument,
   SavingsAccrualBasis,
 } from "@/features/projection-engine/models/instrument";
-import type { LocaleFormatters } from "@/i18n/format";
-import type { Translator } from "@/i18n/types";
+import type { LocaleFormatters } from "@/i18n/models/format";
+import type { Translator } from "@/i18n/models/translation";
 
 export const getInstrumentDisplayName = (
   instrument: ProjectionInstrument,
