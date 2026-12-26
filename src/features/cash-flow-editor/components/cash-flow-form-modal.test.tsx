@@ -1,7 +1,16 @@
 import { CashFlowFormModal } from "@/features/cash-flow-editor/components/cash-flow-form-modal";
+import { createCashFlowDisplay } from "@/features/portfolio/utils/cash-flow-display";
 import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
+import { getI18n } from "@/i18n/i18n";
 import type { PortfolioSnapshot } from "@/store/models/portfolio";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { useSettingsStore } from "@/store/settings";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react-native";
 import * as React from "react";
 import { createSavingsAccount } from "../../../../tests/fixtures/instruments";
 
@@ -27,6 +36,7 @@ const mockUpdateCashFlowRule = jest.fn();
 const mockRemoveCashFlowRule = jest.fn();
 const mockToastSuccess = jest.fn();
 const mockToastError = jest.fn();
+const mockScheduleAfterDialogClose = jest.fn((cb: () => void) => cb());
 
 const replenishableSavings = createSavingsAccount({
   id: "sav-1",
@@ -61,7 +71,8 @@ jest.mock("@/ui/toast", () => ({
 }));
 
 jest.mock("@/utils/modal-close-scheduler", () => ({
-  scheduleAfterDialogClose: (cb: () => void) => cb(),
+  scheduleAfterDialogClose: (cb: () => void) =>
+    mockScheduleAfterDialogClose(cb),
 }));
 
 jest.mock("@/ui/sheet-modal", () => {
@@ -290,7 +301,8 @@ jest.mock("@/features/form/components/form-select-field", () => {
       readonly options: {
         readonly items: readonly {
           readonly value: string;
-          readonly label: string;
+          readonly label?: string;
+          readonly labelKey?: string;
         }[];
       };
       readonly onValueChange: (val: string) => void;
@@ -303,7 +315,7 @@ jest.mock("@/features/form/components/form-select-field", () => {
             key={item.value}
             onPress={() => onValueChange(item.value)}
           >
-            <rn.Text>{item.label}</rn.Text>
+            <rn.Text>{item.label ?? item.labelKey}</rn.Text>
           </rn.Pressable>
         ))}
         {error !== undefined && <rn.Text>{error.key}</rn.Text>}
@@ -361,12 +373,20 @@ const existingRule: CashFlowRule = {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockScheduleAfterDialogClose.mockImplementation((cb) => cb());
+  useSettingsStore.getState().setLocale("en");
   mockWorkingDraft = {
     calculationAnchorDate: "2026-01-01",
     horizonMonths: 12,
     instruments: [replenishableSavings],
     cashFlowRules: [existingRule],
   };
+});
+
+afterEach(async () => {
+  await cleanup();
+  useSettingsStore.getState().setLocale("en");
+  mockScheduleAfterDialogClose.mockImplementation((cb) => cb());
 });
 
 describe("CashFlowFormModal", () => {
@@ -492,5 +512,51 @@ describe("CashFlowFormModal", () => {
     );
     expect(mockToastSuccess).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("formats deferred delete toast with current locale after locale switch", async () => {
+    let deferredCallback: (() => void) | undefined;
+    mockScheduleAfterDialogClose.mockImplementation((cb) => {
+      deferredCallback = cb;
+    });
+
+    const unnamedRule: CashFlowRule = {
+      id: "cf-unnamed",
+      direction: "contribution",
+      targetInstrumentId: "sav-1",
+      amount: 5_000,
+      schedule: { kind: "one_off", date: "2026-04-01" },
+    };
+    mockWorkingDraft = {
+      ...mockWorkingDraft,
+      cashFlowRules: [unnamedRule],
+    };
+    const onClose = jest.fn();
+
+    await render(
+      <CashFlowFormModal open rule={unnamedRule} onClose={onClose} />,
+    );
+
+    await fireEvent.press(screen.getByText("Delete Rule"));
+    await fireEvent.press(screen.getByText("Delete"));
+
+    expect(mockRemoveCashFlowRule).not.toHaveBeenCalled();
+    expect(deferredCallback).toBeDefined();
+
+    await act(() => {
+      useSettingsStore.getState().setLocale("ru");
+    });
+
+    await act(() => {
+      deferredCallback?.();
+    });
+
+    const ruI18n = getI18n("ru");
+    const expectedName = createCashFlowDisplay(ruI18n).displayName(unnamedRule);
+    expect(mockRemoveCashFlowRule).toHaveBeenCalledWith("cf-unnamed");
+    expect(mockToastSuccess).toHaveBeenCalledWith(
+      ruI18n.t("cashFlows.toast.deleted", { name: expectedName }),
+    );
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

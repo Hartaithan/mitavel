@@ -1,9 +1,12 @@
 import { CURRENCY_CODES } from "@/constants/currencies";
-import type { SelectOptionCollection } from "@/features/form/models/select";
+import type {
+  SelectOptionCollection,
+  StaticSelectOptionCollection,
+} from "@/features/form/models/select";
 import { parsePositiveIntInput } from "@/features/form/utils/decimal-input";
 import {
-  buildOptionsFromKeyMap,
   createSelectOptions,
+  createStaticSelectOptions,
 } from "@/features/form/utils/select-options";
 import {
   ACCRUAL_BASIS_OPTION_KEYS,
@@ -15,15 +18,18 @@ import {
   MATURITY_ACTION_OPTION_KEYS,
   MAX_PAYOUT_DAY_OF_MONTH,
   PAYOUT_SCHEDULE_OPTION_KEYS,
+  SAVINGS_PAYOUT_KINDS,
   STATIC_PAYOUT_SUMMARY_KEYS,
 } from "@/features/instrument-editor/constants/instrument-form";
 import type {
+  InstrumentFormDisplay,
   InstrumentFormError,
   InstrumentFormFieldErrors,
   RulesSummaryDraftSlice,
 } from "@/features/instrument-editor/models/instrument-form";
+import type { InstrumentLabels } from "@/features/portfolio/models/portfolio";
 import { getMinAllowedBalanceAnchorDate } from "@/features/portfolio/utils/instrument-field-validation";
-import { getInstrumentDisplayName } from "@/features/portfolio/utils/instrument-labels";
+import { createInstrumentLabels } from "@/features/portfolio/utils/instrument-labels";
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type {
   InstrumentId,
@@ -38,16 +44,8 @@ import {
   addDays,
   isValidCalendarDate,
 } from "@/features/projection-engine/utils/calendar-date";
-import type {
-  StaticTranslationKey,
-  Translator,
-} from "@/i18n/models/translation";
+import type { I18n } from "@/i18n/models/i18n";
 import type { CurrencyCode } from "@/models/currency";
-
-type StaticTranslator = (key: StaticTranslationKey) => string;
-
-const translateKey = (t: Translator, key: StaticTranslationKey): string =>
-  (t as StaticTranslator)(key);
 
 export const hasLayerTwoFieldError = (
   fieldErrors: InstrumentFormFieldErrors,
@@ -70,113 +68,130 @@ export const getFormErrorKey = (error: InstrumentFormError): string => {
   return `${error.key}:${serializedParams}`;
 };
 
-export const buildInstrumentKindOptions = (
-  t: Translator,
-): SelectOptionCollection<InstrumentKind> =>
-  buildOptionsFromKeyMap(INSTRUMENT_KIND_OPTION_KEYS, t);
+export const INSTRUMENT_KIND_OPTIONS: StaticSelectOptionCollection<InstrumentKind> =
+  createStaticSelectOptions(INSTRUMENT_KIND_OPTION_KEYS);
 
-export const buildCurrencyOptions = (
-  t: Translator,
+export const ACCRUAL_BASIS_OPTIONS: StaticSelectOptionCollection<SavingsAccrualBasis> =
+  createStaticSelectOptions(ACCRUAL_BASIS_OPTION_KEYS);
+
+export const INTEREST_ROUTING_OPTIONS: StaticSelectOptionCollection<
+  InterestRouting["kind"]
+> = createStaticSelectOptions(INTEREST_ROUTING_OPTION_KEYS);
+
+export const MATURITY_ACTION_OPTIONS: StaticSelectOptionCollection<MaturityActionKind> =
+  createStaticSelectOptions(MATURITY_ACTION_OPTION_KEYS);
+
+const TERM_DEPOSIT_PAYOUT_OPTIONS: StaticSelectOptionCollection<
+  PayoutSchedule["kind"]
+> = createStaticSelectOptions(PAYOUT_SCHEDULE_OPTION_KEYS, ALL_PAYOUT_KINDS);
+
+const SAVINGS_PAYOUT_OPTIONS: StaticSelectOptionCollection<
+  PayoutSchedule["kind"]
+> = createStaticSelectOptions(
+  PAYOUT_SCHEDULE_OPTION_KEYS,
+  SAVINGS_PAYOUT_KINDS,
+);
+
+export const getPayoutScheduleOptions = (
+  kind: InstrumentKind,
+): StaticSelectOptionCollection<PayoutSchedule["kind"]> =>
+  kind === "term_deposit"
+    ? TERM_DEPOSIT_PAYOUT_OPTIONS
+    : SAVINGS_PAYOUT_OPTIONS;
+
+interface FormDisplayContext {
+  readonly i18n: I18n;
+  readonly labels: InstrumentLabels;
+}
+
+const buildCurrencyOptionsForLocale = (
+  i18n: I18n,
 ): SelectOptionCollection<CurrencyCode> =>
   createSelectOptions(
     CURRENCY_CODES.map((code) => ({
       value: code,
-      label: `${code} - ${translateKey(t, `currencies.${code}`)}`,
+      label: `${code} - ${i18n.t(`currencies.${code}`)}`,
     })),
   );
 
-export const buildPayoutScheduleOptions = (
-  kind: InstrumentKind,
-  t: Translator,
-): SelectOptionCollection<PayoutSchedule["kind"]> => {
-  const kinds =
-    kind === "term_deposit"
-      ? ALL_PAYOUT_KINDS
-      : ALL_PAYOUT_KINDS.filter((payoutKind) => payoutKind !== "at_maturity");
-  return buildOptionsFromKeyMap(PAYOUT_SCHEDULE_OPTION_KEYS, t, kinds);
-};
-
-export const buildAccrualBasisOptions = (
-  t: Translator,
-): SelectOptionCollection<SavingsAccrualBasis> =>
-  buildOptionsFromKeyMap(ACCRUAL_BASIS_OPTION_KEYS, t);
-
-export const buildInterestRoutingOptions = (
-  t: Translator,
-): SelectOptionCollection<InterestRouting["kind"]> =>
-  buildOptionsFromKeyMap(INTEREST_ROUTING_OPTION_KEYS, t);
-
-export const buildMaturityActionOptions = (
-  t: Translator,
-): SelectOptionCollection<MaturityActionKind> =>
-  buildOptionsFromKeyMap(MATURITY_ACTION_OPTION_KEYS, t);
-
-export const buildTargetInstrumentOptions = (
+const buildTargetInstrumentOptionsForLocale = (
   instruments: readonly ProjectionInstrument[],
-  t: Translator,
+  labels: InstrumentLabels,
 ): SelectOptionCollection<InstrumentId> =>
   createSelectOptions(
     instruments.map((item) => ({
       value: item.id,
-      label: `${getInstrumentDisplayName(item, t)} (${item.currency})`,
+      label: labels.optionLabel(item),
     })),
   );
 
 const getPayoutSummaryLabel = (
   draft: RulesSummaryDraftSlice,
-  t: Translator,
+  i18n: I18n,
 ): string => {
   if (draft.payoutScheduleKind !== "day_of_month") {
-    return translateKey(
-      t,
-      STATIC_PAYOUT_SUMMARY_KEYS[draft.payoutScheduleKind],
-    );
+    return i18n.t(STATIC_PAYOUT_SUMMARY_KEYS[draft.payoutScheduleKind]);
   }
   const parsedDay = parsePositiveIntInput(draft.payoutDay);
   if (parsedDay.ok && parsedDay.value <= MAX_PAYOUT_DAY_OF_MONTH) {
-    return t("portfolio.card.payout.dayOfMonth", { day: parsedDay.value });
+    return i18n.t("portfolio.card.payout.dayOfMonth", { day: parsedDay.value });
   }
-  return t("portfolio.form.rules.payoutOptions.dayOfMonth");
+  return i18n.t("portfolio.form.rules.payoutOptions.dayOfMonth");
 };
 
 const getRoutingSummaryLabel = (
   draft: RulesSummaryDraftSlice,
   instruments: readonly ProjectionInstrument[],
-  t: Translator,
+  ctx: FormDisplayContext,
 ): string => {
   if (draft.interestRoutingKind === "capitalize") {
-    return t("portfolio.card.routing.capitalize");
+    return ctx.i18n.t("portfolio.card.routing.capitalize");
   }
   if (draft.interestRoutingKind === "withdraw") {
-    return t("portfolio.card.routing.withdraw");
+    return ctx.i18n.t("portfolio.card.routing.withdraw");
   }
   const target = instruments.find(
     (item) => item.id === draft.routingTargetInstrumentId,
   );
   if (target !== undefined) {
-    return t("portfolio.card.routing.transfer", {
-      target: getInstrumentDisplayName(target, t),
+    return ctx.i18n.t("portfolio.card.routing.transfer", {
+      target: ctx.labels.displayName(target),
     });
   }
-  return t("portfolio.form.rules.routingOptions.transfer");
+  return ctx.i18n.t("portfolio.form.rules.routingOptions.transfer");
 };
 
-export const buildRulesSummary = (
+const buildRulesSummaryForLocale = (
   draft: RulesSummaryDraftSlice,
   instruments: readonly ProjectionInstrument[],
-  t: Translator,
+  ctx: FormDisplayContext,
 ): string => {
-  const parts: string[] = [getPayoutSummaryLabel(draft, t)];
+  const parts: string[] = [getPayoutSummaryLabel(draft, ctx.i18n)];
   if (draft.kind === "savings_account") {
-    parts.push(translateKey(t, ACCRUAL_SUMMARY_KEYS[draft.accrualBasis]));
+    parts.push(ctx.i18n.t(ACCRUAL_SUMMARY_KEYS[draft.accrualBasis]));
   }
-  parts.push(getRoutingSummaryLabel(draft, instruments, t));
+  parts.push(getRoutingSummaryLabel(draft, instruments, ctx));
   parts.push(
     draft.replenishable
-      ? t("portfolio.card.capabilities.replenishable")
-      : t("portfolio.form.rules.fixedPrincipal"),
+      ? ctx.i18n.t("portfolio.card.capabilities.replenishable")
+      : ctx.i18n.t("portfolio.form.rules.fixedPrincipal"),
   );
   return parts.join(" · ");
+};
+
+export const createInstrumentFormDisplay = (
+  i18n: I18n,
+): InstrumentFormDisplay => {
+  const labels = createInstrumentLabels(i18n);
+  const ctx: FormDisplayContext = { i18n, labels };
+
+  return {
+    buildCurrencyOptions: () => buildCurrencyOptionsForLocale(i18n),
+    buildTargetInstrumentOptions: (instruments) =>
+      buildTargetInstrumentOptionsForLocale(instruments, labels),
+    buildRulesSummary: (draft, instruments) =>
+      buildRulesSummaryForLocale(draft, instruments, ctx),
+  };
 };
 
 export const resolveAnchorMinDate = (

@@ -4,11 +4,10 @@ import {
 } from "@/features/instrument-editor/components/instrument-form-store-context";
 import type { InstrumentReferenceSummary } from "@/features/instrument-editor/models/instrument-form";
 import { findInstrumentReferences } from "@/features/instrument-editor/utils/instrument-form-targets";
-import { getInstrumentDisplayName } from "@/features/portfolio/utils/instrument-labels";
+import { createInstrumentLabels } from "@/features/portfolio/utils/instrument-labels";
 import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";
 import { useWorkingDraft } from "@/hooks/use-portfolio";
-import { useT } from "@/i18n/hooks";
-import type { Translator } from "@/i18n/models/translation";
+import { useLocalized, useT } from "@/i18n/hooks";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -35,16 +34,17 @@ interface ReferenceItem {
   readonly label: string;
 }
 
-const buildReferenceItems = (
+const useReferenceItems = (
   references: InstrumentReferenceSummary,
-  t: Translator,
 ): readonly ReferenceItem[] => {
+  const t = useT();
+  const labels = useLocalized(createInstrumentLabels);
   const items: ReferenceItem[] = [];
   for (const source of references.routingSources) {
     items.push({
       id: `routing-${source.id}`,
       label: t("portfolio.delete.routingReference", {
-        name: getInstrumentDisplayName(source, t),
+        name: labels.displayName(source),
       }),
     });
   }
@@ -52,7 +52,7 @@ const buildReferenceItems = (
     items.push({
       id: `maturity-${source.id}`,
       label: t("portfolio.delete.maturityReference", {
-        name: getInstrumentDisplayName(source, t),
+        name: labels.displayName(source),
       }),
     });
   }
@@ -112,13 +112,14 @@ export const DiscardChangesDialog: FC = () => {
 };
 
 interface DeleteReferencesBannerProps {
-  readonly referenceItems: readonly ReferenceItem[];
+  readonly references: InstrumentReferenceSummary;
 }
 
 const DeleteReferencesBanner: FC<DeleteReferencesBannerProps> = ({
-  referenceItems,
+  references,
 }) => {
   const t = useT();
+  const referenceItems = useReferenceItems(references);
 
   return (
     <Banner variant="warning">
@@ -152,6 +153,7 @@ export const DeleteInstrumentDialog: FC<DeleteInstrumentDialogProps> = ({
   onConfirmDelete,
 }) => {
   const t = useT();
+  const labels = useLocalized(createInstrumentLabels);
   const workingDraft = useWorkingDraft();
   const open = useInstrumentFormSelector(
     (state) => state.activeDialog === "delete",
@@ -162,13 +164,7 @@ export const DeleteInstrumentDialog: FC<DeleteInstrumentDialogProps> = ({
   const references = shouldCompute
     ? findInstrumentReferences(workingDraft, instrument.id)
     : undefined;
-  const referenceItems =
-    references !== undefined && references.hasReferences
-      ? buildReferenceItems(references, t)
-      : [];
-  const displayName = shouldCompute
-    ? getInstrumentDisplayName(instrument, t)
-    : "";
+  const displayName = shouldCompute ? labels.displayName(instrument) : "";
 
   const handleOpenChange = (nextOpen: boolean): void => {
     setActiveDialog(nextOpen ? "delete" : "none");
@@ -189,8 +185,8 @@ export const DeleteInstrumentDialog: FC<DeleteInstrumentDialogProps> = ({
           </AlertDialogDescription>
         </AlertDialogHeader>
 
-        {referenceItems.length > 0 && (
-          <DeleteReferencesBanner referenceItems={referenceItems} />
+        {references !== undefined && references.hasReferences && (
+          <DeleteReferencesBanner references={references} />
         )}
 
         <AlertDialogFooter>

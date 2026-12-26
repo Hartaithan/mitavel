@@ -21,11 +21,10 @@ import { FormSelectField } from "@/features/form/components/form-select-field";
 import { FormTextField } from "@/features/form/components/form-text-field";
 import { FORM_LABEL_CLASS } from "@/features/form/utils/field-styles";
 import {
-  buildOptionsFromKeyMap,
   createSelectOptions,
-  translateStaticKey,
+  createStaticSelectOptions,
 } from "@/features/form/utils/select-options";
-import { getInstrumentDisplayName } from "@/features/portfolio/utils/instrument-labels";
+import { createInstrumentLabels } from "@/features/portfolio/utils/instrument-labels";
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type { CashFlowDirection } from "@/features/projection-engine/models/cash-flow";
 import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";
@@ -33,8 +32,7 @@ import {
   useCalculationAnchorDate,
   useInstruments,
 } from "@/hooks/use-portfolio";
-import { useT } from "@/i18n/hooks";
-import type { Translator } from "@/i18n/models/translation";
+import { useLocalized, useT } from "@/i18n/hooks";
 import {
   Banner,
   BannerContent,
@@ -83,16 +81,16 @@ const FormErrorsBanner: FC = () => {
   );
 };
 
+const DIRECTION_OPTIONS = createStaticSelectOptions(DIRECTION_OPTION_KEYS);
+
 const DirectionField: FC = () => {
   const t = useT();
   const instruments = useInstruments();
   const direction = useCashFlowFormStore((state) => state.draft.direction);
   const { changeDirection } = useCashFlowFormActions();
 
-  const directionOptions = buildOptionsFromKeyMap(DIRECTION_OPTION_KEYS, t);
-
   const handleDirectionSelect = (nextValue: string): void => {
-    const selected = directionOptions.getSelected(nextValue);
+    const selected = DIRECTION_OPTIONS.getSelected(nextValue);
     if (selected !== undefined) changeDirection(selected.value, instruments);
   };
 
@@ -106,9 +104,9 @@ const DirectionField: FC = () => {
           value={direction}
           onValueChange={handleDirectionSelect}
         >
-          {directionOptions.items.map((option) => (
+          {DIRECTION_OPTIONS.items.map((option) => (
             <SegmentedControlItem key={option.value} value={option.value}>
-              <Text>{option.label}</Text>
+              <Text>{t(option.labelKey)}</Text>
             </SegmentedControlItem>
           ))}
         </SegmentedControl>
@@ -157,10 +155,7 @@ const TargetNotices: FC<TargetNoticesProps> = ({
           <BannerIcon />
           <BannerContent>
             <BannerDescription>
-              {translateStaticKey(
-                t,
-                TARGET_ISSUE_BANNER_KEYS[existingTargetIssue],
-              )}
+              {t(TARGET_ISSUE_BANNER_KEYS[existingTargetIssue])}
             </BannerDescription>
           </BannerContent>
         </Banner>
@@ -169,9 +164,7 @@ const TargetNotices: FC<TargetNoticesProps> = ({
         <Banner variant="warning">
           <BannerIcon />
           <BannerContent>
-            <BannerDescription>
-              {translateStaticKey(t, noEligibleKey)}
-            </BannerDescription>
+            <BannerDescription>{t(noEligibleKey)}</BannerDescription>
           </BannerContent>
         </Banner>
       )}
@@ -220,6 +213,7 @@ const resolveExistingTargetIssue = ({
 
 const TargetInstrumentField: FC = () => {
   const t = useT();
+  const labels = useLocalized(createInstrumentLabels);
   const instruments = useInstruments();
   const calculationAnchorDate = useCalculationAnchorDate();
   const isEdit = useCashFlowFormStore((state) => state.isEdit);
@@ -243,7 +237,7 @@ const TargetInstrumentField: FC = () => {
   const targetOptions = createSelectOptions(
     eligibleTargets.map((item) => ({
       value: item.id,
-      label: `${getInstrumentDisplayName(item, t)} (${item.currency})`,
+      label: labels.optionLabel(item),
     })),
   );
 
@@ -279,10 +273,10 @@ const TargetInstrumentField: FC = () => {
   );
 };
 
-const resolveAmountLabel = (
+const useAmountLabel = (
   selectedTarget: ProjectionInstrument | undefined,
-  t: Translator,
 ): string => {
+  const t = useT();
   if (selectedTarget === undefined) return t("cashFlows.form.amountLabel");
   return t("cashFlows.form.amountLabelWithCurrency", {
     currency: selectedTarget.currency,
@@ -296,10 +290,11 @@ const AmountField: FC = () => {
   const { setField } = useCashFlowFormActions();
 
   const selectedTarget = useSelectedTargetInstrument();
+  const label = useAmountLabel(selectedTarget);
 
   return (
     <FormTextField
-      label={resolveAmountLabel(selectedTarget, t)}
+      label={label}
       value={amount}
       onChangeText={(text) => setField("amount", text)}
       placeholder={t("cashFlows.form.amountPlaceholder")}

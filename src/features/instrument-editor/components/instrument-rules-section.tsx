@@ -15,15 +15,14 @@ import {
   MaturityRulesFields,
 } from "@/features/instrument-editor/components/instrument-rules-subfields";
 import {
-  buildAccrualBasisOptions,
-  buildInterestRoutingOptions,
-  buildPayoutScheduleOptions,
-  buildRulesSummary,
-  buildTargetInstrumentOptions,
+  ACCRUAL_BASIS_OPTIONS,
+  INTEREST_ROUTING_OPTIONS,
+  createInstrumentFormDisplay,
+  getPayoutScheduleOptions,
 } from "@/features/instrument-editor/utils/instrument-form-helpers";
 import { getCompatibleRoutingTargets } from "@/features/instrument-editor/utils/instrument-form-targets";
 import { useInstruments } from "@/hooks/use-portfolio";
-import { useT } from "@/i18n/hooks";
+import { useLocalized, useT } from "@/i18n/hooks";
 import {
   Collapsible,
   CollapsibleContent,
@@ -41,7 +40,7 @@ interface FieldLayoutProps {
 }
 
 const RulesSummaryText: FC = () => {
-  const t = useT();
+  const formDisplay = useLocalized(createInstrumentFormDisplay);
   const instruments = useInstruments();
   const summarySlice = useInstrumentFormShallowSelector((state) => ({
     kind: state.draft.kind,
@@ -58,7 +57,7 @@ const RulesSummaryText: FC = () => {
       numberOfLines={1}
       className="mt-0.5 text-[11px] text-muted-foreground"
     >
-      {buildRulesSummary(summarySlice, instruments, t)}
+      {formDisplay.buildRulesSummary(summarySlice, instruments)}
     </Text>
   );
 };
@@ -82,7 +81,7 @@ const AccrualBasisField: FC<FieldLayoutProps> = ({ className }) => {
     <FormSelectField
       label={t("portfolio.form.rules.accrualBasisLabel")}
       value={accrualBasis}
-      options={buildAccrualBasisOptions(t)}
+      options={ACCRUAL_BASIS_OPTIONS}
       placeholder={t("portfolio.form.rules.accrualBasisLabel")}
       onValueChange={changeAccrualBasis}
       description={description}
@@ -114,7 +113,7 @@ const PayoutScheduleField: FC<FieldLayoutProps> = ({ className }) => {
     <FormSelectField
       label={t("portfolio.form.rules.payoutScheduleLabel")}
       value={payoutScheduleKind}
-      options={buildPayoutScheduleOptions(kind, t)}
+      options={getPayoutScheduleOptions(kind)}
       placeholder={t("portfolio.form.rules.payoutScheduleLabel")}
       onValueChange={(nextKind) => setField("payoutScheduleKind", nextKind)}
       disabled={isMinMonthlyBalance}
@@ -162,7 +161,7 @@ const InterestRoutingField: FC<FieldLayoutProps> = ({ className }) => {
     <FormSelectField
       label={t("portfolio.form.rules.interestRoutingLabel")}
       value={interestRoutingKind}
-      options={buildInterestRoutingOptions(t)}
+      options={INTEREST_ROUTING_OPTIONS}
       placeholder={t("portfolio.form.rules.interestRoutingLabel")}
       onValueChange={(nextKind) => setField("interestRoutingKind", nextKind)}
       error={error}
@@ -174,6 +173,7 @@ const InterestRoutingField: FC<FieldLayoutProps> = ({ className }) => {
 
 const RoutingTargetField: FC<FieldLayoutProps> = ({ className }) => {
   const t = useT();
+  const formDisplay = useLocalized(createInstrumentFormDisplay);
   const instruments = useInstruments();
   const id = useInstrumentFormSelector((state) => state.id);
   const currency = useInstrumentFormSelector((state) => state.draft.currency);
@@ -185,9 +185,8 @@ const RoutingTargetField: FC<FieldLayoutProps> = ({ className }) => {
   );
   const { setField } = useInstrumentFormActions();
 
-  const targetOptions = buildTargetInstrumentOptions(
+  const targetOptions = formDisplay.buildTargetInstrumentOptions(
     getCompatibleRoutingTargets({ instruments, currentId: id, currency }),
-    t,
   );
   const emptyDescription =
     targetOptions.items.length === 0

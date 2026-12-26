@@ -8,6 +8,7 @@ import type {
   InterestRouting,
   PayoutSchedule,
   SavingsAccrualBasis,
+  SavingsPayoutSchedule,
 } from "@/features/projection-engine/models/instrument";
 import type { MaturityActionKind } from "@/features/projection-engine/models/maturity";
 import type { StaticTranslationKey } from "@/i18n/models/translation";
@@ -165,10 +166,16 @@ export const INSTRUMENT_KIND_OPTION_KEYS = {
   savings_account: "portfolio.form.kind.savings",
 } as const satisfies Readonly<Record<InstrumentKind, StaticTranslationKey>>;
 
-export const PAYOUT_SCHEDULE_OPTION_KEYS = {
+export const SAVINGS_PAYOUT_OPTION_KEYS = {
   first_day_of_month: "portfolio.form.rules.payoutOptions.firstDayOfMonth",
   last_day_of_month: "portfolio.form.rules.payoutOptions.lastDayOfMonth",
   day_of_month: "portfolio.form.rules.payoutOptions.dayOfMonth",
+} as const satisfies Readonly<
+  Record<SavingsPayoutSchedule["kind"], StaticTranslationKey>
+>;
+
+export const PAYOUT_SCHEDULE_OPTION_KEYS = {
+  ...SAVINGS_PAYOUT_OPTION_KEYS,
   at_maturity: "portfolio.form.rules.payoutOptions.atMaturity",
 } as const satisfies Readonly<
   Record<PayoutSchedule["kind"], StaticTranslationKey>
@@ -213,3 +220,8 @@ export const ACCRUAL_SUMMARY_KEYS = {
 export const ALL_PAYOUT_KINDS: readonly PayoutSchedule["kind"][] = Object.keys(
   PAYOUT_SCHEDULE_OPTION_KEYS,
 ) as readonly PayoutSchedule["kind"][];
+
+export const SAVINGS_PAYOUT_KINDS: readonly SavingsPayoutSchedule["kind"][] =
+  Object.keys(
+    SAVINGS_PAYOUT_OPTION_KEYS,
+  ) as readonly SavingsPayoutSchedule["kind"][];

@@ -26,6 +26,12 @@ const resolveInstrumentDisplayName = (
   i18n: I18n,
 ): string => getInstrumentDisplayName(instrument, i18n.t);
 
+const resolveInstrumentOptionLabel = (
+  instrument: ProjectionInstrument,
+  i18n: I18n,
+): string =>
+  `${resolveInstrumentDisplayName(instrument, i18n)} (${instrument.currency})`;
+
 const resolveInstrumentBadgeLabel = (
   instrument: ProjectionInstrument,
   lifecycle: ReadModelLifecycleStatus,
@@ -121,6 +127,7 @@ const resolveInstrumentScheduleSummary = (
 
 export const createInstrumentLabels = (i18n: I18n): InstrumentLabels => ({
   displayName: (instrument) => resolveInstrumentDisplayName(instrument, i18n),
+  optionLabel: (instrument) => resolveInstrumentOptionLabel(instrument, i18n),
   badgeLabel: (instrument, lifecycle) =>
     resolveInstrumentBadgeLabel(instrument, lifecycle, i18n),
   lifecycleLabel: (instrument, lifecycle) =>

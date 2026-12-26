@@ -16,7 +16,7 @@ import {
   getFormErrorKey,
   hasDependentFormError,
 } from "@/features/instrument-editor/utils/instrument-form-helpers";
-import { getInstrumentDisplayName } from "@/features/portfolio/utils/instrument-labels";
+import { createInstrumentLabels } from "@/features/portfolio/utils/instrument-labels";
 import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";
 import { useDisplayCurrency } from "@/hooks/use-currency";
 import {
@@ -25,7 +25,7 @@ import {
   useWorkingDraft,
 } from "@/hooks/use-portfolio";
 import { useT } from "@/i18n/hooks";
-import type { Translator } from "@/i18n/models/translation";
+import { getCurrentI18n } from "@/i18n/runtime";
 import {
   Banner,
   BannerContent,
@@ -130,10 +130,10 @@ const InstrumentFormFooter: FC<InstrumentFormFooterProps> = ({ onSubmit }) => {
   );
 };
 
-const resolveInstrumentFormTitle = (
+const useInstrumentFormTitle = (
   instrument: ProjectionInstrument | undefined,
-  t: Translator,
 ): string => {
+  const t = useT();
   if (instrument === undefined) return t("portfolio.form.addTitle");
   if (instrument.name !== undefined && instrument.name.trim().length > 0) {
     return t("portfolio.form.editTitleWithName", {
@@ -151,13 +151,12 @@ const InstrumentFormHeader: FC<InstrumentFormHeaderProps> = ({
   instrument,
 }) => {
   const t = useT();
+  const title = useInstrumentFormTitle(instrument);
 
   return (
     <SheetModalHeader className="flex-row items-start justify-between gap-3">
       <View className="min-w-0 flex-1 gap-1">
-        <SheetModalTitle>
-          {resolveInstrumentFormTitle(instrument, t)}
-        </SheetModalTitle>
+        <SheetModalTitle>{title}</SheetModalTitle>
         <SheetModalDescription>
           {t("portfolio.form.subtitle")}
         </SheetModalDescription>
@@ -179,7 +178,6 @@ const InstrumentFormSession: FC<InstrumentFormSessionProps> = ({
   instrument,
   onClose,
 }) => {
-  const t = useT();
   const calculationAnchorDate = useCalculationAnchorDate();
   const displayCurrency = useDisplayCurrency();
   const workingDraft = useWorkingDraft();
@@ -210,6 +208,8 @@ const InstrumentFormSession: FC<InstrumentFormSessionProps> = ({
     const toastKey = isEdit
       ? "portfolio.toast.instrumentUpdated"
       : "portfolio.toast.instrumentCreated";
+    const i18n = getCurrentI18n();
+    const labels = createInstrumentLabels(i18n);
     try {
       if (isEdit) {
         updateInstrument(result.instrument);
@@ -217,25 +217,28 @@ const InstrumentFormSession: FC<InstrumentFormSessionProps> = ({
         addInstrument(result.instrument);
       }
       toast.success(
-        t(toastKey, { name: getInstrumentDisplayName(result.instrument, t) }),
+        i18n.t(toastKey, { name: labels.displayName(result.instrument) }),
       );
       onClose();
     } catch {
-      toast.error(t("portfolio.toast.saveFailed"));
+      toast.error(i18n.t("portfolio.toast.saveFailed"));
     }
   };
 
   const handleConfirmDelete = (): void => {
     if (instrument === undefined) return;
-    const displayName = getInstrumentDisplayName(instrument, t);
+    const i18n = getCurrentI18n();
+    const labels = createInstrumentLabels(i18n);
     try {
       removeInstrument(instrument.id);
       toast.success(
-        t("portfolio.toast.instrumentDeleted", { name: displayName }),
+        i18n.t("portfolio.toast.instrumentDeleted", {
+          name: labels.displayName(instrument),
+        }),
       );
       onClose();
     } catch {
-      toast.error(t("portfolio.toast.saveFailed"));
+      toast.error(i18n.t("portfolio.toast.saveFailed"));
     }
   };
 

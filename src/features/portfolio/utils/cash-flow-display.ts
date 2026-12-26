@@ -12,7 +12,10 @@ import type { ProjectionInstrument } from "@/features/projection-engine/models/i
 import { validateCashFlowRules } from "@/features/projection-engine/utils/cash-flow-schedule";
 import { LOCALES } from "@/i18n/locales";
 import type { I18n } from "@/i18n/models/i18n";
-import type { StaticTranslationKey, Translator } from "@/i18n/models/translation";
+import type {
+  StaticTranslationKey,
+  Translator,
+} from "@/i18n/models/translation";
 import { compareIds, indexById } from "@/utils/collection";
 
 // temporary compatibility wrapper until section 4 completes

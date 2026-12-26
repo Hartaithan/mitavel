@@ -22,6 +22,7 @@ export interface PortfolioLifecycleCounts {
 
 export interface InstrumentLabels {
   readonly displayName: (instrument: ProjectionInstrument) => string;
+  readonly optionLabel: (instrument: ProjectionInstrument) => string;
   readonly badgeLabel: (
     instrument: ProjectionInstrument,
     lifecycle: ReadModelLifecycleStatus,

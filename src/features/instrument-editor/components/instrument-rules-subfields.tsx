@@ -14,8 +14,8 @@ import {
 } from "@/features/instrument-editor/components/instrument-form-store-context";
 import type { GetCompatibleMaturityTargetsParams } from "@/features/instrument-editor/models/instrument-form";
 import {
-  buildMaturityActionOptions,
-  buildTargetInstrumentOptions,
+  MATURITY_ACTION_OPTIONS,
+  createInstrumentFormDisplay,
 } from "@/features/instrument-editor/utils/instrument-form-helpers";
 import {
   getCompatibleMaturityTransferTargets,
@@ -24,8 +24,7 @@ import {
 import type { InstrumentId } from "@/features/projection-engine/models/instrument";
 import type { MaturityActionKind } from "@/features/projection-engine/models/maturity";
 import { useInstruments } from "@/hooks/use-portfolio";
-import { useT } from "@/i18n/hooks";
-import type { Translator } from "@/i18n/models/translation";
+import { useLocalized, useT } from "@/i18n/hooks";
 import { cn } from "@/utils/styles";
 import type { FC } from "react";
 import { View } from "react-native";
@@ -42,31 +41,29 @@ const SWITCH_FIELD_CLASS = cn(
 const EMPTY_TARGET_OPTIONS: SelectOptionCollection<InstrumentId> =
   createSelectOptions([]);
 
-const resolveMaturityTargetOptions = (
+const useMaturityTargetOptions = (
   actionKind: MaturityActionKind,
   params: GetCompatibleMaturityTargetsParams,
-  t: Translator,
 ): SelectOptionCollection<InstrumentId> => {
+  const formDisplay = useLocalized(createInstrumentFormDisplay);
   if (actionKind === "rollover") {
-    return buildTargetInstrumentOptions(
+    return formDisplay.buildTargetInstrumentOptions(
       getCompatibleRolloverTargets(params),
-      t,
     );
   }
   if (actionKind === "transfer") {
-    return buildTargetInstrumentOptions(
+    return formDisplay.buildTargetInstrumentOptions(
       getCompatibleMaturityTransferTargets(params),
-      t,
     );
   }
   return EMPTY_TARGET_OPTIONS;
 };
 
-const getEmptyMaturityTargetsHint = (
+const useEmptyMaturityTargetsHint = (
   actionKind: MaturityActionKind,
   targetCount: number,
-  t: Translator,
 ): string | undefined => {
+  const t = useT();
   if (targetCount > 0) return undefined;
   if (actionKind === "rollover") {
     return t("portfolio.form.rules.noCompatibleRolloverTargets");
@@ -88,7 +85,7 @@ const MaturityActionField: FC<FieldLayoutProps> = ({ className }) => {
     <FormSelectField
       label={t("portfolio.form.rules.maturityActionLabel")}
       value={maturityActionKind}
-      options={buildMaturityActionOptions(t)}
+      options={MATURITY_ACTION_OPTIONS}
       placeholder={t("portfolio.form.rules.maturityActionLabel")}
       onValueChange={(nextAction) => setField("maturityActionKind", nextAction)}
       error={error}
@@ -117,10 +114,15 @@ const MaturityTargetField: FC<FieldLayoutProps> = ({ className }) => {
   );
   const { setField } = useInstrumentFormActions();
 
-  const targetOptions = resolveMaturityTargetOptions(
+  const targetOptions = useMaturityTargetOptions(actionKind, {
+    instruments,
+    currentId: id,
+    currency,
+    maturityDate,
+  });
+  const emptyHint = useEmptyMaturityTargetsHint(
     actionKind,
-    { instruments, currentId: id, currency, maturityDate },
-    t,
+    targetOptions.items.length,
   );
 
   return (
@@ -133,11 +135,7 @@ const MaturityTargetField: FC<FieldLayoutProps> = ({ className }) => {
         setField("maturityTargetInstrumentId", nextTarget)
       }
       disabled={targetOptions.items.length === 0}
-      description={getEmptyMaturityTargetsHint(
-        actionKind,
-        targetOptions.items.length,
-        t,
-      )}
+      description={emptyHint}
       error={error}
       triggerClassName={FORM_CARD_SURFACE_CLASS}
       className={className}

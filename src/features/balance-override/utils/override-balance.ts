@@ -1,7 +1,6 @@
 import type {
   BalanceOverrideValidationResult,
   ComputeSimulatedBalanceParams,
-  FallbackSourceNameResolver,
   OverrideAnchorDateBounds,
   OverrideDeltaPreview,
   SimulatedBalanceResult,
@@ -35,23 +34,13 @@ const DELTA_DECIMAL_DIGITS = 10;
 
 interface SanitizedSnapshotResult {
   readonly sanitizedSnapshot: PortfolioSnapshot;
-  readonly excludedSourceNames: readonly string[];
+  readonly excludedSources: readonly ProjectionInstrument[];
 }
 
 interface MutableOverrideFieldErrors {
   actualBalance?: FormError;
   balanceAnchorDate?: FormError;
 }
-
-const resolveSourceDisplayName = (
-  instrument: ProjectionInstrument,
-  fallbackSourceName?: FallbackSourceNameResolver,
-): string => {
-  const trimmed = instrument.name?.trim();
-  if (trimmed !== undefined && trimmed.length > 0) return trimmed;
-  if (fallbackSourceName !== undefined) return fallbackSourceName(instrument);
-  return instrument.id;
-};
 
 const addIncomingEdge = (
   edges: Map<InstrumentId, ProjectionInstrument[]>,
@@ -123,7 +112,6 @@ const sanitizeSnapshotForTargetDate = (
   snapshot: PortfolioSnapshot,
   instrumentId: InstrumentId,
   targetDate: CalendarDate,
-  fallbackSourceName?: FallbackSourceNameResolver,
 ): SanitizedSnapshotResult => {
   const upstreamIds = findUpstreamSourceIds(
     snapshot.instruments,
@@ -132,24 +120,22 @@ const sanitizeSnapshotForTargetDate = (
   );
   const retainedInstruments: ProjectionInstrument[] = [];
   const excludedIds = new Set<InstrumentId>();
-  const excludedSourceNames: string[] = [];
+  const excludedSources: ProjectionInstrument[] = [];
 
   for (const entry of snapshot.instruments) {
     if (entry.id === instrumentId) {
       retainedInstruments.push(entry);
       continue;
     }
-    if (entry.balanceAnchorDate > targetDate || entry.startDate > targetDate) {
+    if (entry.startDate > targetDate) {
       excludedIds.add(entry.id);
-      if (
-        entry.startDate <= targetDate &&
-        entry.balanceAnchorDate > targetDate &&
-        upstreamIds.has(entry.id)
-      ) {
-        const displayName = resolveSourceDisplayName(entry, fallbackSourceName);
-        if (!excludedSourceNames.includes(displayName)) {
-          excludedSourceNames.push(displayName);
-        }
+      continue;
+    }
+    if (entry.balanceAnchorDate > targetDate) {
+      const isNewExcludedId = !excludedIds.has(entry.id);
+      excludedIds.add(entry.id);
+      if (isNewExcludedId && upstreamIds.has(entry.id)) {
+        excludedSources.push(entry);
       }
       continue;
     }
@@ -164,7 +150,7 @@ const sanitizeSnapshotForTargetDate = (
         (rule) => !excludedIds.has(rule.targetInstrumentId),
       ),
     },
-    excludedSourceNames,
+    excludedSources,
   };
 };
 
@@ -172,7 +158,6 @@ export const computeSimulatedBalanceOnDate = ({
   snapshot,
   instrumentId,
   targetDate,
-  fallbackSourceName,
 }: ComputeSimulatedBalanceParams): SimulatedBalanceResult => {
   const validTargetDate = assertCalendarDate(targetDate, "targetDate");
   const instrument = snapshot.instruments.find(
@@ -190,13 +175,11 @@ export const computeSimulatedBalanceOnDate = ({
   }
 
   // strip future-anchored instruments and orphaned cash-flow rules before roll-forward
-  const { sanitizedSnapshot, excludedSourceNames } =
-    sanitizeSnapshotForTargetDate(
-      snapshot,
-      instrumentId,
-      validTargetDate,
-      fallbackSourceName,
-    );
+  const { sanitizedSnapshot, excludedSources } = sanitizeSnapshotForTargetDate(
+    snapshot,
+    instrumentId,
+    validTargetDate,
+  );
 
   // roll sanitized snapshot forward to targetDate using openingSnapshot as simulated balance
   const projection = runNativePortfolioProjection({
@@ -216,8 +199,8 @@ export const computeSimulatedBalanceOnDate = ({
   }
 
   const balance = normalizeZero(openingEntry.balance);
-  if (excludedSourceNames.length > 0) {
-    return { kind: "approximate", balance, excludedSourceNames };
+  if (excludedSources.length > 0) {
+    return { kind: "approximate", balance, excludedSources };
   }
   return { kind: "exact", balance };
 };

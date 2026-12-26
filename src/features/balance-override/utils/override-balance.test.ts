@@ -190,7 +190,7 @@ describe("computeSimulatedBalanceOnDate", () => {
     });
   });
 
-  it("returns approximate result with excluded incoming interest source names", () => {
+  it("returns approximate result with excluded incoming interest sources in encounter order", () => {
     const targetSavings = createSavingsAccount({
       id: "sav-target",
       balance: 50_000,
@@ -218,29 +218,16 @@ describe("computeSimulatedBalanceOnDate", () => {
       calculationAnchorDate: "2026-11-15",
     });
 
-    const withFallback = computeSimulatedBalanceOnDate({
-      snapshot,
-      instrumentId: "sav-target",
-      targetDate: "2026-11-01",
-      fallbackSourceName: () => "Unnamed Term Deposit",
-    });
-
-    expect(withFallback).toEqual({
-      kind: "approximate",
-      balance: 50_000,
-      excludedSourceNames: ["Bank B Deposit", "Unnamed Term Deposit"],
-    });
-
-    const withoutFallback = computeSimulatedBalanceOnDate({
+    const result = computeSimulatedBalanceOnDate({
       snapshot,
       instrumentId: "sav-target",
       targetDate: "2026-11-01",
     });
 
-    expect(withoutFallback).toEqual({
+    expect(result).toEqual({
       kind: "approximate",
       balance: 50_000,
-      excludedSourceNames: ["Bank B Deposit", "dep-unnamed"],
+      excludedSources: [newerNamedFeeder, newerUnnamedFeeder],
     });
   });
 
@@ -284,7 +271,7 @@ describe("computeSimulatedBalanceOnDate", () => {
     ).toEqual({
       kind: "approximate",
       balance: 50_000,
-      excludedSourceNames: ["Matured Feeder"],
+      excludedSources: [maturedNewerAnchored],
     });
 
     const snapshotWithFutureMat = createSnapshot({
@@ -348,7 +335,7 @@ describe("computeSimulatedBalanceOnDate", () => {
     expect(result).toEqual({
       kind: "approximate",
       balance: 50_000,
-      excludedSourceNames: ["Deposit A"],
+      excludedSources: [depositA],
     });
   });
 

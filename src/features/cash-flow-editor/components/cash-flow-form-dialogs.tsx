@@ -2,10 +2,9 @@ import {
   useCashFlowFormActions,
   useCashFlowFormStore,
 } from "@/features/cash-flow-editor/components/cash-flow-form-store-context";
-import { getCashFlowDisplayName } from "@/features/portfolio/utils/cash-flow-display";
+import { createCashFlowDisplay } from "@/features/portfolio/utils/cash-flow-display";
 import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
-import { useT } from "@/i18n/hooks";
-import type { Translator } from "@/i18n/models/translation";
+import { useLocalized, useT } from "@/i18n/hooks";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -63,14 +62,15 @@ export const DiscardChangesDialog: FC = () => {
   );
 };
 
-const resolveDeleteDescription = (
+const useDeleteDescription = (
   open: boolean,
   rule: CashFlowRule | undefined,
-  t: Translator,
 ): string | null => {
+  const t = useT();
+  const cashFlowDisplay = useLocalized(createCashFlowDisplay);
   if (!open || rule === undefined) return null;
   return t("cashFlows.delete.description", {
-    name: getCashFlowDisplayName(rule, t),
+    name: cashFlowDisplay.displayName(rule),
   });
 };
 
@@ -87,7 +87,7 @@ export const DeleteCashFlowDialog: FC<DeleteCashFlowDialogProps> = ({
   const open = useCashFlowFormStore((state) => state.activeDialog === "delete");
   const { setActiveDialog } = useCashFlowFormActions();
 
-  const description = resolveDeleteDescription(open, rule, t);
+  const description = useDeleteDescription(open, rule);
 
   const handleOpenChange = (nextOpen: boolean): void => {
     setActiveDialog(nextOpen ? "delete" : "none");

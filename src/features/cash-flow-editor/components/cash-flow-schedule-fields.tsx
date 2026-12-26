@@ -11,7 +11,7 @@ import { FormDateField } from "@/features/form/components/form-date-field";
 import { FormSelectField } from "@/features/form/components/form-select-field";
 import { FormTextField } from "@/features/form/components/form-text-field";
 import { FORM_LABEL_CLASS } from "@/features/form/utils/field-styles";
-import { buildOptionsFromKeyMap } from "@/features/form/utils/select-options";
+import { createStaticSelectOptions } from "@/features/form/utils/select-options";
 import { isValidCalendarDate } from "@/features/projection-engine/utils/calendar-date";
 import { useT } from "@/i18n/hooks";
 import { Button } from "@/ui/button";
@@ -21,6 +21,11 @@ import { Text } from "@/ui/text";
 import type { FC } from "react";
 import { View } from "react-native";
 
+const SCHEDULE_KIND_OPTIONS = createStaticSelectOptions(
+  SCHEDULE_KIND_OPTION_KEYS,
+);
+const CADENCE_OPTIONS = createStaticSelectOptions(CADENCE_OPTION_KEYS);
+
 const ScheduleKindField: FC = () => {
   const t = useT();
   const scheduleKind = useCashFlowFormStore(
@@ -28,13 +33,8 @@ const ScheduleKindField: FC = () => {
   );
   const { changeScheduleKind } = useCashFlowFormActions();
 
-  const scheduleKindOptions = buildOptionsFromKeyMap(
-    SCHEDULE_KIND_OPTION_KEYS,
-    t,
-  );
-
   const handleScheduleKindSelect = (nextValue: string): void => {
-    const selected = scheduleKindOptions.getSelected(nextValue);
+    const selected = SCHEDULE_KIND_OPTIONS.getSelected(nextValue);
     if (selected !== undefined) changeScheduleKind(selected.value);
   };
 
@@ -48,9 +48,9 @@ const ScheduleKindField: FC = () => {
           value={scheduleKind}
           onValueChange={handleScheduleKindSelect}
         >
-          {scheduleKindOptions.items.map((option) => (
+          {SCHEDULE_KIND_OPTIONS.items.map((option) => (
             <SegmentedControlItem key={option.value} value={option.value}>
-              <Text>{option.label}</Text>
+              <Text>{t(option.labelKey)}</Text>
             </SegmentedControlItem>
           ))}
         </SegmentedControl>
@@ -81,13 +81,11 @@ const CadenceField: FC = () => {
   const error = useCashFlowFormStore((state) => state.fieldErrors.cadence);
   const { changeCadence } = useCashFlowFormActions();
 
-  const cadenceOptions = buildOptionsFromKeyMap(CADENCE_OPTION_KEYS, t);
-
   return (
     <FormSelectField
       label={t("cashFlows.cadence.label")}
       value={cadence}
-      options={cadenceOptions}
+      options={CADENCE_OPTIONS}
       placeholder={t("cashFlows.cadence.label")}
       onValueChange={changeCadence}
       error={error}

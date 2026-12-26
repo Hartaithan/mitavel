@@ -99,6 +99,16 @@ describe("instrument labels factory", () => {
     ]);
   });
 
+  it("formats select option labels with localized display name and currency", () => {
+    expect(labelsEn.optionLabel(NAMED_DEPOSIT)).toBe("Bank A Deposit (RUB)");
+    expect(labelsEn.optionLabel(UNNAMED_SAVINGS)).toBe(
+      "Unnamed Savings Account (USD)",
+    );
+    expect(labelsRu.optionLabel(UNNAMED_SAVINGS)).toBe(
+      "Накопительный счет без названия (USD)",
+    );
+  });
+
   it("formats badge labels across lifecycle statuses and instrument kinds", () => {
     expect(labelsEn.badgeLabel(NAMED_DEPOSIT, "active")).toBe("Term Deposit");
     expect(labelsEn.badgeLabel(UNNAMED_SAVINGS, "active")).toBe("Savings");

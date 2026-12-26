@@ -4,6 +4,7 @@ import type {
   FieldValidationResult as SharedFieldValidationResult,
   NumberParseResult as SharedNumberParseResult,
 } from "@/features/form/models/form";
+import type { SelectOptionCollection } from "@/features/form/models/select";
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
 import type {
@@ -175,3 +176,14 @@ export type InstrumentFormStore = InstrumentFormStoreState &
   InstrumentFormStoreActions;
 
 export type InstrumentFormStoreApi = StoreApi<InstrumentFormStore>;
+
+export interface InstrumentFormDisplay {
+  readonly buildCurrencyOptions: () => SelectOptionCollection<CurrencyCode>;
+  readonly buildTargetInstrumentOptions: (
+    instruments: readonly ProjectionInstrument[],
+  ) => SelectOptionCollection<InstrumentId>;
+  readonly buildRulesSummary: (
+    draft: RulesSummaryDraftSlice,
+    instruments: readonly ProjectionInstrument[],
+  ) => string;
+}

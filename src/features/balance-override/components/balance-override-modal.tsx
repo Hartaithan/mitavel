@@ -11,7 +11,7 @@ import {
 } from "@/features/balance-override/utils/override-balance";
 import { FormDateField } from "@/features/form/components/form-date-field";
 import { FormTextField } from "@/features/form/components/form-text-field";
-import { getInstrumentDisplayName } from "@/features/portfolio/utils/instrument-labels";
+import { createInstrumentLabels } from "@/features/portfolio/utils/instrument-labels";
 import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";
 import { isValidCalendarDate } from "@/features/projection-engine/utils/calendar-date";
 import {
@@ -19,8 +19,8 @@ import {
   usePortfolioActions,
   useWorkingDraft,
 } from "@/hooks/use-portfolio";
-import { useFormatters, useT } from "@/i18n/hooks";
-import type { Translator } from "@/i18n/models/translation";
+import { useFormatters, useLocalized, useT } from "@/i18n/hooks";
+import { getCurrentI18n } from "@/i18n/runtime";
 import type { PortfolioSnapshot } from "@/store/models/portfolio";
 import { Button } from "@/ui/button";
 import {
@@ -44,7 +44,6 @@ interface ResolveSimulatedBalanceParams {
   readonly instrument: ProjectionInstrument;
   readonly balanceAnchorDate: string;
   readonly bounds: OverrideAnchorDateBounds | undefined;
-  readonly t: Translator;
 }
 
 const resolveSimulatedBalance = ({
@@ -52,7 +51,6 @@ const resolveSimulatedBalance = ({
   instrument,
   balanceAnchorDate,
   bounds,
-  t,
 }: ResolveSimulatedBalanceParams): SimulatedBalanceResult | undefined => {
   if (bounds === undefined) return undefined;
   if (!isValidCalendarDate(balanceAnchorDate)) return undefined;
@@ -70,7 +68,6 @@ const resolveSimulatedBalance = ({
     snapshot,
     instrumentId: instrument.id,
     targetDate: balanceAnchorDate,
-    fallbackSourceName: (source) => getInstrumentDisplayName(source, t),
   });
 };
 
@@ -88,6 +85,7 @@ const BalanceOverrideBody: FC<BalanceOverrideBodyProps> = ({
   const { overrideInstrumentBalance } = usePortfolioActions();
   const t = useT();
   const { formatNumber } = useFormatters();
+  const labels = useLocalized(createInstrumentLabels);
 
   const [actualBalanceInput, setActualBalanceInput] = useState("");
   const [balanceAnchorDate, setBalanceAnchorDate] = useState<string>(
@@ -103,9 +101,8 @@ const BalanceOverrideBody: FC<BalanceOverrideBodyProps> = ({
     instrument,
     balanceAnchorDate,
     bounds,
-    t,
   });
-  const instrumentName = getInstrumentDisplayName(instrument, t);
+  const instrumentName = labels.displayName(instrument);
   const rateLabel = t("templates.ratePerAnnum", {
     rate: formatNumber(instrument.annualRate * 100, {
       minimumFractionDigits: 1,
@@ -144,6 +141,9 @@ const BalanceOverrideBody: FC<BalanceOverrideBodyProps> = ({
       return;
     }
 
+    const i18n = getCurrentI18n();
+    const submitLabels = createInstrumentLabels(i18n);
+
     try {
       overrideInstrumentBalance(
         instrument.id,
@@ -151,13 +151,13 @@ const BalanceOverrideBody: FC<BalanceOverrideBodyProps> = ({
         validation.balanceAnchorDate,
       );
       toast.success(
-        t("portfolio.toast.balanceOverridden", {
-          name: instrumentName,
+        i18n.t("portfolio.toast.balanceOverridden", {
+          name: submitLabels.displayName(instrument),
         }),
       );
       onClose();
     } catch {
-      toast.error(t("portfolio.toast.saveFailed"));
+      toast.error(i18n.t("portfolio.toast.saveFailed"));
     }
   };
 

@@ -9,15 +9,13 @@ import { createInitialInstrumentFormState } from "@/features/instrument-editor/u
 import { isInstrumentDraftDirty } from "@/features/instrument-editor/utils/instrument-form-equality";
 import { parseSavingsPayout } from "@/features/instrument-editor/utils/instrument-form-field-parsers";
 import {
-  buildAccrualBasisOptions,
-  buildCurrencyOptions,
-  buildInstrumentKindOptions,
-  buildInterestRoutingOptions,
-  buildMaturityActionOptions,
-  buildPayoutScheduleOptions,
-  buildRulesSummary,
-  buildTargetInstrumentOptions,
+  ACCRUAL_BASIS_OPTIONS,
+  INSTRUMENT_KIND_OPTIONS,
+  INTEREST_ROUTING_OPTIONS,
+  MATURITY_ACTION_OPTIONS,
+  createInstrumentFormDisplay,
   getFormErrorKey,
+  getPayoutScheduleOptions,
   hasDependentFormError,
   hasLayerTwoFieldError,
   resolveAnchorMinDate,
@@ -40,7 +38,7 @@ import { isPlannedFormDraft } from "@/features/instrument-editor/utils/instrumen
 import * as engineValidation from "@/features/projection-engine/engine/validation";
 import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
 import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";
-import { createTranslator } from "@/i18n/translator";
+import { getI18n } from "@/i18n/i18n";
 import type { PortfolioSnapshot } from "@/store/models/portfolio";
 import {
   CANONICAL_ANCHOR_DATE,
@@ -1256,28 +1254,22 @@ describe("instrument-form-helpers", () => {
     ).toBe("portfolio.validation.maturityTargetUnavailable:date=2027-01-15");
   });
 
-  it("builds pure localized select options without global translator state", () => {
-    const enT = createTranslator("en");
-    const ruT = createTranslator("ru");
+  it("exposes static keyed select options and localized form display helpers", () => {
+    const enI18n = getI18n("en");
+    const ruI18n = getI18n("ru");
+    const enDisplay = createInstrumentFormDisplay(enI18n);
+    const ruDisplay = createInstrumentFormDisplay(ruI18n);
 
-    const kindOptions = buildInstrumentKindOptions(enT);
-    expect(kindOptions.items.map((item) => item.value)).toEqual([
+    expect(INSTRUMENT_KIND_OPTIONS.items.map((item) => item.value)).toEqual([
       "term_deposit",
       "savings_account",
     ]);
-    expect(kindOptions.getSelected("savings_account")?.label).toBe(
-      enT("portfolio.form.kind.savings"),
-    );
-
-    const ruCurrencyOptions = buildCurrencyOptions(ruT);
-    expect(ruCurrencyOptions.getSelected("RUB")?.label).toBe(
-      `RUB - ${ruT("currencies.RUB")}`,
-    );
+    expect(
+      INSTRUMENT_KIND_OPTIONS.getSelected("savings_account")?.labelKey,
+    ).toBe("portfolio.form.kind.savings");
 
     expect(
-      buildPayoutScheduleOptions("term_deposit", enT).items.map(
-        (item) => item.value,
-      ),
+      getPayoutScheduleOptions("term_deposit").items.map((item) => item.value),
     ).toEqual([
       "first_day_of_month",
       "last_day_of_month",
@@ -1285,34 +1277,66 @@ describe("instrument-form-helpers", () => {
       "at_maturity",
     ]);
     expect(
-      buildPayoutScheduleOptions("savings_account", enT).items.map(
+      getPayoutScheduleOptions("savings_account").items.map(
         (item) => item.value,
       ),
     ).toEqual(["first_day_of_month", "last_day_of_month", "day_of_month"]);
 
-    expect(
-      buildAccrualBasisOptions(enT).items.map((item) => item.value),
-    ).toEqual(["daily_balance", "min_monthly_balance"]);
-    expect(
-      buildInterestRoutingOptions(enT).items.map((item) => item.value),
-    ).toEqual(["capitalize", "transfer", "withdraw"]);
-    expect(
-      buildMaturityActionOptions(enT).items.map((item) => item.value),
-    ).toEqual(["withdraw", "transfer", "rollover"]);
+    expect(ACCRUAL_BASIS_OPTIONS.items.map((item) => item.value)).toEqual([
+      "daily_balance",
+      "min_monthly_balance",
+    ]);
+    expect(INTEREST_ROUTING_OPTIONS.items.map((item) => item.value)).toEqual([
+      "capitalize",
+      "transfer",
+      "withdraw",
+    ]);
+    expect(MATURITY_ACTION_OPTIONS.items.map((item) => item.value)).toEqual([
+      "withdraw",
+      "transfer",
+      "rollover",
+    ]);
+
+    expect(enDisplay.buildCurrencyOptions().getSelected("USD")?.label).toBe(
+      `USD - ${enI18n.t("currencies.USD")}`,
+    );
+    expect(ruDisplay.buildCurrencyOptions().getSelected("RUB")?.label).toBe(
+      `RUB - ${ruI18n.t("currencies.RUB")}`,
+    );
 
     const savTarget = createSavingsAccount({
       id: "sav-target",
       name: "Main Savings",
       currency: "RUB",
     });
-    const targetOptions = buildTargetInstrumentOptions([savTarget], enT);
-    expect(targetOptions.items).toEqual([
+    const unnamedSavings = createSavingsAccount({
+      id: "sav-unnamed",
+      name: undefined,
+      currency: "RUB",
+    });
+    expect(
+      enDisplay.buildTargetInstrumentOptions([savTarget, unnamedSavings]).items,
+    ).toEqual([
       { value: "sav-target", label: "Main Savings (RUB)" },
+      {
+        value: "sav-unnamed",
+        label: `${enI18n.t("portfolio.card.unnamed.savingsAccount")} (RUB)`,
+      },
+    ]);
+    expect(
+      ruDisplay.buildTargetInstrumentOptions([unnamedSavings]).items,
+    ).toEqual([
+      {
+        value: "sav-unnamed",
+        label: `${ruI18n.t("portfolio.card.unnamed.savingsAccount")} (RUB)`,
+      },
     ]);
   });
 
   it("builds rules summaries and resolves anchor/maturity minimum dates", () => {
-    const enT = createTranslator("en");
+    const enDisplay = createInstrumentFormDisplay(getI18n("en"));
+    const ruI18n = getI18n("ru");
+    const ruDisplay = createInstrumentFormDisplay(ruI18n);
     const target = createSavingsAccount({
       id: "sav-1",
       name: "Reserve",
@@ -1323,8 +1347,15 @@ describe("instrument-form-helpers", () => {
       createId: () => "dep-sum",
     }).draft;
 
-    expect(buildRulesSummary(baseDeposit, [target], enT)).toBe(
+    expect(enDisplay.buildRulesSummary(baseDeposit, [target])).toBe(
       "Last day of month · Withdraws to idle cash · Fixed principal",
+    );
+    expect(ruDisplay.buildRulesSummary(baseDeposit, [target])).toBe(
+      [
+        ruI18n.t("portfolio.card.payout.lastDayOfMonth"),
+        ruI18n.t("portfolio.card.routing.withdraw"),
+        ruI18n.t("portfolio.form.rules.fixedPrincipal"),
+      ].join(" · "),
     );
 
     const savingsTransfer: InstrumentFormDraft = {
@@ -1341,7 +1372,7 @@ describe("instrument-form-helpers", () => {
       routingTargetInstrumentId: "sav-1",
       replenishable: true,
     };
-    expect(buildRulesSummary(savingsTransfer, [target], enT)).toBe(
+    expect(enDisplay.buildRulesSummary(savingsTransfer, [target])).toBe(
       "Day 15 of month · Min monthly balance · Transfers to Reserve · Replenishable",
     );
 
@@ -1350,7 +1381,7 @@ describe("instrument-form-helpers", () => {
       payoutDay: "99",
       routingTargetInstrumentId: "missing",
     };
-    expect(buildRulesSummary(missingTransferTarget, [target], enT)).toBe(
+    expect(enDisplay.buildRulesSummary(missingTransferTarget, [target])).toBe(
       "Day of month · Min monthly balance · Transfer to target · Replenishable",
     );
 

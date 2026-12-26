@@ -14,7 +14,7 @@ export interface ExactSimulatedBalanceResult {
 export interface ApproximateSimulatedBalanceResult {
   readonly kind: "approximate";
   readonly balance: number;
-  readonly excludedSourceNames: readonly string[];
+  readonly excludedSources: readonly ProjectionInstrument[];
 }
 
 export interface UnavailableBeforeAnchorResult {
@@ -31,15 +31,10 @@ export interface OverrideDeltaPreview {
   readonly delta: number;
 }
 
-export type FallbackSourceNameResolver = (
-  instrument: ProjectionInstrument,
-) => string;
-
 export interface ComputeSimulatedBalanceParams {
   readonly snapshot: PortfolioSnapshot;
   readonly instrumentId: InstrumentId;
   readonly targetDate: CalendarDate;
-  readonly fallbackSourceName?: FallbackSourceNameResolver;
 }
 
 export interface OverrideAnchorDateBounds {

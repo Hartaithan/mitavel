@@ -12,7 +12,7 @@ import {
   useInstrumentFormSelector,
 } from "@/features/instrument-editor/components/instrument-form-store-context";
 import {
-  buildInstrumentKindOptions,
+  INSTRUMENT_KIND_OPTIONS,
   resolveAnchorMinDate,
   resolveMaturityMinDate,
 } from "@/features/instrument-editor/utils/instrument-form-helpers";
@@ -47,10 +47,8 @@ const KindSelectorField: FC = () => {
   const { changeKind } = useInstrumentFormActions();
   const kind = useInstrumentFormSelector((state) => state.draft.kind);
 
-  const kindOptions = buildInstrumentKindOptions(t);
-
   const handleKindSelect = (nextValue: string): void => {
-    const selected = kindOptions.getSelected(nextValue);
+    const selected = INSTRUMENT_KIND_OPTIONS.getSelected(nextValue);
     if (selected !== undefined) changeKind(selected.value);
   };
 
@@ -70,9 +68,9 @@ const KindSelectorField: FC = () => {
       </View>
       <FormFieldControl>
         <SegmentedControl value={kind} onValueChange={handleKindSelect}>
-          {kindOptions.items.map((option) => (
+          {INSTRUMENT_KIND_OPTIONS.items.map((option) => (
             <SegmentedControlItem key={option.value} value={option.value}>
-              <Text>{option.label}</Text>
+              <Text>{t(option.labelKey)}</Text>
             </SegmentedControlItem>
           ))}
         </SegmentedControl>
