@@ -25,6 +25,8 @@ export type FormError = {
     : { readonly key: K; readonly params: TranslationParams<K> };
 }[TranslationKey];
 
+export type FormErrorFormatter = (error: FormError) => string;
+
 export interface FieldValidationSuccess<T> {
   readonly ok: true;
   readonly value: T;
