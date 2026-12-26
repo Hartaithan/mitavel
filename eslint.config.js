@@ -6,14 +6,29 @@ module.exports = defineConfig([
   expo,
   prettier,
   globalIgnores([
-    "dist/**",
+    // build & runtime outputs
     ".expo/**",
-    ".local/**",
+    "dist/**",
+    "web-build/**",
+    "coverage/**",
+    // native build artifacts
     "android/**",
     "ios/**",
-    "coverage/**",
+    ".kotlin/**",
+    // local & tooling directories
+    ".local/**",
+    ".codegraph/**",
+    ".impeccable/**",
+    ".vscode/**",
+    // static assets, mockups & docs
+    "assets/**",
+    "design/**",
+    "docs/**",
+    "openspec/**",
+    // generated files
     "expo-env.d.ts",
     "src/uniwind-types.d.ts",
+    "src/database/schema/generated-ddl.ts",
   ]),
   {
     rules: {

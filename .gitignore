@@ -1,13 +1,17 @@
 # dependencies
 node_modules/
 
-# Expo
+# expo & build outputs
 .expo/
 dist/
 web-build/
+
+# generated files
 expo-env.d.ts
 
-# Native
+# generated native folders & artifacts
+/ios
+/android
 .kotlin/
 *.orig.*
 *.jks
@@ -16,7 +20,7 @@ expo-env.d.ts
 *.key
 *.mobileprovision
 
-# Metro
+# metro
 .metro-health-check*
 
 # debug
@@ -24,7 +28,7 @@ npm-debug.*
 yarn-debug.*
 yarn-error.*
 
-# macOS
+# os & certs
 .DS_Store
 *.pem
 
@@ -37,8 +41,7 @@ yarn-error.*
 # testing
 coverage/
 
-example
-
-# generated native folders
-/ios
-/android
+# local & tooling directories
+.local/
+.codegraph/
+.impeccable/
