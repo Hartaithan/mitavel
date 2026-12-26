@@ -4,10 +4,7 @@ import type {
   StaticSelectOptionCollection,
   StaticSelectOptionItem,
 } from "@/features/form/models/select";
-import type {
-  StaticTranslationKey,
-  Translator,
-} from "@/i18n/models/translation";
+import type { StaticTranslationKey } from "@/i18n/models/translation";
 
 interface KeyedOptionItem {
   readonly value: string;
@@ -54,23 +51,4 @@ export const createStaticSelectOptions = <TValue extends string>(
     }),
   );
   return createOptionCollection(items);
-};
-
-export const translateStaticKey = (
-  t: Translator,
-  key: StaticTranslationKey,
-): string => t(key);
-
-export const buildOptionsFromKeyMap = <TValue extends string>(
-  keyMap: Readonly<Record<TValue, StaticTranslationKey>>,
-  t: Translator,
-  values?: readonly TValue[],
-): SelectOptionCollection<TValue> => {
-  const orderedValues: readonly TValue[] =
-    values ?? (Object.keys(keyMap) as TValue[]);
-  const items = orderedValues.map((value) => ({
-    value,
-    label: translateStaticKey(t, keyMap[value]),
-  }));
-  return createSelectOptions(items);
 };

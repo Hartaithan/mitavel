@@ -7,24 +7,17 @@ import type {
   SavingsAccrualBasis,
 } from "@/features/projection-engine/models/instrument";
 import type { I18n } from "@/i18n/models/i18n";
-import type { Translator } from "@/i18n/models/translation";
-
-// temporary compatibility wrapper until section 4 completes
-export const getInstrumentDisplayName = (
-  instrument: ProjectionInstrument,
-  t: Translator,
-): string => {
-  const trimmed = instrument.name?.trim();
-  if (trimmed) return trimmed;
-  return instrument.kind === "term_deposit"
-    ? t("portfolio.card.unnamed.termDeposit")
-    : t("portfolio.card.unnamed.savingsAccount");
-};
 
 const resolveInstrumentDisplayName = (
   instrument: ProjectionInstrument,
   i18n: I18n,
-): string => getInstrumentDisplayName(instrument, i18n.t);
+): string => {
+  const trimmed = instrument.name?.trim();
+  if (trimmed) return trimmed;
+  return instrument.kind === "term_deposit"
+    ? i18n.t("portfolio.card.unnamed.termDeposit")
+    : i18n.t("portfolio.card.unnamed.savingsAccount");
+};
 
 const resolveInstrumentOptionLabel = (
   instrument: ProjectionInstrument,

@@ -1,10 +1,8 @@
 import {
-  buildOptionsFromKeyMap,
   createSelectOptions,
   createStaticSelectOptions,
 } from "@/features/form/utils/select-options";
 import type { StaticTranslationKey } from "@/i18n/models/translation";
-import { createTranslator } from "@/i18n/translator";
 
 type SampleOptionValue = "first" | "second" | "third";
 
@@ -98,45 +96,5 @@ describe("createStaticSelectOptions", () => {
     expect(() =>
       createStaticSelectOptions(SAMPLE_KEY_MAP, ["first", "second", "first"]),
     ).toThrow(RangeError);
-  });
-});
-
-describe("buildOptionsFromKeyMap", () => {
-  it("translates all keys in en and ru locales", () => {
-    const enT = createTranslator("en");
-    const ruT = createTranslator("ru");
-
-    const enOptions = buildOptionsFromKeyMap(SAMPLE_KEY_MAP, enT);
-    const ruOptions = buildOptionsFromKeyMap(SAMPLE_KEY_MAP, ruT);
-
-    expect(enOptions.items).toEqual([
-      { value: "first", label: enT("common.save") },
-      { value: "second", label: enT("common.cancel") },
-      { value: "third", label: enT("common.delete") },
-    ]);
-    expect(ruOptions.items).toEqual([
-      { value: "first", label: ruT("common.save") },
-      { value: "second", label: ruT("common.cancel") },
-      { value: "third", label: ruT("common.delete") },
-    ]);
-    expect(enOptions.getSelected("second")).toEqual({
-      value: "second",
-      label: enT("common.cancel"),
-    });
-  });
-
-  it("respects optional values subset and ordering", () => {
-    const enT = createTranslator("en");
-
-    const subset = buildOptionsFromKeyMap(SAMPLE_KEY_MAP, enT, [
-      "third",
-      "first",
-    ]);
-
-    expect(subset.items).toEqual([
-      { value: "third", label: enT("common.delete") },
-      { value: "first", label: enT("common.save") },
-    ]);
-    expect(subset.getSelected("second")).toBeUndefined();
   });
 });

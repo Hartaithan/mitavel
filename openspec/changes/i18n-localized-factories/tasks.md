@@ -20,4 +20,4 @@
 
 ## 5. Legacy Export Cleanup and Full Verification
 
-- [ ] 5.1 Remove transitional legacy helpers (`buildOptionsFromKeyMap` and `translateStaticKey` from `src/features/form/utils/select-options.ts`, and any remaining legacy `getInstrumentDisplayName` / `getCashFlowDisplayName` wrappers from `src/features/portfolio/utils/`), update `src/features/form/utils/select-options.test.ts`, verify that zero application files under `src/` outside `src/i18n/` declare `t: Translator` parameters, and run full static and test verification (`npm run check` and `npm test`)
+- [x] 5.1 Remove transitional legacy helpers (`buildOptionsFromKeyMap` and `translateStaticKey` from `src/features/form/utils/select-options.ts`, and any remaining legacy `getInstrumentDisplayName` / `getCashFlowDisplayName` wrappers from `src/features/portfolio/utils/`), update `src/features/form/utils/select-options.test.ts`, verify that zero application files under `src/` outside `src/i18n/` declare `t: Translator` parameters, and run full static and test verification (`npm run check` and `npm test`)

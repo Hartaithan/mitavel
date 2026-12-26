@@ -12,26 +12,16 @@ import type { ProjectionInstrument } from "@/features/projection-engine/models/i
 import { validateCashFlowRules } from "@/features/projection-engine/utils/cash-flow-schedule";
 import { LOCALES } from "@/i18n/locales";
 import type { I18n } from "@/i18n/models/i18n";
-import type {
-  StaticTranslationKey,
-  Translator,
-} from "@/i18n/models/translation";
+import type { StaticTranslationKey } from "@/i18n/models/translation";
 import { compareIds, indexById } from "@/utils/collection";
 
-// temporary compatibility wrapper until section 4 completes
-export const getCashFlowDisplayName = (
-  rule: CashFlowRule,
-  t: Translator,
-): string => {
+const resolveCashFlowDisplayName = (rule: CashFlowRule, i18n: I18n): string => {
   const trimmed = rule.name?.trim();
   if (trimmed) return trimmed;
   return rule.direction === "contribution"
-    ? t("cashFlows.row.unnamedContribution")
-    : t("cashFlows.row.unnamedWithdrawal");
+    ? i18n.t("cashFlows.row.unnamedContribution")
+    : i18n.t("cashFlows.row.unnamedWithdrawal");
 };
-
-const resolveCashFlowDisplayName = (rule: CashFlowRule, i18n: I18n): string =>
-  getCashFlowDisplayName(rule, i18n.t);
 
 const CADENCE_LABEL_KEYS: Readonly<
   Record<CashFlowCadence, StaticTranslationKey>
