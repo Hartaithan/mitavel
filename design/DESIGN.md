@@ -1,148 +1,90 @@
-# Mitavel Design System - Nocturnal Cobalt
+# Mitavel Design System
 
-> [!NOTE]
-> This specification is the authoritative visual and UX reference for Mitavel across iOS, Android, and Web. All color and gradient values live in [`design/tokens.css`](./tokens.css) as the single source of truth.
+This guide describes the four interactive HTML references in [mockups](./mockups/) and how to translate their design to Expo on iOS, Android and Web. The mockups use synthetic data for Bank A through Bank F. The application and the HTML references share [tokens.css](./tokens.css). Screen implementation and feature availability in Expo follow the roadmap and OpenSpec.
 
-## 1. Visual Direction ("Nocturnal Cobalt")
+## 1. Visual direction
 
-Mitavel uses a calm nocturnal fintech visual language designed for clarity over fixed-income projections without visual noise:
+The current balance and the projection occupy one continuous surface. A near-black canvas warms to burnt orange behind the plot. A thin, light line separates the nominal value from the darker copper area below it. On a phone the curve reaches both screen edges. On desktop it fills the forecast column beside a quieter panel of controls.
 
-- **Obsidian Depth, Not Pure Black**: Deep slate-obsidian backgrounds (`#07090F`) eliminate OLED harshness while giving crisp separation between canvas, inset wells, cards, and elevated popovers.
-- **Focused Cobalt Luminance**: A single saturated cobalt-periwinkle hero card and soft atmospheric top radial glow anchor hierarchy on the primary projection KPIs, while secondary cards stay quiet with hairline borders.
-- **High-Contrast Inverse Active Pills**: Active filter tabs and horizon selectors use inverse white (`#F8FAFC` fill, `#07090F` text) for instant scannability.
-- **Dark-Only Policy**: Mitavel is strictly dark-only (`userInterfaceStyle: "dark"` in `app.json`). Light themes, adaptive system theme tracking, and theme switchers are out of scope for MVP.
-- **Single-Source Token Architecture**:
-  - `design/tokens.css` defines plain CSS `:root` `--token-*` custom properties with zero `@import` or Tailwind/Uniwind directives.
-  - `src/global.css` imports `../design/tokens.css` and maps semantic `--color-*` tokens inside `@theme static` so Uniwind preserves every variable in its runtime store.
-  - Non-class consumers (Expo Router `ThemeProvider`, `Calendar` arrow `tintColor`, `react-native-svg` chart props, and `lucide-react-native` icon props) read values via Uniwind `useCSSVariable("--color-...")`.
-  - No duplicate TypeScript color maps (`src/constants/theme.ts` must not exist). The sole static native exception is `app.json` (`expo-splash-screen.backgroundColor: "#07090F"`), read before JS/CSS initializes.
+- Keep screen titles compact. Place forecast dates and instrument counts next to their context.
+- Separate recurring ledger entries with hairlines. Reserve a filled surface for a group the user operates on, such as a rollover comparison, cash flow rules or an editor.
+- Use ivory for the selected range and chart readout, deep orange for the primary action and a warm tint for the active destination. Keep the nominal curve the same color in both directions. Use status colors for risk, unsaved changes and destructive decisions.
+- Keep the interface dark across all three platforms. Respect safe areas, font scaling and reduced motion.
 
----
+## 2. Color and surface roles
 
-## 2. Color System & Token Reference
+`design/tokens.css` is the only palette. It exposes plain `:root` variables without imports or theme directives. `src/global.css` maps the same names to Uniwind's `@theme static`. Read colors for Expo navigation, icons, calendar and SVG props with `useCSSVariable`. Do not copy the palette into TypeScript. The splash background in `app.json` is a static native resource outside the lifetime of these tokens.
 
-### Surfaces & Canvas Hierarchy
+| Token suffix after `--token-`                                                             | Application                                                                                           |
+| ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `background`, `sidebar`                                                                   | Full-width canvas and fallback rail surface. The mockup rail is transparent over the shared backdrop. |
+| `card`, `card-foreground`                                                                 | Grouped actions, comparison details, chart readouts, preset lists                                     |
+| `surface-inset`                                                                           | Recessed tracks and supporting surfaces such as the inline calendar                                   |
+| `popover`, `popover-foreground`                                                           | Modal and sheet surfaces above the workspace                                                          |
+| `secondary`, `secondary-foreground`, `muted`, `accent`, `accent-foreground`               | Quiet buttons, inactive switches and hover feedback                                                   |
+| `foreground`, `foreground-secondary`                                                      | Main financial values, headings, supporting values                                                    |
+| `muted-foreground`, `subtle-foreground`                                                   | Labels, dates and axis ticks                                                                          |
+| `border`, `border-subtle`, `input`                                                        | Group dividers, ledger rules and stronger field boundaries                                            |
+| `primary`, `primary-foreground`                                                           | Burnt orange action with dark text and icons                                                          |
+| `chip-active`, `chip-active-foreground`                                                   | Selected range or type, with dark text on ivory                                                       |
+| `ring`                                                                                    | Keyboard focus, highlighted links and month headings on the dark timeline                             |
+| `chart-after-tax`, `chart-inflation`, `chart-expenses`                                    | Blue After-Tax, lilac real yield and yellow expense target across plots and controls                  |
+| `positive`, `positive-muted`                                                              | Green gains and preserved income                                                                      |
+| `negative`, `negative-muted`                                                              | Cool rose for a loss, validation error or unplanned drop in income                                    |
+| `warning`, `warning-muted`                                                                | Lemon yellow on dark olive for a partial shortfall, pending decision or unsaved change                |
+| `destructive`, `destructive-foreground`                                                   | Carmine with white text for confirming a reset or replacement of saved data                           |
+| `glass-surface`, `glass-surface-native`, `glass-tooltip`, `glass-border`, `glass-control` | Navigation over moving content, preview and notifications                                             |
+| `hero-decimal`, `hero-action`, `hero-action-border`                                       | Secondary digits, selected navigation tint and emphasis                                               |
+| `glow-*`, `hero-start`, `hero-mid`, `hero-end`, `hero-border`                             | Reflected light in the header, summary surfaces and the projection backdrop                           |
+| `scrollbar-thumb`, `scrollbar-thumb-hover`                                                | Scrollable surfaces                                                                                   |
 
-| CSS Token                      | Uniwind Variable               | Value     | Role & Usage                                                    |
-| :----------------------------- | :----------------------------- | :-------- | :-------------------------------------------------------------- |
-| `--token-background`           | `--color-background`           | `#07090F` | Root screen canvas across Mobile and Web                        |
-| `--token-sidebar`              | `--color-sidebar`              | `#0A0D16` | Fixed desktop web left navigation rail (`228px`)                |
-| `--token-surface-inset`        | `--color-surface-inset`        | `#0D1018` | Recessed KPI wells, chart plot backgrounds, subtle table bands  |
-| `--token-card`                 | `--color-card`                 | `#121622` | Primary card surface (`rounded-[20px]`, `1px` hairline border)  |
-| `--token-card-foreground`      | `--color-card-foreground`      | `#F8FAFC` | Primary text inside cards                                       |
-| `--token-popover`              | `--color-popover`              | `#171C2B` | Elevated popovers, datepicker dropdown, chart scrubber tooltips |
-| `--token-popover-foreground`   | `--color-popover-foreground`   | `#F8FAFC` | Text inside popovers and tooltips                               |
-| `--token-secondary`            | `--color-secondary`            | `#1C2233` | Inactive filter pills, secondary buttons                        |
-| `--token-secondary-foreground` | `--color-secondary-foreground` | `#F8FAFC` | Text on secondary surfaces                                      |
-| `--token-muted`                | `--color-muted`                | `#1C2233` | Muted containers, progress track backgrounds                    |
-| `--token-muted-foreground`     | `--color-muted-foreground`     | `#8D98B2` | Field labels, timestamps, axis ticks, inactive nav icons        |
-| `--token-accent`               | `--color-accent`               | `#1C2233` | Hover/pressed wells, calendar today highlight                   |
-| `--token-accent-foreground`    | `--color-accent-foreground`    | `#F8FAFC` | Text on accent surfaces                                         |
+The foreground on the canvas is 18.70∶1, the muted label on the card is 8.91∶1 and primary button text on its base color is 7.06∶1. Month headings use `ring` on `background` at 9.63∶1. The destructive pair is 6.13∶1. The warning pair is 11.80∶1. Check text against the local background at the brightest part of each gradient. Maintain 4.5∶1 for normal text and 3∶1 for large text and meaningful visual boundaries. Always add a sign, icon or descriptive text to a status.
 
-### Borders & Inputs
+## 3. Balance and controls
 
-| CSS Token               | Uniwind Variable        | Value                       | Role & Usage                                                            |
-| :---------------------- | :---------------------- | :-------------------------- | :---------------------------------------------------------------------- |
-| `--token-border`        | `--color-border`        | `#22293C`                   | Crisp `1px` hairline structural dividers, sidebar border, input borders |
-| `--token-border-subtle` | `--color-border-subtle` | `rgba(255, 255, 255, 0.07)` | Translucent card perimeter stroke without heavy drop shadows            |
-| `--token-input`         | `--color-input`         | `#22293C`                   | Form input border and well border                                       |
-
-### Typography Foregrounds
-
-| CSS Token                      | Uniwind Variable               | Value     | Role & Usage                                                                                              |
-| :----------------------------- | :----------------------------- | :-------- | :-------------------------------------------------------------------------------------------------------- |
-| `--token-foreground`           | `--color-foreground`           | `#F8FAFC` | Primary headings, KPI integer figures, active labels                                                      |
-| `--token-foreground-secondary` | `--color-foreground-secondary` | `#CBD5E1` | Secondary body copy and supporting descriptions                                                           |
-| `--token-subtle-foreground`    | `--color-subtle-foreground`    | `#636E88` | Muted fractional decimals, tertiary captions, subtle axis hints only (never for primary interactive text) |
-
-### Brand, Interactive & Inverse Active Pills
-
-| CSS Token                        | Uniwind Variable                 | Value     | Role & Usage                                                                                                   |
-| :------------------------------- | :------------------------------- | :-------- | :------------------------------------------------------------------------------------------------------------- |
-| `--token-primary`                | `--color-primary`                | `#2F62E8` | Primary CTA buttons, `Save baseline`, selected calendar date (`5.22:1` contrast with `#FFFFFF`, WCAG AA)       |
-| `--token-primary-foreground`     | `--color-primary-foreground`     | `#FFFFFF` | Text and icons on `--token-primary`                                                                            |
-| `--token-ring`                   | `--color-ring`                   | `#5B8BFF` | Web keyboard focus ring (`focus-visible:ring-ring`) and luminous highlight                                     |
-| `--token-chip-active`            | `--color-chip-active`            | `#F8FAFC` | High-contrast inverse white active pill for horizon selectors (`1Y`/`18M`/`3Y`/`5Y`), range tabs, filter chips |
-| `--token-chip-active-foreground` | `--color-chip-active-foreground` | `#07090F` | Text inside inverse white active pills (`18.9:1` contrast)                                                     |
-
-> [!IMPORTANT]
-> Role separation is intentional: `--token-primary` (`#2F62E8`) is reserved for solid interactive buttons and active form selections to guarantee WCAG AA contrast with `#FFFFFF` text; `--token-chart-nominal` (`#5B8BFF`) is reserved for luminous chart strokes and focus rings; `--token-chip-active` (`#F8FAFC`) is reserved for inverse active filter/horizon pills.
-
-### Financial Semantics & Non-Color-Only Rules
-
-| CSS Token                        | Uniwind Variable                 | Value                       | Role & Usage                                                                                                          |
-| :------------------------------- | :------------------------------- | :-------------------------- | :-------------------------------------------------------------------------------------------------------------------- |
-| `--token-positive`               | `--color-positive`               | `#34D399`                   | Positive yield, compounding gain, monthly surplus, on-track status                                                    |
-| `--token-positive-muted`         | `--color-positive-muted`         | `rgba(52, 211, 153, 0.14)`  | Subtle pill/banner background for positive states                                                                     |
-| `--token-destructive`            | `--color-destructive`            | `#EF4444`                   | Destructive actions, errors, uncovered tax/expense shortfalls                                                         |
-| `--token-destructive-foreground` | `--color-destructive-foreground` | `#FFFFFF`                   | Text on destructive buttons (RNR `destructive` button uses `dark:bg-destructive/60` with white text for AA+ contrast) |
-| `--token-negative`               | `--color-negative`               | `#F06464`                   | Negative income delta, tax drag, maturity income drop-off                                                             |
-| `--token-negative-muted`         | `--color-negative-muted`         | `rgba(240, 100, 100, 0.14)` | Subtle pill/banner background for negative deltas and shortfalls                                                      |
-| `--token-warning`                | `--color-warning`                | `#F5B041`                   | Upcoming maturities, Working Draft unsaved state indicator                                                            |
-| `--token-warning-muted`          | `--color-warning-muted`          | `rgba(245, 176, 65, 0.14)`  | Subtle pill/banner background for warnings and draft bar                                                              |
-
-**Non-Color-Only Status Rule**: Never convey financial direction, shortfall, or unsaved state by color alone. Every semantic indicator must pair color with an explicit sign (`+` / `-`), text label (e.g., `On track`, `Shortfall`, `Unsaved draft changes`), or icon.
-
----
-
-## 3. Atmospheric Glow, Hero KPI Card & Frosted Glass
-
-### Ambient Top Glow
-
-A soft radial cobalt wash anchored at top-center behind the screen header creates depth without competing with card legibility:
-
-- Stops: `--token-glow-core` (`#2F66F6` at `0.34` opacity) -> `--token-glow-mid` (`#1B3FA8` at `0.16` opacity) -> `--token-glow-outer` (`#0D1938` at `0.06` opacity) -> `transparent` at `68%` radius.
-- Implementation: `react-native-svg` `<RadialGradient>` in the app (no `expo-linear-gradient` dependency) and inline `<svg>` in HTML mockups.
-
-### Hero KPI Card
-
-The primary overview hero card presents the **current total portfolio value** (independent of the forecast horizon selected in `Projection`), paired with current monthly passive income and quick actions:
-
-- **Container**: `rounded-[24px]`, deep nocturnal cobalt gradient rendered via `react-native-svg` (`<Svg>` + `<LinearGradient>` `--token-hero-start: #12265E` -> `--token-hero-mid: #1B3B8C` -> `--token-hero-end: #2952BA` + subtle top `<RadialGradient>`, no `expo-linear-gradient` dependency), `1px` border (`--token-hero-border: rgba(147, 184, 255, 0.24)`), `20px` padding. Guarantees `>= 6.6:1` contrast for `#FFFFFF` text even at the brightest stop.
-- **Anatomy**:
-  1. Top label (`13px`, `rgba(226, 236, 255, 0.84)`), e.g., `Total portfolio`, paired with an instrument count badge (`6 instruments`).
-  2. Primary KPI integer (`36-40px`, `Inter_700Bold`, `#FFFFFF`, `tabular-nums`, e.g., `4,500,000`) paired with muted fractional decimals (`20px`, `Inter_600SemiBold`, `--token-hero-decimal: rgba(226, 236, 255, 0.76)`).
-  3. Explicit two-part current yield line directly below (`13px`, `Inter_500Medium`, `tabular-nums`, anchored to `calculationAnchorDate` and independent of horizon): current monthly passive income (`+44,446 RUB / mo now`, reacting to active Core Modes) paired with an adaptive effective yield readout using the exact Fisher equation chain (`nominal -> after-tax -> real`, explicitly signed when negative, e.g., `-1.73% real` in `--token-negative` or `+3.51% real` in `--token-positive`).
-     - Desktop (`>= 1024px`): full modifier chain (`11.85% nominal -> 10.55% after-tax -> +3.51% real`).
-     - Mobile (`390px`): prominent active effective rate + compact nominal reference (`from 11.85%`) with a tap-to-open yield breakdown popover displaying both the modifier chain and per-currency weighted rates (`RUB: 12.6% · USD: 4.5%`) when multiple currencies exist.
-  4. 4-column quick-action row: `44px` circular buttons (`--token-hero-action: rgba(255, 255, 255, 0.11)` fill, `1px` `--token-hero-action-border: rgba(255, 255, 255, 0.16)` border, `20px` white outline icon) with `11px` centered label underneath (`Add Deposit`, `Cash Flow`, `Override`, `Rollover`).
-
-### Frosted Glass Surfaces & Controls
-
-- **Web**: `--token-glass-surface` (`rgba(18, 22, 34, 0.84)`) + `backdrop-blur-xl` + `1px` border `--token-glass-border` (`rgba(255, 255, 255, 0.10)`). Used for the `60px`-tall `rounded-full` floating mobile bottom navigation bar and chart scrubber tooltips (`--token-glass-tooltip: rgba(23, 28, 43, 0.92)`).
-- **Native (iOS / Android)**: Without `expo-blur`, use `--token-glass-surface-native` (`rgba(18, 22, 34, 0.92)`) + `1px` border `--token-glass-border` so floating controls remain legible over scrolling content.
-- **Circular Header Action Controls**: `36px` diameter (`min-w-[44px] min-h-[44px]` touch hit-slop), `--token-glass-control` (`rgba(255, 255, 255, 0.08)`) fill, `1px` `--token-glass-border` border.
-
----
+- Anchor the current total, current monthly income and effective yield to `calculationAnchorDate`. The projection horizon controls future data only.
+- Set the decimal fraction at 72% of the integer size. Use a smaller currency label on the same baseline. Let large amounts claim the full width before wrapping the unit.
+- Show the active tax and inflation modes with the signed result. Desktop shows the nominal, after-tax and real yield chain as applicable. Phones show the active result and its nominal reference. The yield detail sheet exposes the Fisher calculation and weighted rates per currency.
+- Keep Add Deposit, Cash Flow, Override and Rollover together. Use a vertical action list in the desktop side column and an icon-and-label row below the chart readout on compact screens.
+- Place the After-Tax switch and Off / Official / Personal inflation selector beside the plot on desktop and below the projection summary on phones. Include the current rates and the signed effect of each modifier. The Monthly target toggle remains inside the monthly projection.
+- Match each modifier’s icon, active control, legend and rate to its series token, including Settings and the yield sheet. The active point and mobile rate follow real yield when inflation is on, then After-Tax, then nominal. Keep signs on rates. Use financial status colors for separate gains, losses and shortfalls.
+- Place urgent rollover or idle-capital notices under quick actions on phones and below the calculation modes on desktop. Keep the deposit count and Plan link in the heading row. Show maturing principal and maximum monthly loss as separate labeled values. Keep signs, values and units together and wrap between groups. The entire notice links to Maturities.
 
 ## 4. Typography, Tabular Numerals & Numeric Formatting
 
 ### Font Family & Android Weight Tokens
 
-Mitavel uses **`Inter`** across iOS, Android, and Web via `@expo-google-fonts/inter`. On Android, pairing a single family name with numeric `fontWeight` does not reliably resolve font weights, so `src/global.css` exposes explicit per-weight tokens:
+Use **Space Grotesk Bold (700)** for balances, prominent rates, chart readouts, ledger amounts and numeric inputs. Use **Inter** for headings, actions, dates, scales and supporting copy. The HTML references load both families from Google Fonts. The `.figure` class pairs Space Grotesk with an Inter fallback.
 
-| CSS Token              | Font Face           | Weight | Usage                                              |
-| :--------------------- | :------------------ | :----- | :------------------------------------------------- |
-| `--font-sans`          | `Inter_400Regular`  | `400`  | Body copy, descriptions, secondary metadata        |
-| `--font-sans-medium`   | `Inter_500Medium`   | `500`  | Labels, pill text, nav items, delta lines          |
-| `--font-sans-semibold` | `Inter_600SemiBold` | `600`  | Section titles, card headers, row amounts, buttons |
-| `--font-sans-bold`     | `Inter_700Bold`     | `700`  | Hero KPI integers, screen titles, gauge headline   |
+Expo currently bundles Inter through `@expo-google-fonts/inter`. Matching the HTML figures on native requires registering the Space Grotesk bold face in the app. Use its explicit face name on Android. The existing Inter mappings in `src/global.css` are:
+
+| CSS Token              | Font Face           | Weight | Usage                                       |
+| :--------------------- | :------------------ | :----- | :------------------------------------------ |
+| `--font-sans`          | `Inter_400Regular`  | `400`  | Body copy, descriptions, secondary metadata |
+| `--font-sans-medium`   | `Inter_500Medium`   | `500`  | Labels, pill text, nav items, delta lines   |
+| `--font-sans-semibold` | `Inter_600SemiBold` | `600`  | Section titles, card headers and buttons    |
+| `--font-sans-bold`     | `Inter_700Bold`     | `700`  | Strong text and numeric fallback            |
 
 `src/global.css` keeps single font face names inside `@theme static` for Native (`iOS`/`Android`) and appends a web-only `:root { @variant web { ... } }` fallback stack (`ui-sans-serif, system-ui, sans-serif`) for browsers.
 
-### Type Scale
+### Type scale
 
-| Role                    | Size / Line Height | Tracking  | Font Token             |
-| :---------------------- | :----------------- | :-------- | :--------------------- |
-| Hero KPI Integer        | `36-40px` / `44px` | `-0.03em` | `--font-sans-bold`     |
-| Hero KPI Decimal        | `20px` / `26px`    | `-0.02em` | `--font-sans-semibold` |
-| Screen Title            | `24px` / `30px`    | `-0.02em` | `--font-sans-bold`     |
-| Section Header          | `16px` / `22px`    | `-0.01em` | `--font-sans-semibold` |
-| Card KPI Value          | `20px` / `26px`    | `-0.02em` | `--font-sans-bold`     |
-| Row Primary / Amount    | `14px` / `20px`    | `0em`     | `--font-sans-semibold` |
-| Body / Control Label    | `13px` / `18px`    | `0em`     | `--font-sans-medium`   |
-| Metadata / Timestamp    | `12px` / `16px`    | `0em`     | `--font-sans`          |
-| Axis Tick / Micro Badge | `11px` / `14px`    | `0.01em`  | `--font-sans-medium`   |
+| Role                                 | Size  | Weight  | Tracking |
+| ------------------------------------ | ----- | ------- | -------- |
+| Current portfolio                    | 32–76 | 700     | -0.035em |
+| Portfolio and maturity summaries     | 32–52 | 700     | -0.035em |
+| Screen title                         | 24    | 600     | -0.04em  |
+| Sheet title                          | 21    | 600     | -0.03em  |
+| Section title                        | 19    | 600     | -0.03em  |
+| Timeline month                       | 15    | 600     | -0.025em |
+| Desktop Add Deposit                  | 15    | 700     | normal   |
+| Ledger title                         | 14–16 | 600     | normal   |
+| Ledger balance                       | 15–18 | 700     | -0.015em |
+| Body text and controls               | 13–16 | 400–600 | normal   |
+| Dates, metadata and compact controls | 12–13 | 400–600 | normal   |
+| Axis ticks and compact navigation    | 11–12 | 500     | normal   |
+
+Use platform-independent layout units in React Native. Body text needs approximately 1.45 line height. Keep headings closer to 1.25. Form inputs on narrow web viewports use 16px to prevent automatic zoom.
 
 ### Tabular Numerals (`tabular-nums`)
 
@@ -150,7 +92,7 @@ Every financial amount, interest rate, percentage, delta, date, and chart axis t
 
 ### Localization (`en` / `ru`) & Currency (`RUB` / `USD`) Formatting
 
-Examples use the anonymized canonical scenario from `docs/product.md` (`Bank A` - `Bank F`, `1 USD = 90 RUB`):
+Examples use the anonymized canonical scenario from `docs/PRODUCT.md` (`Bank A` - `Bank F`, `1 USD = 90 RUB`):
 
 | Value Type          | English (`en`, default)                | Russian (`ru`)                         |
 | :------------------ | :------------------------------------- | :------------------------------------- |
@@ -166,21 +108,19 @@ Examples use the anonymized canonical scenario from `docs/product.md` (`Bank A` 
 
 ---
 
-## 5. Spacing, Radius & Border System
+## 5. Spacing and shape
 
-- **Spacing Scale**: `4px` base unit (`4`, `8`, `12`, `16`, `20`, `24`, `32`).
-  - Screen horizontal padding: `16px` on Mobile, `24-32px` on Desktop Web.
-  - Card internal padding: `16px` (compact cards/rows) or `20px` (hero and chart cards).
-  - Vertical gap between cards/sections: `12-16px` on Mobile, `16-20px` bento gap on Desktop Web.
-- **Border Radius**:
-  - Hero KPI Card: `24px` (`--token-radius-hero` -> `rounded-hero`)
-  - Primary Cards: `20px` (`--token-radius-card` -> `rounded-card`)
-  - Inset Wells / Sub-cards: `14px` (`--token-radius-inset` -> `rounded-inset`)
-  - Inputs / Standard Buttons: `12px` (`rounded-xl`)
-  - Filter Chips / Horizon Pills / Floating Nav Bar: `9999px` (`rounded-full`)
-- **Borders Over Heavy Shadows**: Prefer `1px` hairline borders (`--token-border` `#22293C` or `--token-border-subtle` `rgba(255, 255, 255, 0.07)`) for separation. Reserve soft elevation shadows strictly for floating bottom navigation and scrubber tooltips.
+Use a four-unit spacing scale. Keep related metrics within 4–12 units. Leave 24–40 units between major sections. Standard mobile gutters are 16, increasing to 28 on wider tablets and 32–40 on desktop. Align amounts on the right and group their subordinate FX values underneath.
 
----
+On desktop with a fine pointer, use a minimum height of 40 for form fields and sheet actions, 36 for general actions and 32 for compact controls. Below 1024 or with a coarse pointer, all minimums rise to 44. Let controls grow with text. Keep short dates together and let longer labels wrap before their associated figures.
+
+Use the 8-unit inset radius for small options, 12 for fields, 16 for panels and 24 for the desktop controls panel. Separate ledger entries with hairlines. Buttons, chips, switches, input fields, routine panels and dialogs use solid fills without bevels or drop shadows. Keep hover, pressed and focus feedback. A thin outline separates the floating dock from scrolling content.
+
+Align text and controls in the forecast and financial summaries with the header and ledger. Follow the [portfolio projection](#portfolio-projection) rules for the width of the plot and its backdrop. Blend the light into the page above and below each section, and fade its sides on desktop. Use a copper glow behind the portfolio allocation. The maturity summary uses a rose tint while any deposit needs a plan and a green tint when all have plans.
+
+Paint one page background behind the entire shell, including the transparent navigation rail and the margins beyond the content width. The HTML reference places the radial gradient on the document root. Its center is at 35% of the width and 60 units above the top. Horizontal and vertical radii are 80% of the width and 340 units. The stops are `glow-mid`, `glow-outer` at 54% and `background`.
+
+For the Expo shell, adapt [AmbientGlow](../src/features/app-shell/components/ambient-glow.tsx) at the common ancestor of the rail and content. Use a full-width, 340-unit-tall SVG with `viewBox="0 0 425 340"`, `preserveAspectRatio="none"` and a user-space radial gradient centered at (148.75, −60) with radius 340. Keep decorative layers outside the accessibility tree and pointer handling.
 
 ## 6. Iconography (`lucide-react-native`)
 
@@ -189,7 +129,8 @@ All outline icons use `lucide-react-native` backed by `react-native-svg`:
 - **Stroke Width**: `1.75` default across cards, rows, inputs, and buttons; `1.5` for large (`>= 24px`) and navigation tab icons.
 - **Sizes**:
   - `16px`: inline metadata badges, trend arrows, draft bar dot/icon, calendar chevrons.
-  - `20px`: buttons, form inputs, hero quick-action circles, navigation tabs/sidebar items.
+  - `16–18px`: inline actions, form inputs and quick actions.
+  - `20px`: navigation tabs and sidebar items.
   - `24px`: empty-state emblems and modal headers.
 - **Color Binding**: Use Tailwind `accent-*` / `text-*` where supported, or pass `useCSSVariable("--color-foreground")` / `useCSSVariable("--color-muted-foreground")` directly to the `color` prop.
 - **Canonical Domain Mapping**:
@@ -201,34 +142,23 @@ All outline icons use `lucide-react-native` backed by `react-native-svg`:
 
 ## 7. Component & State Patterns
 
-### Cards & Section Headers
+### Ledgers and selection
 
-- Section headers pair a `16px` `Inter_600SemiBold` title on the left with a muted `13px` `See all` (`--token-muted-foreground`) action on the right.
-- Cards use `--token-card` (`#121622`), `1px` `--token-border-subtle`, and `rounded-[20px]`.
-
-### Instrument & Maturity Rows
-
-- Row height `56-64px` with `12px` vertical rhythm and hairline `--token-border` dividers (`opacity: 0.6`).
-- Left: `36px` circular icon badge (`--token-secondary` `#1C2233` fill, `1px` `--token-border`, institution initials or instrument icon).
-- Center: Instrument name (`14px` `Inter_600SemiBold` `--token-foreground`) + rate/maturity metadata (`12px` `--token-muted-foreground`, `tabular-nums`, e.g., `12.5% p.a. · Matures Apr 30, 2027`).
-- Optional micro-chart (`44x18px` sparkline) or `4px` allocation bar.
-- Right (`shrink-0`, right-aligned): Current balance (`14px` `Inter_600SemiBold`, `tabular-nums`) + signed monthly interest (`12px`, `--token-positive` or `--token-negative`, `tabular-nums`).
-
-### Chips & Composable Core Mode Toggles
-
-- **Horizon & Filter Chips**: Inactive uses `--token-secondary` (`#1C2233`) with `--token-muted-foreground`; active uses `--token-chip-active` (`#F8FAFC`) with `--token-chip-active-foreground` (`#07090F`). On Native (`iOS` / `Android`), `FilterChips` stay on a single-row horizontally scrollable `ScrollView` with momentum and `>= 44px` touch targets (accommodating longer `ru` labels without clipping); on Web, `FilterChips` wrap cleanly (`flex-wrap gap-2`) with pointer/hover affordances so desktop mouse users can reach every option without horizontal drag scrolling.
-- **Overview Projection Modifiers Panel**: Single card directly below Hero containing a tactile `After-Tax` toggle switch with live monthly drag delta (`-4,889 RUB/mo`) and a 3-state `Inflation` segmented control (`Off` / `Official 6.8%` / `Personal 12.5%`) with live real-capital delta (`-470.7k real`), stacked cleanly in 2 rows so labels and signed `tabular-nums` deltas never clip at `390px`.
-- **Monthly Expenses Anchor**: `Monthly Expenses` target stays anchored in the `Expense Coverage` card (with an `Edit` link to `Settings`) and exposes an inline target reference-line toggle (`Target 55k`) on the `Monthly` projection chart.
-
-### Working Draft Dirty Bar
-
-- Appears persistently at the top of the workspace (below header on Mobile, pinned in top utility bar on Desktop Web) whenever Working Draft differs from Saved Baseline.
-- Styled with `--token-warning-muted` background, `1px` `rgba(245, 176, 65, 0.28)` border, `--token-warning` indicator dot + explicit label (`Unsaved draft changes` / `Несохраненные изменения`), ghost `Revert` button, and primary (`--token-primary` `#2F62E8`) `Save baseline` button.
-- **Item-Level Draft Highlight**: Modified or newly created items (instruments, cash-flow rules, maturity rollovers) show a subtle warning border (`rgba(245, 176, 65, 0.28)`) + an `Edited` / `New` / `Draft` badge when Working Draft differs from Saved Baseline.
+- Group every instrument's identity, rate, dates, balance, monthly income, routing, payout schedule, accrual basis, anchor and capabilities in one entry. Keep Override and Edit next to the relevant entry, respecting planned-instrument restrictions.
+- Display maturity events by month with a date marker, plan status, principal, time remaining, annual and monthly impact, comparison and planning actions. A deep link visibly identifies the focused row and selects the corresponding comparison.
+- Allow filter options to wrap on web. Use a horizontal native `ScrollView` for longer sets. Selection is explicit through the active fill and accessibility state. Maintain 44-unit touch targets on controls.
+- Show the working draft bar below the header. Use a yellow warning icon and title on a dark olive surface, a neutral Revert button and an ivory Save baseline button. Keep Edited, New and Draft indicators on individual entries. Use warning tints independently of gain or loss.
+- Use a skeleton only while resources or data are actually loading. Keep values present during a recalculation when possible. Use short feedback for state changes and sheet entry. Take the reduced-motion path immediately when requested.
 
 ### Form & Sheet Patterns
 
-- **Shared Sheet / Modal Container**: `--token-card` surface, `1px` `--token-border-subtle`, `rounded-[20px]`, rendered as a centered dialog on Desktop Web (`>= 1024px`), a bottom CSS sheet on Web (`< 1024px`), and a gesture-dismissible bottom sheet on Native, with `Escape`, backdrop, and Android hardware Back routed through `onRequestClose`.
+- Text, number and date fields, selects, text areas, segmented controls, switch rows, disclosures and neutral form buttons share a 1-unit `input` border and 12-unit corners. Blend 55% `secondary` with 45% `popover` in sRGB for the field surface. Keep solid primary and destructive fills for confirmation.
+- Use 13-unit medium labels with 6 units of space above the control. Align field edges in each row. Inset values and trailing icons by 12 units. Give a segmented control one outer border and inset the selected fill within the full-height hit target. Let multiline controls grow vertically.
+- Hover brightens the border. Use `ring` for focus and open disclosures. An invalid field keeps the `negative` border and focus outline alongside its message. Preserve the active series or cash-flow direction color inside the control.
+- In the HTML mockups, [theme.js](./mockups/shared/theme.js) applies field styles to native inputs, `.field-control` and `.field-segments`. Use [kit.js](./mockups/shared/kit.js) for `fieldButton`, `segment`, `renderSelect` and `renderSwitchTrack`. Align expanded Payouts & Rules fields with the primary fields and expose each capability as a switch.
+- **Shared Sheet / Modal Container**: `--token-popover` surface, `1px` `--token-glass-border`, rounded top corners, rendered as a centered dialog on Desktop Web (`>= 1024px`), a bottom CSS sheet on Web (`< 1024px`), and a gesture-dismissible bottom sheet on Native, with `Escape`, backdrop, and Android hardware Back routed through `onRequestClose`.
+- Use a 75% black backdrop. Keep the header and actions fixed while the body scrolls. Associate the subtitle with the dialog description. Compact action rows reserve three fifths of the available button space for confirmation.
+- Align yields, currency balances and reconciliation values in rows with tabular figures and subtle dividers. Mark the selected maturity action with a check, a warm outline and a pressed state.
 - **Add / Edit Instrument**: Two-layer sheet optimized for `390px` ergonomics: always-visible **Primary fields** (kind, name, currency, balance, anchor date picker, annual rate, start/maturity dates) + collapsible **Payouts & Rules** section (payout schedule, accrual basis, interest routing, maturity action, capability switches) displaying a compact smart-defaults summary when collapsed.
 - **Force Balance Override**: Explicit reconciliation delta (`Calculated balance on anchor date -> Actual balance -> Difference (+/-)`) alongside balance input and anchor date picker.
 - **Add / Edit Cash Flow Rule**: Direction, cadence, amount, target replenishable instrument, and start/end dates.
@@ -259,7 +189,7 @@ Interactive overlays and controls in `src/ui/` adapt cleanly between Web and Nat
   - `Overview`: first-run onboarding with `Add first instrument` + `Import JSON backup`.
   - `Portfolio`: separate empty states for instruments and cash-flow rules.
   - `Maturities`: dedicated empty state when no fixed-term deposits exist.
-- **Urgent Action Banner**: Shown above the fold on `Overview` when `idleCapital > 0` or an unrolled deposit matures within `<= 30` days, linking directly to `Maturities`.
+- **Urgent Action Banner**: Surface idle capital and unplanned deposits maturing within 30 days near the forecast controls, linking to Maturities. Prioritize idle capital when present. The HTML reference uses the full set of unplanned maturities in the scenario.
 - **Error / Shortfall Banner**: `--token-negative-muted` (or `--token-warning-muted` for partial coverage) banner with `AlertCircle` icon, explicit numeric shortfall (e.g., `Uncovered monthly expense shortfall: -12,400 RUB`), and single recovery action.
 
 ### CLI-Generated RNR Primitives Policy
@@ -268,76 +198,60 @@ Interactive overlays and controls in `src/ui/` adapt cleanly between Web and Nat
 
 ---
 
-## 8. Data Visualization Specifications (`react-native-svg` + D3)
+## 8. Data visualization
 
-All charts render via `react-native-svg` + `d3-shape` / `d3-scale`, resolve colors via `useCSSVariable`, use `tabular-nums` for labels/ticks, and pair color with explicit labels/values.
+Use vector geometry, tabular labels and accessible descriptions. Expo uses `react-native-svg` with D3 scales and paths. HTML references use inline SVG with matching semantic colors.
 
-### 1. Semicircle Expense Coverage Gauge
+### SVG parity across Expo Web, iOS and Android
 
-- **Purpose**: Shows how much of the user's manually entered monthly living expense target is covered by current monthly passive income.
-- **Geometry**: `180deg` top semicircle arc with outer radial `2px` tick marks around the perimeter.
-- **Colors**: Inactive track `--token-chart-muted` (`#252D42`); active progress arc uses linear/sweep gradient `--token-chart-gauge-start` (`#2E5EF2`) -> `--token-chart-gauge-end` (`#6895FF`) with a `5px` `#FFFFFF` / `--token-chart-nominal` indicator dot at the tip.
-- **Labels**: Centered manual target caption (`Manual target · 55,000 RUB/mo`), large percentage (`28-32px` `Inter_700Bold`, `tabular-nums`), status badge (`Covered` / `Shortfall` in `--token-positive-muted` or `--token-warning-muted`), min/max range captions (`0 RUB` left, `55k RUB` right), and clean two-row summary (`Passive income (now)` and `Gap to manual target` / `Monthly surplus`) without redundant decorative strips.
+Use one `react-native-svg` component for all three platforms. Match the inline SVG in [Overview](./mockups/overview/index.html) and [Portfolio](./mockups/portfolio/index.html). The existing SVG dependency supports these layers.
 
-### 2. Projection Area & Line Chart
+- Keep the forecast backdrop separate from the data paths. Stretch its `640 × 1000` viewBox to the measured balance and plot region with `preserveAspectRatio="none"`. Paint the vertical base, the user-space radial light at (467, 800) with radius 670, then the lower fade. Keep the focal point at the center for Android compatibility.
+- Use `Defs`, `LinearGradient`, `RadialGradient` and `Stop`. Give each chart instance unique gradient IDs. Resolve token colors with `useThemeColor` and pass opacity separately via `stopOpacity`. Use percentage strings for offsets. The native parser in version 15.16.0 drops the fractional position of a string such as `.35`, so use `35%`.
+- Apply the copper fill to the closed area path and the light gradient to the open stroke. Keep the same viewBox, ratios, dash lengths and `vectorEffect="non-scaling-stroke"` on the projection curves. Compute the currency segment length from its share of `2 × π × radius` and use the circumference as the gap.
+- For visual acceptance compare matching scenarios and logical viewport sizes on Web, iOS and Android. Check the first and last points, chart and backdrop alignment, monthly and adjusted states, and the currency split. Gradient parameter checks do not cover GPU rendering, text rasterization or edge antialiasing.
 
-- **Purpose**: Plots portfolio capital or monthly passive income across the selected horizon (`1Y`, `18M`, `3Y`, `5Y`) and displays the projected end-of-horizon capital (`Projected in 18M: 5,007,400 RUB (+11.3%)`).
-- **Horizon Synchronization**: The horizon selector (`1Y` / `18M` / `3Y` / `5Y`) lives in `Projection` and synchronizes `Projection`, `Invested vs Earned` summary, `Monthly Income` bars (`Start / Peak / End`), and `Upcoming Maturities` preview, while Hero KPI and current `Expense Coverage` stay anchored to `calculationAnchorDate`.
-- **Invested Capital vs Earned Interest**: Separates `Invested capital` (`Opening + Net contributions`) from `Earned interest` so user contributions are never conflated into a single "Net gain" figure.
-- **`Accrued` vs `Paid` Monthly Toggle**: When switched to `Monthly` mode, an explicit `Accrued` / `Paid` toggle pill clarifies `at_maturity` and `first_day_of_month` payout timing.
-- **Idle-Principal Transparency**: Fixed-term deposits without a configured rollover stop accruing (`0%`) at maturity rather than auto-renewing. When deposits mature to idle before the selected horizon ends, the card displays a clear warning note (`--token-warning`) stating how much capital sits idle and which perpetual instruments continue compounding.
-- **Geometry**: Smooth `d3.curveMonotoneX` path (`2px` stroke in `--token-chart-nominal` `#5B8BFF`) with vertical linear-gradient area fill (`rgba(91, 139, 255, 0.24)` -> `0`). Subtle dashed `--token-chart-grid` horizontal gridlines and right-aligned Y-axis labels.
-- **Composable Mode Overlays**:
-  - `After-Tax`: `--token-chart-after-tax` (`#34D399`, `1.75px` solid or dashed)
-  - `Inflation-Adjusted`: `--token-chart-inflation` (`#A78BFA`, `1.75px` dashed)
-  - `Monthly Expenses Target`: `--token-chart-expenses` (`#F5B041`, `1.5px` dashed reference line)
-- **Interactivity & Event Strip**: Vertical hairline scrubber (`1px` `rgba(255, 255, 255, 0.28)`) with dot marker and floating frosted-glass tooltip (`--token-glass-tooltip`) showing exact date, nominal value, and active mode deltas. Optional bottom strip of `2px`-wide micro-bars marking monthly payout/maturity events.
+### Portfolio projection
 
-### 3. Comparative Monthly Income Bars
+- Build the curve through the supplied scenario points. Keep it within adjacent values to avoid overshoot. Draw a 2.25-unit non-scaling stroke from `ring` to `foreground` over a vertical gradient from copper at 70% stop opacity to transparent. Set the area path opacity to 42% for monthly or adjusted views. Keep the grid and expense target above the fill.
+- Below 640 units of viewport width, extend only the forecast backdrop, curves, fill, grid and expense target to the screen edges. From 640 up, clip all forecast graphics to the content column. On desktop that column ends before the gap to the controls panel.
+- From 1024 units of viewport width, fade the backdrop and area fill over the outer 12% of each side of the visible plot. Measure the fill mask against the SVG viewBox to exclude the extended path bounds. Fade the plot layer from transparent at each column edge to 60% opacity at 12 units and full opacity at 36 units. Keep event bars, labels, the selection guide, marker and readout at full opacity.
+- Keep both axes' labels, event bars, selection guide, marker and halo, readout and controls inside the column at every width. Align the first and last dates with the column edges and center intermediate dates on their points. Below 540 units of content width, label every other date. Below 320, label every other grid line as well.
+- In Expo, measure the column with `onLayout`. Map the selected horizon to `[10, columnWidth - 10]` with one D3 x-scale, leaving room for the marker halo. Use this scale for paths, event bars, dates and selection. Clamp gestures to the real endpoints before inverting the scale. In the wider SVG, offset the plot by the mobile gutter and extend each path horizontally at its endpoint values to the drawing bounds. These extensions are decorative. Never add periods, ticks, selectable points or values to the forecast.
+- Place scale labels inside the plot on the left for capital and on the right for monthly income. When the selected endpoint is on the scale side, move the labels inward to clear the guide and marker halo by 4 units. Use `foreground` over `glow-mid` at 70% opacity behind each label so curves and the dashed target can cross the scale without obscuring digits. Keep the label dimensions independent of the stretched SVG viewBox.
+- Label invested capital separately from earned interest. Show monthly Accrued and Paid as distinct metrics. Use a dashed line for the comparison, `chart-after-tax` for tax-adjusted values, `chart-inflation` for real values and a dashed `chart-expenses` reference for the monthly target.
+- Keep every point reachable even when alternating date labels are omitted on narrow plots. Reserve space above the series for an ivory readout of the date and amount. Connect it to the selected point with a vertical guide. Show the event, comparison and any adjustment below the range controls. Support touch, mouse and keyboard arrows. Announce both date and amount through the slider value. Use a labeled adjustable control in Expo.
+- The 1Y, 18M, 3Y and 5Y horizons update the projected end date, invested principal, earned interest, income milestones and upcoming maturities together. Show idle principal and its effect on yield when relevant.
 
-- **Purpose**: Compares baseline vs modified monthly passive income across the selected forecast horizon (e.g., Start vs Peak monthly within horizon vs Horizon End).
-- **Geometry**: Rounded-top vertical bars (`rx=8`) rendered via `react-native-svg` (`<Svg>` + `<LinearGradient>` + `<Rect>`) with direct numeric values and signed `%` deltas rendered above each bar (`tabular-nums`).
-- **Colors**: Highlighted/primary bar uses vertical gradient `--token-chart-bar-primary-start` (`#4D7CF7`) -> `--token-chart-bar-primary-end` (`#1E3A8A`); comparison bars use `--token-chart-bar-muted-start` (`#252D42`) -> `--token-chart-bar-muted-end` (`#171C2B`).
-- **Footer**: 2-column recessed KPI wells (`--token-surface-inset` `#0D1018`, `rounded-[14px]`) summarizing horizon-scoped figures underneath (`Peak monthly (18M)` with peak month label and `Earned interest (18M)` alongside `Invested capital`).
+### Coverage and monthly income
 
-### 4. Instrument Micro-Sparklines, Allocation Bars & Health Strips
+- Draw the expense gauge as a graduated semicircle with a tip marker. Pair the manual target with the percentage, Covered or Shortfall status, income, signed gap or surplus, and Edit link.
+- Compare Now, Peak and End on a common zero baseline. Use `chart-bar-primary-*` for the baseline, `chart-bar-muted-*` for the comparison and `negative` for a sharp drop. Print amounts, dates and signed differences directly. Include average and peak amounts beneath the chart.
+- Render currency allocation as an annulus based on active balances converted at manual FX. Use a labeled percentage per currency and omit the ring when total capital is zero. Keep instrument sparklines and allocation bars compact and aligned with their numeric values.
 
-- **Micro-Sparkline**: `44x18px` inline `<Svg>` path inside instrument rows (`1.5px` stroke in `--token-positive` `#34D399` for compounding/growing accounts, `--token-chart-nominal` `#5B8BFF` for steady fixed deposits, `--token-negative` `#F06464` for step-down rollovers).
-- **Horizontal Allocation Bar**: `4px`-tall `rounded-full` bar (`--token-primary` `#2F62E8` fill over `--token-secondary` `#1C2233` track) showing portfolio share %.
-- **Segmented Health / Coverage Strip**: Row of `2x10px` vertical ticks (`--token-primary` / `--token-positive` for filled segments, `--token-chart-muted` for remaining) for quick visual density in summary cards.
+## 9. Responsive structure
 
----
-
-## 9. Navigation Architecture & Responsive Layout
-
-Mitavel uses **4 primary destinations**: `Overview`, `Portfolio`, `Maturities`, and `Settings`.
-
-### Mobile (`< 1024px`)
-
-- Single-column scrollable layout (`16px` horizontal padding, `100px` bottom safe padding so content clears the floating bar).
-- Tablet (`>= 768px` and `< 1024px`) arranges compact summary KPI tiles in 2 columns while keeping single-column major cards.
-- **Floating Glass Bottom Navigation**: `60px`-tall `rounded-full` pill centered near the bottom edge (`16px` horizontal inset + bottom safe-area offset), styled with `--token-glass-surface` / `--token-glass-surface-native` and `1px` `--token-glass-border`. Displays 4 equal-width icon+label tabs (`20px` icon, `11px` label; active tab highlighted with `--token-foreground` and subtle pill fill `--token-glass-control`).
-
-### Desktop Web (`>= 1024px`)
-
-- **Fixed Left Sidebar (`228px`)**: `--token-sidebar` (`#0A0D16`) with `1px` right border `--token-border` (`#22293C`). Top brand mark (`Mitavel`), 4 navigation items (`44px` height, `rounded-xl`, active uses `--token-secondary` + `--token-foreground` + cobalt left accent indicator), and bottom portfolio summary / display currency badge.
-- **Screen Titles & No Eyebrows**: Screen titles stand on their own without uppercase eyebrow/kicker labels above them; forecast date ranges sit cleanly below or beside the title as muted metadata.
-- **Workspace Bento Grid**: Centered `max-w-[1200px]` workspace with 2-column bento grid (`7 cols` left for Hero KPI, Composable Mode Toggles tightly grouped below Hero, Projection Chart, and Instruments; `5 cols` right for Expense Coverage Gauge, Comparative Income Bars, and Upcoming Maturities).
+- Below 1024, float the four icon-and-label destinations in a dark dock above the safe area. Reserve the bottom inset when scrolling and keep focused controls above the dock. Extend the portfolio and maturity summary backdrops across the viewport while keeping text and controls within the page gutters.
+- From 1024 on desktop web, use a 96-unit navigation rail with stacked icons and names. Anchor the forecast start, display currency and manual FX in the header. Limit the workspace to 1440 units. Give controls and comparison views a separate column while keeping the chart or ledger dominant.
+- The web reference uses responsive grids, regular flow and SVG. In Expo, use wrapping flex rows and measured widths for columns, safe-area insets for fixed navigation and `Pressable` for native feedback. Use `SheetModal` for dialogs and Gesture Handler with Reanimated for chart scrubbing. Expose increment and decrement accessibility actions alongside gestures. Match the structure at the same available width. Keep touch and keyboard behavior independent of hover.
 
 ### Screen Mockups & Per-Screen Architecture (`design/mockups/`)
 
-- **Shared Zero-Server Mockup Shell (`design/mockups/shared/`)**: Full-viewport static HTML/JS mockups (`theme.js`, `icons.js`, `format.js`, `scenario-horizons.js`, `scenario.js`, `kit.js`) consuming `design/tokens.css`, native responsive breakpoints (`< 1024px` floating bottom nav vs `>= 1024px` fixed `228px` sidebar), real cross-screen links, and a compact floating corner overlay pill for `Working Draft` and `Empty State` toggles (no artificial device frame or top preview header).
-- **`design/mockups/overview/index.html`**: Hero KPI + adaptive effective yield, urgent idle/maturity banner, 3-state inflation + after-tax modifiers, projection chart with invested-vs-earned and `Accrued`/`Paid` toggle, expense coverage, clickable upcoming maturities deep-linking to `../maturities/index.html?focus=<id>`, instruments summary, and onboarding empty state.
-- **`design/mockups/portfolio/index.html`**: Summary header strip, horizontally scrollable type filters (`All` / `Deposits` / `Savings` / `Planned`), search, instrument cards with capability/routing/draft badges, cash-flow rules list, and Add/Edit Instrument, Force Balance Override, and Add/Edit Cash Flow sheets.
-- **`design/mockups/maturities/index.html`**: Maturity risk summary, interactive before/after rollover delta comparison, chronological maturity timeline with `?focus=<id>` deep-link highlight and income drop-offs, item-level `Draft` badges, and Plan Rollover / Maturity Action sheet.
-- **`design/mockups/settings/index.html`**: General (language, display currency, manual FX rate), Calculation Modes (tax presets/brackets/timing, editable official and personal inflation rates, monthly expenses target/indexing/drawdown), and Data & Backup (JSON export/import preview, destructive reset).
+Open each HTML file directly. Tailwind v4 loads through the browser CDN, and Google Fonts supplies Inter and Space Grotesk Bold. Internet access is required for the styled preview. No build step or local server is needed. `shared/theme.js` supplies the token bindings and global browser styles, while `shared/kit.js` owns navigation, headers, preview controls, sheets and focus management. Screens compose Tailwind classes alongside the existing scenario and formatter modules.
 
----
+| Reference                                     | Structure                                                                                                                                          |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Overview](./mockups/overview/index.html)     | Responsive balance and projection, controls, coverage, monthly income, maturity links with `?focus=<id>`, instrument list and first-run onboarding |
+| [Portfolio](./mockups/portfolio/index.html)   | Currency split, searchable and filterable ledger, cash flow rules, add/edit sheets and balance reconciliation                                      |
+| [Maturities](./mockups/maturities/index.html) | Income at risk, chronological timeline, comparison and maturity action editor                                                                      |
+| [Settings](./mockups/settings/index.html)     | General, Tax Engine, Inflation Rates, Monthly Expenses and Data & Backup in one continuous form with section descriptions                          |
+
+Preview is a mockup-only floating overlay for draft and empty states. Its launcher sits beside the phone dock in a separate space and at the bottom of the desktop rail. Opening it never changes the layout or the navigation item count. Mockup operations use in-memory state, sample JSON and simulated outcomes. Native behavior and persistence follow the application specifications.
 
 ## 10. Accessibility & QA Checklist
 
-- **Contrast**: Interactive text and buttons meet WCAG AA (`>= 4.5:1` normal text, `>= 3:1` large text/graphics). Never place `--token-subtle-foreground` (`#636E88`) on primary action labels.
-- **Touch Targets**: Every tappable button, quick-action, chip, and tab has at least `44x44px` hit area.
-- **Focus Visibility (Web)**: Interactive controls expose `--token-ring` (`#5B8BFF`) on `:focus-visible`.
+- **Contrast**: Interactive text and buttons meet WCAG AA (`>= 4.5:1` normal text, `>= 3:1` large text/graphics). Never place `--token-subtle-foreground` on primary action labels.
+- **Touch Targets**: Give each touch control a hit area of at least 44 by 44 logical units. Use `hitSlop` for smaller icons on native when the parent has enough room and adjacent targets stay separate.
+- **Focus Visibility (Web)**: Interactive controls expose `--token-ring` on `:focus-visible`.
 - **Motion Sensitivity**: Respect `ReduceMotion.System` in Reanimated and `prefers-reduced-motion` on Web.
 - **Data Anonymization**: All docs, mockups, and test fixtures must strictly use synthetic anonymized entities (`Bank A` - `Bank F`, synthetic balances) and never real personal bank names or real portfolio amounts.

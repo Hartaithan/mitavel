@@ -2,44 +2,27 @@
 <html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Mitavel - Maturities Mockup (Nocturnal Cobalt)</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="theme-color" content="#101011" />
+    <title>Mitavel · Maturities</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@700&amp;display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="../../tokens.css" />
     <script src="../shared/theme.js"></script>
+  </head>
+  <body>
+    <div id="app">
+      <div class="skeleton" role="status" aria-label="Loading Maturities">
+        <div></div><div></div><div></div>
+      </div>
+    </div>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <script src="../shared/icons.js"></script>
     <script src="../shared/format.js"></script>
     <script src="../shared/scenario-horizons.js"></script>
     <script src="../shared/scenario.js"></script>
     <script src="../shared/kit.js"></script>
-    <style>
-      .no-scrollbar::-webkit-scrollbar {
-        display: none;
-      }
-      .no-scrollbar {
-        -ms-overflow-style: none;
-        scrollbar-width: none;
-      }
-      .scroll-fade-right {
-        mask-image: linear-gradient(to right, black 88%, transparent 100%);
-        -webkit-mask-image: linear-gradient(
-          to right,
-          black 88%,
-          transparent 100%
-        );
-      }
-    </style>
-  </head>
-  <body
-    class="min-h-screen bg-background text-foreground selection:bg-primary selection:text-primary-foreground"
-  >
-    <div id="app"></div>
 
     <script>
       (() => {
@@ -111,59 +94,42 @@
           };
         };
 
-        const renderHeader = (summary) => {
-          return `
-            <header class="mb-5 flex items-center justify-between gap-3">
-              <div class="min-w-0">
-                <h1 class="text-[22px] lg:text-[26px] font-bold leading-tight tracking-[-0.02em] text-foreground">Maturities</h1>
-                <p class="mt-1 text-xs text-muted-foreground tabular-nums">
-                  ${
-                    state.isEmptyState
-                      ? "No fixed-term deposits maturing"
-                      : `${summary.totalCount} deposits · ${summary.unrolledCount} need a plan`
-                  }
-                </p>
-              </div>
-              <a href="../portfolio/index.html" class="inline-flex h-10 sm:h-9 shrink-0 items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 text-xs font-semibold text-foreground hover:border-ring/50 no-underline transition">
-                ${Kit.icon("wallet", { size: 14 })}
-                <span>Portfolio</span>
-              </a>
-            </header>
-          `;
-        };
+        const renderHeader = (summary) => Kit.renderHeader({
+          title: "Maturities",
+          scenario: S,
+          subtitle: state.isEmptyState ? "No fixed-term deposits maturing" :
+            `${summary.totalCount} deposits · ${summary.unrolledCount} need a plan`,
+          actions: `<a href="../portfolio/index.html" class="${Kit.secondary}">${Kit.icon("wallet", {size: 17})} Portfolio</a>`,
+        });
 
-        const renderRiskSummary = (summary) => {
-          return `
-            <section aria-label="Maturity risk summary" class="grid grid-cols-2 lg:grid-cols-12 gap-3 lg:gap-4">
-              <div class="col-span-2 lg:col-span-5 card-surface rounded-[20px] p-4 sm:p-5 flex flex-col justify-between ${summary.unrolledCount > 0 ? "border-negative/30" : ""}">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-xs font-medium text-muted-foreground">Unplanned income at risk</span>
-                  <span class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${summary.unrolledCount > 0 ? "bg-negative-muted text-negative" : "bg-positive-muted text-positive"}">
-                    ${summary.unrolledCount > 0 ? `${summary.unrolledCount} unrolled` : "All planned"}
-                  </span>
-                </div>
-                <div class="mt-2 text-2xl sm:text-[26px] font-bold tracking-[-0.02em] tabular-nums ${summary.unrolledMonthlyRiskRub > 0 ? "text-negative" : "text-positive"}">
-                  ${summary.unrolledMonthlyRiskRub > 0 ? `-${Kit.formatRub(summary.unrolledMonthlyRiskRub)}/mo` : "0 RUB/mo"}
-                </div>
-                <div class="mt-1.5 text-[11px] text-muted-foreground tabular-nums">
-                  ${summary.unrolledAnnualRiskRub > 0 ? `-${Kit.formatRub(summary.unrolledAnnualRiskRub)}/yr if left idle at 0%` : "Every maturing deposit has an active plan"}
-                </div>
+        const renderRiskSummary = (summary) => `
+          <section aria-label="Maturity risk summary" class="summary maturity-summary grid grid-cols-2 items-center gap-x-3 gap-y-6 sm:gap-9 lg:grid-cols-[1.4fr_1fr_1fr]"
+            style="--risk-tint: var(--token-${summary.unrolledCount ? 'negative' : 'positive'})">
+            <div class="col-span-2 lg:col-span-1">
+              <div class="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                Unplanned income at risk
+                <span class="rounded-md px-2 py-1 text-xs ${summary.unrolledCount ? "bg-negative-muted text-negative" : "bg-positive-muted text-positive"}">
+                  ${summary.unrolledCount ? `${summary.unrolledCount} unrolled` : "All planned"}
+                </span>
               </div>
-
-              <div class="col-span-1 lg:col-span-4 card-surface rounded-[20px] p-4 sm:p-5 flex flex-col justify-between">
-                <div class="text-xs font-medium text-muted-foreground">Maturing principal</div>
-                <div class="mt-2 text-lg sm:text-2xl font-bold tracking-[-0.02em] text-foreground tabular-nums">${Kit.formatRub(summary.totalPrincipalRub)}</div>
-                <div class="mt-1.5 text-[11px] text-muted-foreground tabular-nums truncate">${summary.totalCount} deposits (${summary.plannedCount} planned)</div>
+              <div class="figure total my-2 ${summary.unrolledMonthlyRiskRub > 0 ? "text-negative" : "text-positive"}">
+                ${summary.unrolledMonthlyRiskRub > 0 ? `-${Kit.formatRub(summary.unrolledMonthlyRiskRub)}` : "0 RUB"}<span class="text-[.5em] tracking-normal">/mo</span>
               </div>
-
-              <div class="col-span-1 lg:col-span-3 card-surface rounded-[20px] p-4 sm:p-5 flex flex-col justify-between">
-                <div class="text-xs font-medium text-muted-foreground">Preserved by plans</div>
-                <div class="mt-2 text-lg sm:text-2xl font-bold tracking-[-0.02em] text-positive tabular-nums">+${Kit.formatRub(summary.preservedMonthlyRub)}/mo</div>
-                <div class="mt-1.5 text-[11px] text-muted-foreground tabular-nums truncate">+${Kit.formatCompactRub(summary.preservedMonthlyRub * 12)}/yr saved</div>
+              <div class="text-xs text-muted-foreground">
+                ${summary.unrolledAnnualRiskRub > 0 ? `-${Kit.formatRub(summary.unrolledAnnualRiskRub)}/yr if left idle at 0%` : "Every maturing deposit has an active plan"}
               </div>
-            </section>
-          `;
-        };
+            </div>
+            <div>
+              <div class="text-[13px] text-muted-foreground">Maturing principal</div>
+              <div class="figure my-2 text-base min-[375px]:text-lg sm:text-2xl">${Kit.formatRub(summary.totalPrincipalRub)}</div>
+              <div class="text-xs text-muted-foreground">${summary.totalCount} deposits (${summary.plannedCount} planned)</div>
+            </div>
+            <div>
+              <div class="text-[13px] text-muted-foreground">Preserved by plans</div>
+              <div class="figure my-2 text-base min-[375px]:text-lg text-positive sm:text-2xl">+${Kit.formatRub(summary.preservedMonthlyRub)}<span class="text-sm">/mo</span></div>
+              <div class="text-xs text-muted-foreground">+${Kit.formatCompactRub(summary.preservedMonthlyRub * 12)}/yr saved</div>
+            </div>
+          </section>`;
 
         const renderComparisonCard = () => {
           const item =
@@ -187,72 +153,74 @@
           const maxBar = Math.max(currentMonthly, projectedMonthly, 1);
 
           return `
-            <section class="card-surface rounded-[20px] p-5">
+            <section id="comparison" tabindex="-1" class="min-w-0 scroll-mt-6 rounded-2xl bg-card p-4 xl:p-5">
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="min-w-0">
                   <div class="flex flex-wrap items-center gap-2">
-                    <h2 class="text-base font-semibold text-foreground">Before / After Rollover Impact</h2>
-                    <span class="rounded-full bg-positive-muted px-2 py-0.5 text-[10px] font-semibold text-positive tabular-nums">+${Kit.formatRub(preservedMonthly)}/mo preserved</span>
+                    <h2 class="text-base font-semibold text-foreground">Before&nbsp;/&nbsp;After Rollover Impact</h2>
+                    <span class="rounded-full bg-positive-muted px-2 py-0.5 text-xs font-semibold text-positive tabular-nums">+${Kit.formatRub(preservedMonthly)}/mo preserved</span>
                   </div>
-                  <p class="mt-0.5 text-xs text-muted-foreground tabular-nums">
-                    Comparing ${item.bank} (${item.principal} at ${item.currentRatePct.toFixed(1)}%, matures ${item.date})
+                  <p class="mt-2 text-xs text-muted-foreground tabular-nums">
+                    <span class="block font-medium text-foreground-secondary">${item.bank}</span>
+                    <span class="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+                      <span class="whitespace-nowrap">${item.principal} at ${item.currentRatePct.toFixed(1)}%</span>
+                      <span class="whitespace-nowrap">Matures ${item.date}</span>
+                    </span>
                   </p>
                 </div>
 
-                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-fade-right pr-4 max-w-full">
+                <div class="grid w-full grid-cols-3 gap-1 min-[360px]:flex min-[360px]:flex-wrap [&>button]:px-1 sm:[&>button]:px-2" role="group" aria-label="Compare deposit">
                   ${state.maturities
                     .map(
                       (m) => `
-                      <button type="button" data-action="select-compare" data-id="${m.id}" class="shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${m.id === item.id ? "chip-active" : "chip-inactive"}">${m.bank.replace(" Deposit", "")}</button>
+                      <button type="button" data-action="select-compare" data-id="${m.id}" aria-pressed="${m.id === item.id}" class="${Kit.chip(m.id === item.id)}">${m.bank.replace(" Deposit", "")}</button>
                     `,
                     )
                     .join("")}
                 </div>
               </div>
 
-              <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div class="rounded-2xl border border-negative/25 bg-negative-muted/20 p-4">
+              <div class="mt-4 grid gap-6 border-t border-border pt-5 md:max-lg:grid-cols-2">
+                <div>
                   <div class="flex items-center justify-between gap-2">
                     <span class="text-xs font-semibold text-foreground">Leave idle (0% cash)</span>
-                    <span class="rounded-full bg-negative-muted px-2 py-0.5 text-[10px] font-semibold text-negative">Drop-off</span>
+                    <span class="rounded-full bg-negative-muted px-2 py-0.5 text-xs font-semibold text-negative">Drop-off</span>
                   </div>
-                  <div class="mt-2.5 flex items-baseline justify-between gap-2 tabular-nums">
-                    <span class="text-lg font-bold text-negative">${Kit.formatRub(item.leaveIdleDeltaMonthlyRub, { signed: true })}/mo</span>
+                  <div class="mt-2.5 flex flex-wrap items-baseline justify-between gap-2 tabular-nums">
+                    <span class="figure text-xl text-negative">${Kit.formatRub(item.leaveIdleDeltaMonthlyRub, { signed: true })}/mo</span>
                     <span class="text-xs text-muted-foreground">${Kit.formatRub(item.leaveIdleDeltaAnnualRub, { signed: true })}/yr</span>
                   </div>
-                  <div class="mt-3 h-2 w-full overflow-hidden rounded-full bg-surface-inset">
-                    <div class="h-full rounded-full bg-negative/60" style="width: 6%"></div>
-                  </div>
-                  <div class="mt-1.5 flex items-center justify-between text-[11px] text-muted-foreground tabular-nums">
+                  <div class="mt-3 h-2 rounded-full bg-chart-muted" aria-hidden="true"></div>
+                  <div class="mt-1.5 flex items-center justify-between text-xs text-muted-foreground tabular-nums">
                     <span>Income after maturity: 0 RUB/mo</span>
                     <span>-100%</span>
                   </div>
                 </div>
 
-                <div class="rounded-2xl border border-positive/30 bg-positive-muted/15 p-4">
+                <div>
                   <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-semibold text-foreground truncate">${planLabel}</span>
-                    <span class="shrink-0 rounded-full bg-positive-muted px-2 py-0.5 text-[10px] font-semibold text-positive">${hasPlan ? "Active plan" : "Preview"}</span>
+                    <span class="text-xs font-semibold text-foreground wrap-anywhere">${planLabel}</span>
+                    <span class="shrink-0 rounded-full bg-positive-muted px-2 py-0.5 text-xs font-semibold text-positive">${hasPlan ? "Active plan" : "Preview"}</span>
                   </div>
-                  <div class="mt-2.5 flex items-baseline justify-between gap-2 tabular-nums">
-                    <span class="text-lg font-bold ${plannedDeltaMonthly >= 0 ? "text-positive" : "text-warning"}">${Kit.formatRub(plannedDeltaMonthly, { signed: true })}/mo</span>
+                  <div class="mt-2.5 flex flex-wrap items-baseline justify-between gap-2 tabular-nums">
+                    <span class="figure text-xl ${plannedDeltaMonthly >= 0 ? "text-positive" : "text-warning"}">${Kit.formatRub(plannedDeltaMonthly, { signed: true })}/mo</span>
                     <span class="text-xs text-muted-foreground">${Kit.formatRub(plannedDeltaMonthly * 12, { signed: true })}/yr</span>
                   </div>
-                  <div class="mt-3 h-2 w-full overflow-hidden rounded-full bg-surface-inset">
-                    <div class="h-full rounded-full bg-positive" style="width: ${Math.min(100, Math.max(12, Math.round((projectedMonthly / maxBar) * 100)))}%"></div>
+                  <div class="mt-3 h-2 overflow-hidden rounded-full bg-chart-muted" aria-hidden="true">
+                    <div class="h-full rounded-full bg-linear-to-r from-positive/55 to-positive" style="width: ${Math.max(0, projectedMonthly / maxBar * 100)}%"></div>
                   </div>
-                  <div class="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-foreground-secondary tabular-nums">
+                  <div class="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-foreground-secondary tabular-nums">
                     <span>After: ${Kit.formatRub(projectedMonthly)}/mo</span>
                     <span class="shrink-0 font-semibold text-positive">+${Kit.formatCompactRub(preservedAnnual)}/yr saved</span>
                   </div>
                 </div>
               </div>
 
-              <div class="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-border/60 pt-3.5">
+              <div class="mt-5 grid gap-4 border-t border-border pt-5">
                 <span class="text-xs text-muted-foreground">
-                  ${hasPlan ? "Planned successor is already factored into Overview projections." : "This deposit currently leaves principal idle at 0% on maturity."}
+                  ${hasPlan ? "Overview already includes this plan." : "At maturity, the principal earns 0% until reinvested."}
                 </span>
-                <button type="button" data-action="open-rollover-modal" data-id="${item.id}" class="inline-flex h-10 sm:h-8 w-full sm:w-auto shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-semibold text-primary-foreground hover:opacity-90 transition">
+                <button type="button" data-action="open-rollover-modal" data-source="comparison" data-id="${item.id}" class="${Kit.primary}">
                   ${Kit.icon("refreshCw", { size: 13 })}
                   <span>${hasPlan ? "Edit rollover plan" : "Plan rollover"}</span>
                 </button>
@@ -295,14 +263,14 @@
           });
 
           return `
-            <section class="space-y-4">
+            <section class="min-w-0">
               <div class="flex flex-wrap items-center justify-between gap-2.5">
                 <h2 class="text-base font-semibold text-foreground">Chronological Timeline</h2>
-                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-fade-right pr-3">
+                <div class="flex flex-wrap gap-1">
                   ${filters
                     .map(
                       (f) => `
-                      <button type="button" data-action="set-filter" data-value="${f.id}" class="shrink-0 cursor-pointer rounded-full px-3 py-1 text-xs font-semibold tabular-nums transition ${state.filter === f.id ? "chip-active" : "chip-inactive"}">${f.label}</button>
+                      <button type="button" aria-pressed="${state.filter === f.id}" data-action="set-filter" data-value="${f.id}" class="${Kit.chip(state.filter === f.id)}">${f.label}</button>
                     `,
                     )
                     .join("")}
@@ -311,16 +279,16 @@
 
               ${
                 groups.length === 0
-                  ? `<div class="card-surface rounded-[20px] p-8 text-center text-xs text-muted-foreground">No maturity events match this filter.</div>`
+                  ? `<div class="rounded-2xl bg-card p-8 text-center text-xs text-muted-foreground">No maturity events match this filter.</div>`
                   : groups
                       .map(
                         (grp) => `
-                        <div class="space-y-2.5">
-                          <div class="flex items-center gap-2 px-1">
-                            <span class="h-2 w-2 rounded-full bg-primary"></span>
-                            <h3 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">${grp.label}</h3>
-                          </div>
-                          <div class="space-y-2.5">
+                    <div class="relative mt-6 ml-1 border-l border-border pb-2 pl-5 sm:pl-7">
+                      <div class="flex items-center gap-2">
+                        <span class="absolute -left-1.5 size-3 rounded-full border-[3px] border-background bg-primary ring-1 ring-primary"></span>
+                        <h3 class="text-[15px] font-semibold tracking-tight text-ring">${grp.label}</h3>
+                      </div>
+                      <div class="divide-y divide-border-subtle">
                             ${grp.items
                               .map((m) => {
                                 const isFocused = state.focusedId === m.id;
@@ -331,22 +299,19 @@
                                   m.status === "transfer_savings";
 
                                 const statusPill = isTransfer
-                                  ? `<span class="rounded-full bg-positive-muted px-2 py-0.5 text-[10px] font-semibold text-positive">Transfer to savings</span>`
+                                  ? `<span class="rounded-full bg-positive-muted px-2 py-0.5 text-xs font-semibold text-positive">Transfer to savings</span>`
                                   : isPlanned
-                                    ? `<span class="rounded-full bg-primary/20 px-2 py-0.5 text-[10px] font-semibold text-ring">Planned rollover</span>`
-                                    : `<span class="rounded-full bg-negative-muted px-2 py-0.5 text-[10px] font-semibold text-negative">Action needed - leaves idle</span>`;
+                                    ? `<span class="rounded-full bg-primary/20 px-2 py-0.5 text-xs font-semibold text-ring">Planned rollover</span>`
+                                    : `<span class="rounded-full bg-negative-muted px-2 py-0.5 text-xs font-semibold text-negative">Action needed - leaves idle</span>`;
 
-                                const borderStyle = isFocused
-                                  ? "border-ring bg-primary/10 ring-1 ring-ring/40"
-                                  : isDraft
-                                    ? "border-warning/45 bg-warning-muted/15"
-                                    : "";
-
+                            const borderStyle = isFocused
+                              ? "bg-hero-action ring-1 ring-primary"
+                              : isDraft ? "bg-warning-muted" : "";
                                 return `
-                                  <article id="maturity-card-${m.id}" class="card-surface rounded-[20px] p-4 sm:p-5 transition ${borderStyle}">
+                              <article id="maturity-card-${m.id}" tabindex="-1" class="mt-3 rounded-xl py-4 ${borderStyle} ${isFocused || isDraft ? 'px-4' : ''}">
                                     ${
                                       isFocused
-                                        ? `<div class="mb-2.5 flex items-center justify-between gap-2 text-[11px]">
+                                        ? `<div class="mb-2.5 flex items-center justify-between gap-2 text-xs">
                                             <span class="inline-flex items-center gap-1.5 font-semibold text-ring">
                                               ${Kit.icon("sparkles", { size: 12 })}
                                               <span>Focused from Overview</span>
@@ -362,29 +327,29 @@
                                           ${statusPill}
                                           ${
                                             isDraft
-                                              ? `<span class="rounded-full border border-warning/35 bg-warning-muted px-2 py-0.5 text-[10px] font-semibold text-warning">Draft</span>`
+                                              ? `<span class="rounded-full border border-warning/35 bg-warning-muted px-2 py-0.5 text-xs font-semibold text-warning">Draft</span>`
                                               : ""
                                           }
                                         </div>
                                         <div class="mt-1 text-xs text-muted-foreground tabular-nums">
-                                          <span class="font-semibold text-foreground-secondary">${m.principal}</span>
+                                          <span class="figure text-foreground-secondary">${m.principal}</span>
                                           <span class="mx-1.5 text-subtle-foreground">·</span>
                                           <span>${m.currentRatePct.toFixed(1)}% p.a.</span>
                                         </div>
-                                        <div class="mt-0.5 text-[11px] text-subtle-foreground tabular-nums">Matures ${m.date} (in ${m.daysUntil}d)</div>
+                                        <div class="mt-0.5 text-xs text-subtle-foreground tabular-nums">Matures ${m.date} (in ${m.daysUntil}d)</div>
                                       </div>
 
-                                      <div class="flex items-baseline sm:items-end justify-between sm:flex-col sm:text-right gap-1.5 shrink-0 tabular-nums border-t border-border/50 pt-3 sm:border-0 sm:pt-0">
-                                        <div class="text-sm font-bold ${m.plannedDeltaMonthlyRub >= 0 ? "text-positive" : isPlanned ? "text-warning" : "text-negative"}">
+                                      <div class="flex flex-wrap items-baseline sm:items-end justify-between sm:flex-col sm:text-right gap-1.5 shrink-0 tabular-nums border-t border-border/50 pt-3 sm:border-0 sm:pt-0">
+                                        <div class="figure text-[15px] ${m.plannedDeltaMonthlyRub >= 0 ? "text-positive" : isPlanned ? "text-warning" : "text-negative"}">
                                           ${Kit.formatRub(m.plannedDeltaMonthlyRub, { signed: true })}/mo
                                         </div>
-                                        <div class="text-[11px] text-muted-foreground">
+                                        <div class="text-xs text-muted-foreground">
                                           ${Kit.formatRub(m.plannedDeltaAnnualRub, { signed: true })}/yr ${isPlanned ? "after plan" : "if left idle"}
                                         </div>
                                       </div>
                                     </div>
 
-                                    <div class="mt-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-border/50 pt-3">
+                                <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
                                       <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                                         ${
                                           isPlanned
@@ -397,13 +362,13 @@
                                                   ? `<span class="text-subtle-foreground">·</span><span class="font-semibold text-positive tabular-nums">+${Kit.formatRub(m.preservedMonthlyRub)}/mo preserved</span>`
                                                   : ""
                                               }`
-                                            : `<span class="text-muted-foreground">No successor configured - principal moves to 0% idle cash</span>`
+                                            : `<span class="text-muted-foreground">No successor · principal moves to <span class="whitespace-nowrap">0% idle cash</span></span>`
                                         }
                                       </div>
 
                                       <div class="grid grid-cols-2 sm:flex w-full sm:w-auto shrink-0 items-center gap-2">
-                                        <button type="button" data-action="select-compare" data-id="${m.id}" class="inline-flex h-10 sm:h-8 cursor-pointer items-center justify-center rounded-xl border border-border bg-secondary px-3 text-xs sm:text-[11px] font-semibold text-foreground-secondary hover:text-foreground transition">Compare</button>
-                                        <button type="button" data-action="open-rollover-modal" data-id="${m.id}" class="inline-flex h-10 sm:h-8 cursor-pointer items-center justify-center gap-1.5 rounded-xl ${isPlanned ? "border border-border bg-secondary text-foreground hover:border-ring/50" : "bg-primary text-primary-foreground hover:opacity-90"} px-3 text-xs sm:text-[11px] font-semibold transition">
+                                        <button type="button" data-jump="comparison" data-action="select-compare" data-id="${m.id}" class="${Kit.secondary}">Compare</button>
+                                        <button type="button" data-action="open-rollover-modal" data-source="timeline" data-id="${m.id}" class="${isPlanned ? Kit.secondary : Kit.primary}">
                                           ${Kit.icon(isPlanned ? "pencil" : "refreshCw", { size: 12 })}
                                           <span>${isPlanned ? "Edit action" : "Plan rollover"}</span>
                                         </button>
@@ -446,8 +411,8 @@
           const body = `
             <div class="space-y-4">
               <div>
-                <label class="block text-[11px] font-semibold text-muted-foreground mb-1.5">Maturity action</label>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div class="field-label">Maturity action</div>
+                <div role="group" aria-label="Maturity action" class="grid gap-2">
                   ${[
                     {
                       id: "rollover",
@@ -467,9 +432,14 @@
                   ]
                     .map(
                       (opt) => `
-                      <button type="button" data-action="rollover-field-btn" data-field="actionType" data-value="${opt.id}" class="cursor-pointer rounded-xl border p-2.5 text-left transition ${f.actionType === opt.id ? "border-ring bg-primary/15" : "border-border bg-surface-inset hover:border-muted-foreground/50"}">
-                        <div class="text-xs font-semibold text-foreground">${opt.title}</div>
-                        <div class="mt-0.5 text-[10px] text-muted-foreground">${opt.desc}</div>
+                      <button type="button" data-action="rollover-field-btn" data-field="actionType" data-value="${opt.id}" aria-pressed="${f.actionType === opt.id}" class="field-control flex items-center gap-3 px-3 py-2.5 text-left">
+                        <span class="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-2">
+                          <span class="text-[13px] font-semibold">${opt.title}</span>
+                          <span class="text-xs text-muted-foreground">${opt.desc}</span>
+                        </span>
+                        <span aria-hidden="true" class="grid size-5 shrink-0 place-items-center rounded-full border ${f.actionType === opt.id ? "border-transparent bg-primary text-primary-foreground" : "border-input"}">
+                          ${f.actionType === opt.id ? Kit.icon("check", { size: 13, strokeWidth: 2.5 }) : ""}
+                        </span>
                       </button>
                     `,
                     )
@@ -480,18 +450,18 @@
               ${
                 f.actionType === "rollover"
                   ? `
-                    <div class="grid grid-cols-2 gap-3">
+                  <div class="grid gap-3 sm:grid-cols-2">
                       <div>
-                        <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Successor rate (%)</label>
-                        <input type="number" step="0.1" data-rollover-field="newRatePct" value="${f.newRatePct}" class="h-10 w-full rounded-xl border border-border bg-surface-inset px-3 text-sm font-bold tabular-nums text-foreground focus:border-ring focus:outline-none" />
+                        <label for="rollover-newRatePct" class="field-label">Successor rate (%)</label>
+                        <input type="number" step="0.1" data-rollover-field="newRatePct" id="rollover-newRatePct" value="${f.newRatePct}" />
                       </div>
                       <div>
-                        <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Term (months)</label>
-                        <div class="grid grid-cols-4 gap-1 rounded-xl border border-border bg-surface-inset p-1 h-10">
+                        <div class="field-label">Term (months)</div>
+                        <div role="group" aria-label="Term (months)" class="field-segments">
                           ${[3, 6, 9, 12]
                             .map(
                               (mo) => `
-                              <button type="button" data-action="rollover-field-btn" data-field="termMonths" data-value="${mo}" class="cursor-pointer rounded-lg text-xs font-semibold tabular-nums transition ${Number(f.termMonths) === mo ? "bg-secondary text-foreground" : "text-muted-foreground"}">${mo}M</button>
+                              <button type="button" data-action="rollover-field-btn" data-field="termMonths" data-value="${mo}" aria-pressed="${Number(f.termMonths) === mo}" class="${Kit.segment(Number(f.termMonths) === mo)}">${mo}M</button>
                             `,
                             )
                             .join("")}
@@ -501,24 +471,14 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Opening addition (+/- RUB)</label>
-                        <input type="number" data-rollover-field="openingAdditionRub" value="${f.openingAdditionRub}" class="h-10 w-full rounded-xl border border-border bg-surface-inset px-3 text-xs font-semibold tabular-nums text-foreground focus:border-ring focus:outline-none" />
+                        <label for="rollover-openingAdditionRub" class="field-label">Opening addition (+/- RUB)</label>
+                        <input type="number" data-rollover-field="openingAdditionRub" id="rollover-openingAdditionRub" value="${f.openingAdditionRub}" />
                       </div>
-                      <div>
-                        <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Interest routing</label>
-                        <select data-rollover-field="routingLabel" class="h-10 w-full rounded-xl border border-border bg-surface-inset px-2.5 text-xs text-foreground focus:border-ring focus:outline-none">
-                          ${[
-                            "Interest -> Bank E",
-                            "Self-compounding",
-                            "Withdraw to idle cash",
-                          ]
-                            .map(
-                              (r) =>
-                                `<option value="${r}" ${f.routingLabel === r ? "selected" : ""}>${r}</option>`,
-                            )
-                            .join("")}
-                        </select>
-                      </div>
+                      ${Kit.renderSelect({
+                        form: "rollover", field: "routingLabel",
+                        label: "Interest routing", value: f.routingLabel,
+                        options: ["Interest -> Bank E", "Self-compounding", "Withdraw to idle cash"],
+                      })}
                     </div>
                   `
                   : f.actionType === "transfer"
@@ -530,32 +490,30 @@
                       </div>`
               }
 
-              <div class="rounded-2xl inset-well p-4 space-y-2 text-xs tabular-nums">
+              <div class="space-y-2.5 border-t border-border-subtle pt-4 text-[13px] tabular-nums">
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-muted-foreground">Current monthly income</span>
-                  <span class="font-semibold text-foreground-secondary">${Kit.formatRub(currentMonthly)}/mo</span>
+                  <span class="figure shrink-0 text-foreground-secondary">${Kit.formatRub(currentMonthly)}/mo</span>
                 </div>
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-muted-foreground">Projected after ${item.date}</span>
-                  <span class="font-bold text-foreground">${Kit.formatRub(nextMonthly)}/mo</span>
+                  <span class="figure shrink-0 text-foreground">${Kit.formatRub(nextMonthly)}/mo</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 border-t border-border/60 pt-2">
                   <span class="font-semibold text-foreground">Net monthly change</span>
-                  <span class="text-sm font-bold ${deltaMonthly >= 0 ? "text-positive" : deltaMonthly === -currentMonthly ? "text-negative" : "text-warning"}">${Kit.formatRub(deltaMonthly, { signed: true })}/mo</span>
+                  <span class="figure shrink-0 text-base ${deltaMonthly >= 0 ? "text-positive" : deltaMonthly === -currentMonthly ? "text-negative" : "text-warning"}">${Kit.formatRub(deltaMonthly, { signed: true })}/mo</span>
                 </div>
-                <div class="flex items-center justify-between gap-2 text-[11px]">
+                <div class="flex items-center justify-between gap-2 text-xs">
                   <span class="text-muted-foreground">Preserved vs leaving idle</span>
-                  <span class="font-semibold text-positive">+${Kit.formatRub(preservedVsIdle)}/mo (+${Kit.formatRub(preservedVsIdle * 12)}/yr)</span>
+                  <span class="figure text-right text-positive">+${Kit.formatRub(preservedVsIdle)}/mo (+${Kit.formatRub(preservedVsIdle * 12)}/yr)</span>
                 </div>
               </div>
             </div>
           `;
 
           const footer = `
-            <div class="grid grid-cols-2 sm:flex items-center justify-end gap-2.5">
-              <button type="button" data-action="close-modal" class="h-11 sm:h-9 cursor-pointer rounded-xl border border-border bg-secondary px-4 text-xs font-semibold text-foreground-secondary hover:text-foreground transition">Cancel</button>
-              <button type="button" data-action="save-rollover" class="h-11 sm:h-9 cursor-pointer rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground hover:opacity-90 transition">Save maturity action</button>
-            </div>
+            <button type="button" data-action="close-modal" class="${Kit.fieldButton}">Cancel</button>
+            <button type="button" data-action="save-rollover" class="${Kit.primary}">Save maturity action</button>
           `;
 
           return Kit.renderSheetModal({
@@ -572,16 +530,16 @@
         const renderEmptyState = () => {
           return `
             <div class="mx-auto max-w-xl pt-4 sm:pt-8">
-              <section class="card-surface rounded-[24px] p-6 sm:p-8 text-center">
+              <section class="rounded-2xl bg-card p-6 sm:p-8 text-center">
                 <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-border bg-secondary text-ring">
                   ${Kit.icon("calendarClock", { size: 22 })}
                 </div>
-                <h2 class="mt-4 text-xl font-bold tracking-[-0.02em] text-foreground">No upcoming deposit maturities</h2>
+                <h2 class="mt-4 text-xl font-semibold tracking-[-0.02em] text-foreground">No upcoming deposit maturities</h2>
                 <p class="mx-auto mt-2 max-w-md text-xs sm:text-sm leading-relaxed text-muted-foreground">
                   Your portfolio currently has no fixed-term deposits with maturity dates. Add a term deposit in Portfolio to track drop-off risk and plan successor rollovers here.
                 </p>
                 <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-2.5">
-                  <a href="../portfolio/index.html" class="inline-flex h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:opacity-90 no-underline transition">
+                  <a href="../portfolio/index.html" class="inline-flex min-h-(--control) w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-ring no-underline transition">
                     ${Kit.icon("plus", { size: 16 })}
                     <span>Add term deposit</span>
                   </a>
@@ -595,7 +553,7 @@
           const summary = computeSummary();
           const draftBlock =
             state.isDraftDirty && !state.isEmptyState
-              ? `<div class="mb-4 lg:mb-5">${Kit.renderWorkingDraftBar({ compact: false })}</div>`
+              ? `<div class="mb-5">${Kit.renderWorkingDraftBar({ compact: false })}</div>`
               : "";
 
           const bodyContent = state.isEmptyState
@@ -606,15 +564,17 @@
             : `
               ${renderHeader(summary)}
               ${draftBlock}
-              <div class="space-y-5 lg:space-y-6">
+              <div class="space-y-6 sm:space-y-8">
                 ${renderRiskSummary(summary)}
-                ${renderComparisonCard()}
-                ${renderTimeline()}
+                <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(345px,1fr)] xl:gap-12">
+                  <div class="min-w-0 lg:order-last">${renderComparisonCard()}</div>
+                  ${renderTimeline()}
+                </div>
               </div>
             `;
 
           const root = document.getElementById("app");
-          root.innerHTML = Kit.renderAppShell({
+          Kit.mountApp(root, {
             activeTab: "maturities",
             scenario: S,
             content: bodyContent,
@@ -650,15 +610,7 @@
           const field = target.getAttribute("data-rollover-field");
           if (field) {
             state.modal.form[field] = target.value;
-            const activeVal = target.value;
-            render();
-            const reInput = document.querySelector(
-              `[data-rollover-field="${field}"]`,
-            );
-            if (reInput) {
-              reInput.focus();
-              reInput.value = activeVal;
-            }
+              render();
           }
         });
 
@@ -705,6 +657,9 @@
           } else if (action === "select-compare") {
             state.selectedCompareId = id;
             render();
+            if (target.dataset.jump) {
+              document.getElementById("comparison").focus();
+            }
           } else if (action === "clear-focus") {
             state.focusedId = null;
             render();
@@ -805,7 +760,8 @@
               `maturity-card-${state.focusedId}`,
             );
             if (el) {
-              el.scrollIntoView({ behavior: "smooth", block: "center" });
+                el.focus({ preventScroll: true });
+                el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "center" });
             }
           });
         }

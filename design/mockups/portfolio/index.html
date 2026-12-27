@@ -2,44 +2,27 @@
 <html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Mitavel - Portfolio Mockup (Nocturnal Cobalt)</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="theme-color" content="#101011" />
+    <title>Mitavel · Portfolio</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@700&amp;display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="../../tokens.css" />
     <script src="../shared/theme.js"></script>
+  </head>
+  <body>
+    <div id="app">
+      <div class="skeleton" role="status" aria-label="Loading Portfolio">
+        <div></div><div></div><div></div>
+      </div>
+    </div>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <script src="../shared/icons.js"></script>
     <script src="../shared/format.js"></script>
     <script src="../shared/scenario-horizons.js"></script>
     <script src="../shared/scenario.js"></script>
     <script src="../shared/kit.js"></script>
-    <style>
-      .no-scrollbar::-webkit-scrollbar {
-        display: none;
-      }
-      .no-scrollbar {
-        -ms-overflow-style: none;
-        scrollbar-width: none;
-      }
-      .scroll-fade-right {
-        mask-image: linear-gradient(to right, black 88%, transparent 100%);
-        -webkit-mask-image: linear-gradient(
-          to right,
-          black 88%,
-          transparent 100%
-        );
-      }
-    </style>
-  </head>
-  <body
-    class="min-h-screen bg-background text-foreground selection:bg-primary selection:text-primary-foreground"
-  >
-    <div id="app"></div>
 
     <script>
       (() => {
@@ -100,6 +83,7 @@
 
           return {
             totalRub,
+            rubShare: totalRub ? (rubTotal / totalRub) * 100 : 0,
             idleRub: S.idleCapitalRub,
             weightedNom,
             rubRate,
@@ -124,66 +108,65 @@
           return Math.round((balRub * (ratePct / 100)) / 12);
         };
 
-        const renderHeader = (summary) => {
-          return `
-            <header class="mb-5 flex items-center justify-between gap-3">
-              <div class="min-w-0">
-                <h1 class="text-[22px] lg:text-[26px] font-bold leading-tight tracking-[-0.02em] text-foreground">Portfolio</h1>
-                <p class="mt-1 text-xs text-muted-foreground tabular-nums truncate">
-                  ${
-                    state.isEmptyState
-                      ? "No instruments added yet"
-                      : `${summary.activeCount} active · ${summary.plannedCount} planned · ${summary.cashFlowCount} rules`
-                  }
-                </p>
-              </div>
-              <div class="flex shrink-0 items-center gap-2">
-                <button type="button" data-action="open-add-cashflow" class="hidden sm:inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 text-xs font-semibold text-foreground hover:border-ring/50 transition">
-                  ${Kit.icon("arrowLeftRight", { size: 14 })}
-                  <span>Add Cash Flow</span>
-                </button>
-                <button type="button" data-action="open-add-instrument" class="inline-flex h-10 sm:h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-semibold text-primary-foreground hover:opacity-90 transition">
-                  ${Kit.icon("plus", { size: 15 })}
-                  <span>Add</span>
-                  <span class="hidden sm:inline">Instrument</span>
-                </button>
-              </div>
-            </header>
-          `;
-        };
+        const renderHeader = (summary) => Kit.renderHeader({
+          title: "Portfolio",
+          scenario: S,
+          subtitle: state.isEmptyState ? "No instruments added yet" :
+            `${summary.activeCount} active · ${summary.plannedCount} planned · ${summary.cashFlowCount} rules`,
+          actions: `
+            <button type="button" data-action="open-add-cashflow" class="${Kit.secondary} max-sm:hidden">
+              ${Kit.icon("arrowLeftRight", { size: 16 })} Add Cash Flow
+            </button>
+            <button type="button" aria-label="Add Instrument" data-action="open-add-instrument" class="${Kit.primary}">
+              ${Kit.icon("plus", { size: 18 })} Add <span class="max-sm:hidden">Instrument</span>
+            </button>`,
+        });
 
-        const renderSummaryStrip = (summary) => {
-          return `
-            <section aria-label="Portfolio summary" class="grid grid-cols-2 lg:grid-cols-12 gap-3 lg:gap-4">
-              <div class="col-span-2 lg:col-span-5 card-surface rounded-[20px] p-4 sm:p-5 flex flex-col justify-between">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-xs font-medium text-muted-foreground">Active capital</span>
-                  <span class="rounded-full bg-positive-muted px-2.5 py-0.5 text-[11px] font-semibold text-positive tabular-nums">
-                    +${Kit.formatRub(summary.monthlyRunRate)}/mo
-                  </span>
-                </div>
-                <div class="mt-2 text-2xl sm:text-[26px] font-bold tracking-[-0.02em] text-foreground tabular-nums">${Kit.formatRub(summary.totalRub)}</div>
-                <div class="mt-1.5 text-[11px] text-muted-foreground tabular-nums">
-                  ${summary.activeCount} active instruments · ${summary.plannedCount} planned rollover
-                </div>
-              </div>
+        const allocationRadius = 43;
+        const allocationCircumference = 2 * Math.PI * allocationRadius;
 
-              <div class="col-span-1 lg:col-span-4 card-surface rounded-[20px] p-4 sm:p-5 flex flex-col justify-between">
-                <div class="text-xs font-medium text-muted-foreground">Weighted nominal yield</div>
-                <div class="mt-2 text-xl sm:text-2xl font-bold tracking-[-0.02em] text-foreground tabular-nums">
-                  ${summary.weightedNom.toFixed(2)}%<span class="ml-1 text-xs font-medium text-muted-foreground">p.a.</span>
+        const renderSummaryStrip = (summary) => `
+          <section aria-label="Portfolio summary" class="summary allocation-summary grid items-center gap-5 sm:grid-cols-[1.25fr_1fr] xl:grid-cols-[1.6fr_1fr_1fr_1fr]">
+            <div class="min-w-0">
+              <div class="text-sm text-muted-foreground">Active capital</div>
+              <div class="figure total my-2 wrap-anywhere">${summary.totalRub.toLocaleString("en-US", { maximumFractionDigits: 0 })} <span class="text-[0.55em] tracking-tight text-hero-decimal">RUB</span></div>
+              <div class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                <span class="figure text-[14px] text-positive">+${Kit.formatRub(summary.monthlyRunRate)}/mo</span>
+                ${summary.activeCount} active instruments · ${summary.plannedCount} planned rollover
+              </div>
+            </div>
+            ${summary.totalRub > 0 ? `
+              <div class="flex items-center gap-5 max-sm:justify-between">
+                <svg class="size-22 shrink-0 -rotate-90 xl:size-24" viewBox="0 0 100 100" fill="none" stroke-width="13" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="allocation" x1="0%" y1="0%" x2="100%" y2="35%">
+                      <stop offset="0%" stop-color="var(--token-chart-bar-primary-end)" />
+                      <stop offset="58%" stop-color="var(--token-primary)" />
+                      <stop offset="100%" stop-color="var(--token-chart-gauge-end)" />
+                    </linearGradient>
+                  </defs>
+                  <circle cx="50" cy="50" r="${allocationRadius}" stroke="var(--token-chart-bar-muted-start)" />
+                  <circle cx="50" cy="50" r="${allocationRadius}" stroke="url(#allocation)"
+                    stroke-dasharray="${allocationCircumference * summary.rubShare / 100} ${allocationCircumference}" />
+                </svg>
+                <div class="space-y-2 text-[13px] max-sm:w-[55%] [&_strong]:ml-auto [&_strong]:pl-2 [&_strong]:text-base">
+                  <div class="flex items-center gap-2"><span class="size-2 rounded-full bg-primary"></span>RUB <strong class="figure">${summary.rubShare.toFixed(1)}%</strong></div>
+                  <div class="flex items-center gap-2"><span class="size-2 rounded-full bg-chart-bar-muted-start"></span>USD <strong class="figure">${(100 - summary.rubShare).toFixed(1)}%</strong></div>
                 </div>
-                <div class="mt-1.5 text-[11px] text-muted-foreground tabular-nums truncate">RUB ${summary.rubRate.toFixed(1)}% · USD ${summary.usdRate.toFixed(1)}%</div>
+              </div>` : ""}
+            <div class="grid grid-cols-2 gap-4 sm:col-span-2 [&>div]:grid [&>div]:row-span-3 [&>div]:grid-rows-subgrid [&>div]:gap-y-2">
+              <div>
+                <div class="text-[13px] text-muted-foreground">Weighted nominal yield</div>
+                <div class="figure text-2xl">${summary.weightedNom.toFixed(2)}% <span class="text-sm text-muted-foreground">p.a.</span></div>
+                <div class="text-xs text-muted-foreground">RUB ${summary.rubRate.toFixed(1)}% · USD ${summary.usdRate.toFixed(1)}%</div>
               </div>
-
-              <div class="col-span-1 lg:col-span-3 card-surface rounded-[20px] p-4 sm:p-5 flex flex-col justify-between">
-                <div class="text-xs font-medium text-muted-foreground">Idle capital (0%)</div>
-                <div class="mt-2 text-xl sm:text-2xl font-bold tracking-[-0.02em] tabular-nums ${summary.idleRub > 0 ? "text-warning" : "text-foreground"}">${Kit.formatRub(summary.idleRub)}</div>
-                <div class="mt-1.5 text-[11px] text-muted-foreground truncate">${summary.idleRub > 0 ? "Needs allocation" : "100% deployed"}</div>
+              <div class="border-l border-glass-border pl-4 sm:pl-7">
+                <div class="text-[13px] text-muted-foreground">Idle capital (0%)</div>
+                <div class="figure text-2xl ${summary.idleRub > 0 ? "text-warning" : ""}">${Kit.formatRub(summary.idleRub)}</div>
+                <div class="text-xs text-muted-foreground">${summary.idleRub > 0 ? "Needs allocation" : "100% deployed"}</div>
               </div>
-            </section>
-          `;
-        };
+            </div>
+          </section>`;
 
         const renderFilterBar = () => {
           const counts = {
@@ -203,27 +186,28 @@
           ];
 
           return `
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-3 max-[365px]:[&_button]:px-1">
+              <div class="flex flex-wrap items-center gap-1">
                 ${filters
                   .map(
                     (f) => `
-                    <button type="button" data-action="set-filter" data-value="${f.id}" class="shrink-0 cursor-pointer rounded-full px-2.5 py-1.5 text-xs font-semibold tabular-nums transition ${state.filter === f.id ? "chip-active" : "chip-inactive"}">${f.label}</button>
+                    <button type="button" aria-pressed="${state.filter === f.id}" data-action="set-filter" data-value="${f.id}" class="${Kit.chip(state.filter === f.id)}">${f.label}</button>
                   `,
                   )
                   .join("")}
               </div>
 
-              <div class="relative w-full sm:w-64 shrink-0">
+              <div class="relative min-w-0 grow basis-60 @min-[680px]:max-w-72">
                 <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
                   ${Kit.icon("search", { size: 15 })}
                 </span>
                 <input
                   id="portfolio-search-input"
+                  aria-label="Search bank, currency, routing"
                   type="search"
-                  value="${state.searchQuery.replace(/"/g, "&quot;")}"
-                  placeholder="Search bank, currency, routing..."
-                  class="h-9 w-full rounded-xl border border-border bg-surface-inset pl-9 pr-3 text-xs text-foreground placeholder:text-subtle-foreground focus:border-ring focus:outline-none"
+                  value="${Kit.escapeHtml(state.searchQuery)}"
+                  placeholder="Bank, currency or routing"
+                  class="pl-9"
                 />
               </div>
             </div>
@@ -294,51 +278,48 @@
           }
 
           return `
-            <article class="card-surface rounded-[20px] p-4 sm:p-5 transition ${showDraft ? "border-warning/45 bg-warning-muted/15" : "hover:border-border"}">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <article class="py-5 ${showDraft ? "bg-warning-muted px-4" : ""}">
+              <div class="flex flex-col justify-between gap-4 @min-[560px]:flex-row @min-[560px]:items-center">
                 <div class="flex min-w-0 items-center gap-3">
-                  <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border ${isPlanned ? "border-primary/40 bg-primary/15 text-ring" : "border-border bg-secondary text-foreground-secondary"}">
+                  <div class="grid size-11 shrink-0 place-items-center rounded-full bg-secondary ${isPlanned ? "text-ring" : isSavings ? "text-positive" : "text-foreground-secondary"}">
                     ${Kit.icon(inst.icon || "landmark", { size: 18 })}
                   </div>
                   <div class="min-w-0">
                     <div class="flex flex-wrap items-center gap-1.5">
-                      <h3 class="text-sm sm:text-[15px] font-semibold text-foreground truncate">${inst.name}</h3>
-                      <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold ${isPlanned ? "bg-primary/20 text-ring" : isSavings ? "bg-positive-muted text-positive" : "bg-secondary text-foreground-secondary"}">
+                      <h3 class="text-base font-semibold wrap-anywhere">${Kit.escapeHtml(inst.name)}</h3>
+                      <span class="rounded-full px-2 py-0.5 text-xs font-semibold ${isPlanned ? "bg-primary/20 text-ring" : isSavings ? "bg-positive-muted text-positive" : "bg-secondary text-foreground-secondary"}">
                         ${isPlanned ? "Planned" : isSavings ? "Savings" : "Deposit"}
                       </span>
                       ${
                         showDraft
-                          ? `<span class="rounded-full border border-warning/35 bg-warning-muted px-2 py-0.5 text-[10px] font-semibold text-warning">${draftLabel}</span>`
+                          ? `<span class="rounded-full border border-warning/35 bg-warning-muted px-2 py-0.5 text-xs font-semibold text-warning">${draftLabel}</span>`
                           : ""
                       }
                     </div>
                     <div class="mt-0.5 text-xs text-muted-foreground tabular-nums">
-                      <span class="font-semibold text-foreground-secondary">${inst.ratePct.toFixed(1)}% p.a.</span>
+                      <span class="figure text-foreground-secondary">${inst.ratePct.toFixed(1)}% p.a.</span>
                       <span class="mx-1.5 text-subtle-foreground">·</span>
-                      <span>${isSavings ? "Perpetual" : isPlanned ? `Starts ${inst.startDate}` : `Matures ${inst.maturityDate}`}</span>
+                      <span>${isSavings ? "Perpetual" : isPlanned ? `Starts ${Kit.escapeHtml(inst.startDate)}` : `Matures ${Kit.escapeHtml(inst.maturityDate)}`}</span>
                     </div>
                   </div>
                 </div>
 
-                <div class="flex items-center justify-between sm:justify-end gap-3.5 shrink-0 tabular-nums">
-                  <div class="sm:order-2 sm:text-right">
-                    <div class="text-base font-bold leading-tight text-foreground">${inst.balanceLabel}</div>
+                <div class="flex min-w-0 items-center justify-between gap-5 wrap-anywhere @min-[560px]:flex-row-reverse @min-[560px]:text-right">
+                  <div>
+                    <div class="figure text-lg leading-tight">${inst.balanceLabel}</div>
                     ${
                       inst.currency !== "RUB"
-                        ? `<div class="mt-0.5 text-[11px] text-muted-foreground">${Kit.formatRub(inst.balanceRub)} at FX ${S.fxUsdToRub}</div>`
+                        ? `<div class="mt-0.5 text-xs text-muted-foreground">${Kit.formatRub(inst.balanceRub)} at FX ${S.fxUsdToRub}</div>`
                         : ""
                     }
-                    <div class="hidden sm:block mt-0.5 text-xs font-semibold text-positive">+${Kit.formatRub(inst.monthlyYieldRub)}/mo</div>
+                    <div class="figure mt-1 text-[13px] text-positive">+${Kit.formatRub(inst.monthlyYieldRub)}/mo</div>
                   </div>
-                  <div class="flex items-center gap-2.5 sm:order-1">
-                    ${renderMicroSparkline(inst.sparkline, inst.trendColor)}
-                    <div class="sm:hidden text-xs font-semibold text-positive">+${Kit.formatRub(inst.monthlyYieldRub)}/mo</div>
-                  </div>
+                  ${renderMicroSparkline(inst.sparkline, inst.trendColor)}
                 </div>
               </div>
 
-              <div class="mt-4 pt-4 sm:mt-5 sm:pt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-border/50">
-                <div class="space-y-1 text-xs min-w-0">
+              <div class="mt-3 flex flex-col justify-between gap-3 @min-[600px]:ml-14 @min-[600px]:flex-row @min-[600px]:items-center">
+                <div class="min-w-0 space-y-1.5 text-xs wrap-anywhere">
                   <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-foreground-secondary">
                     <span class="inline-flex items-center gap-1 font-medium text-foreground">
                       ${Kit.icon("arrowRight", { size: 12, className: "text-ring" })}
@@ -347,12 +328,12 @@
                     <span class="text-subtle-foreground">·</span>
                     <span class="text-muted-foreground">${inst.payoutScheduleLabel} (${inst.accrualBasisLabel})</span>
                   </div>
-                  <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
-                    <span class="text-subtle-foreground tabular-nums">Anchor ${inst.balanceAnchorDate}</span>
+                  <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                    <span class="text-subtle-foreground tabular-nums">Anchor ${Kit.escapeHtml(inst.balanceAnchorDate)}</span>
                     ${caps
                       .map(
                         (c) =>
-                          `<span class="rounded-full bg-positive-muted/80 px-2 py-0.5 text-[10px] font-semibold text-positive">${c}</span>`,
+                          `<span class="rounded-full bg-positive-muted/80 px-2 py-0.5 text-xs font-semibold text-positive">${c}</span>`,
                       )
                       .join("")}
                   </div>
@@ -361,13 +342,13 @@
                 <div class="${isPlanned ? "flex justify-end w-full sm:w-auto" : "grid grid-cols-2 sm:flex w-full sm:w-auto"} shrink-0 items-center gap-2.5">
                   ${
                     !isPlanned
-                      ? `<button type="button" data-action="open-override" data-id="${inst.id}" class="inline-flex h-10 sm:h-8 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-border bg-secondary px-3 text-xs sm:text-[11px] font-semibold text-foreground-secondary hover:border-ring/50 hover:text-foreground transition">
+                      ? `<button type="button" data-action="open-override" data-id="${inst.id}" class="${Kit.secondary}">
                           ${Kit.icon("sliders", { size: 13 })}
                           <span>Override</span>
                         </button>`
                       : ""
                   }
-                  <button type="button" data-action="open-edit-instrument" data-id="${inst.id}" class="inline-flex h-10 sm:h-8 ${isPlanned ? "w-full sm:w-auto" : ""} cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-border bg-secondary px-3 text-xs sm:text-[11px] font-semibold text-foreground-secondary hover:border-ring/50 hover:text-foreground transition">
+                  <button type="button" data-action="open-edit-instrument" data-id="${inst.id}" class="${Kit.secondary} ${isPlanned ? "w-full sm:w-auto" : ""}">
                     ${Kit.icon("pencil", { size: 13 })}
                     <span>Edit</span>
                   </button>
@@ -379,16 +360,15 @@
 
         const renderCashFlowsSection = () => {
           return `
-            <section class="card-surface rounded-[20px] p-4 sm:p-5">
+            <section class="rounded-2xl bg-card p-4 xl:p-5">
               <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
                   <h2 class="text-base font-semibold text-foreground">Cash Flow Rules (${state.cashFlows.length})</h2>
-                  <p class="mt-0.5 text-xs text-muted-foreground">Recurring contributions and one-off adjustments</p>
+                  <p class="mt-0.5 text-xs text-muted-foreground">Recurring and one-off cash flows</p>
                 </div>
-                <button type="button" data-action="open-add-cashflow" class="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 text-xs font-semibold text-foreground hover:border-ring/50 transition">
+                  <button type="button" aria-label="Add Cash Flow" data-source="rules" data-action="open-add-cashflow" class="${Kit.secondary} shrink-0">
                   ${Kit.icon("plus", { size: 14 })}
                   <span>Add</span>
-                  <span class="hidden sm:inline">Cash Flow</span>
                 </button>
               </div>
 
@@ -399,31 +379,31 @@
                     const showDraft = state.isDraftDirty && cf.draftStatus;
                     return `
                       <div class="py-3.5 first:pt-2 last:pb-1 ${showDraft ? "rounded-xl bg-warning-muted/20 px-3 -mx-3 my-1 border border-warning/35" : ""}">
-                        <div class="flex items-start justify-between gap-3">
+                      <div class="flex flex-wrap items-start justify-between gap-3 wrap-anywhere lg:grid">
                           <div class="min-w-0">
                             <div class="flex flex-wrap items-center gap-1.5">
                               <span class="inline-flex shrink-0 ${isInflow ? "text-positive" : "text-negative"}">
                                 ${Kit.icon(isInflow ? "arrowUpRight" : "arrowDownRight", { size: 15 })}
                               </span>
-                              <span class="text-sm font-semibold text-foreground">${cf.title}</span>
+                              <span class="text-sm font-semibold text-foreground">${Kit.escapeHtml(cf.title)}</span>
                               ${
                                 showDraft
-                                  ? `<span class="rounded-full bg-warning-muted px-1.5 py-0.5 text-[10px] font-semibold text-warning capitalize">${cf.draftStatus}</span>`
+                                  ? `<span class="rounded-full bg-warning-muted px-1.5 py-0.5 text-xs font-semibold text-warning capitalize">${cf.draftStatus}</span>`
                                   : ""
                               }
                             </div>
                             <div class="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground tabular-nums">
-                              <span>${cf.frequency === "monthly" ? "Monthly" : cf.date}</span>
+                              <span>${cf.frequency === "monthly" ? "Monthly" : Kit.escapeHtml(cf.date)}</span>
                               <span class="text-subtle-foreground">·</span>
-                              <span class="text-foreground-secondary">${cf.targetLabel}</span>
+                              <span class="text-foreground-secondary">${Kit.escapeHtml(cf.targetLabel)}</span>
                             </div>
                           </div>
 
-                          <div class="shrink-0 text-right tabular-nums">
-                            <div class="text-sm font-bold ${isInflow ? "text-positive" : "text-negative"}">
+                          <div class="flex w-full shrink-0 items-center justify-between gap-2 text-right">
+                            <div class="figure text-sm ${isInflow ? "text-positive" : "text-negative"}">
                               ${Kit.formatRub(cf.amountRub, { signed: true })}
                             </div>
-                            <button type="button" data-action="open-edit-cashflow" data-id="${cf.id}" class="mt-1.5 inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-border bg-secondary px-2.5 text-[11px] font-semibold text-foreground-secondary hover:border-ring/50 hover:text-foreground transition">
+                            <button type="button" data-action="open-edit-cashflow" data-id="${cf.id}" class="${Kit.secondary}">
                               ${Kit.icon("pencil", { size: 11 })}
                               <span>Edit</span>
                             </button>
@@ -439,27 +419,30 @@
         };
 
         const renderMiniCalendar = (selectedDate, targetField) => {
-          const days = Array.from({ length: 31 }, (_, i) => i + 1);
           const selectedDay =
             Number((selectedDate || "2026-10-01").slice(8, 10)) || 1;
           const prefix = (selectedDate || "2026-10-01").slice(0, 8);
+          const month = new Date(`${prefix}01T00:00:00Z`);
+          const startColumn = (month.getUTCDay() + 6) % 7 + 1 || 1;
+          month.setUTCMonth(month.getUTCMonth() + 1, 0);
+          const days = Array.from({ length: month.getUTCDate() || 31 }, (_, i) => i + 1);
           return `
-            <div class="mt-2 rounded-2xl border border-border bg-surface-inset p-3">
-              <div class="mb-2 flex items-center justify-between text-xs">
-                <span class="font-semibold text-foreground tabular-nums">${prefix.slice(0, 7)} (Calendar Picker)</span>
-                <span class="text-[10px] text-muted-foreground">Timezone-free ISO</span>
+            <div class="mt-3 rounded-xl bg-surface-inset py-3 max-[380px]:-mx-4 min-[380px]:px-3">
+              <div class="mb-3 flex flex-wrap items-center justify-between gap-1 px-2 text-xs">
+                <span class="font-semibold text-foreground tabular-nums">${Kit.escapeHtml(prefix.slice(0, 7))} (Calendar Picker)</span>
+                <span class="text-xs text-muted-foreground">Timezone-free ISO</span>
               </div>
-              <div class="grid grid-cols-7 gap-1 text-center text-[10px] text-subtle-foreground mb-1">
+              <div class="grid grid-cols-7 text-center text-xs text-subtle-foreground mb-1">
                 <span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span>
               </div>
-              <div class="grid grid-cols-7 gap-1 text-center tabular-nums">
+              <div class="grid grid-cols-7 text-center tabular-nums">
                 ${days
                   .map((d) => {
                     const dd = String(d).padStart(2, "0");
                     const iso = `${prefix}${dd}`;
                     const isSel = d === selectedDay;
                     return `
-                      <button type="button" data-action="pick-calendar-date" data-field="${targetField}" data-date="${iso}" class="h-7 cursor-pointer rounded-lg text-[11px] font-medium transition ${isSel ? "bg-primary text-primary-foreground font-semibold" : "text-foreground-secondary hover:bg-secondary"}">${d}</button>
+                      <button type="button" data-action="pick-calendar-date" style="grid-column-start: ${d === 1 ? startColumn : 'auto'}" data-field="${targetField}" aria-pressed="${isSel}" aria-label="${Kit.escapeHtml(iso)}" data-date="${Kit.escapeHtml(iso)}" class="h-11 cursor-pointer rounded-lg text-xs font-medium transition ${isSel ? "bg-primary text-primary-foreground font-semibold" : "text-foreground-secondary hover:bg-secondary"}">${d}</button>
                     `;
                   })
                   .join("")}
@@ -480,8 +463,8 @@
           const body = `
             <div class="space-y-4">
               <div>
-                <label class="block text-[11px] font-semibold text-muted-foreground mb-1.5">Instrument type</label>
-                <div class="grid grid-cols-3 gap-1.5 rounded-xl border border-border bg-surface-inset p-1">
+                <div class="field-label">Instrument type</div>
+                <div role="group" aria-label="Instrument type" class="field-segments">
                   ${[
                     { id: "deposit", label: "Term Deposit" },
                     { id: "savings", label: "Savings" },
@@ -489,7 +472,7 @@
                   ]
                     .map(
                       (k) => `
-                      <button type="button" data-action="inst-field-btn" data-field="kind" data-value="${k.id}" class="cursor-pointer rounded-lg py-1.5 text-xs font-semibold transition ${f.kind === k.id ? "bg-secondary text-foreground border border-border" : "text-muted-foreground hover:text-foreground"}">${k.label}</button>
+                      <button type="button" data-action="inst-field-btn" data-field="kind" data-value="${k.id}" aria-pressed="${f.kind === k.id}" class="${Kit.segment(f.kind === k.id)}">${k.label}</button>
                     `,
                     )
                     .join("")}
@@ -498,16 +481,16 @@
 
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div class="sm:col-span-2">
-                  <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Name</label>
-                  <input type="text" data-inst-field="name" value="${f.name.replace(/"/g, "&quot;")}" placeholder="e.g. Bank A Deposit" class="h-10 w-full rounded-xl border border-border bg-surface-inset px-3 text-xs text-foreground focus:border-ring focus:outline-none" />
+                  <label for="inst-name" class="field-label">Name</label>
+                  <input type="text" data-inst-field="name" id="inst-name" value="${Kit.escapeHtml(f.name)}" placeholder="e.g. Bank A Deposit" />
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Currency</label>
-                  <div class="grid grid-cols-2 gap-1 rounded-xl border border-border bg-surface-inset p-1 h-10">
+                  <div class="field-label">Currency</div>
+                  <div role="group" aria-label="Currency" class="field-segments">
                     ${["RUB", "USD"]
                       .map(
                         (cur) => `
-                        <button type="button" data-action="inst-field-btn" data-field="currency" data-value="${cur}" class="cursor-pointer rounded-lg text-xs font-semibold transition ${f.currency === cur ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground"}">${cur}</button>
+                        <button type="button" data-action="inst-field-btn" data-field="currency" data-value="${cur}" aria-pressed="${f.currency === cur}" class="${Kit.segment(f.currency === cur)}">${cur}</button>
                       `,
                       )
                       .join("")}
@@ -517,20 +500,20 @@
 
               <div class="grid grid-cols-2 gap-3">
                 <div>
-                  <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Balance (${f.currency})</label>
-                  <input type="number" data-inst-field="nativeBalance" value="${f.nativeBalance}" class="h-10 w-full rounded-xl border border-border bg-surface-inset px-3 text-xs font-semibold tabular-nums text-foreground focus:border-ring focus:outline-none" />
+                  <label for="inst-nativeBalance" class="field-label">Balance (${f.currency})</label>
+                  <input type="number" data-inst-field="nativeBalance" id="inst-nativeBalance" value="${f.nativeBalance}" />
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Annual rate (%)</label>
-                  <input type="number" step="0.1" data-inst-field="ratePct" value="${f.ratePct}" class="h-10 w-full rounded-xl border border-border bg-surface-inset px-3 text-xs font-semibold tabular-nums text-foreground focus:border-ring focus:outline-none" />
+                  <label for="inst-ratePct" class="field-label">Annual rate (%)</label>
+                  <input type="number" step="0.1" data-inst-field="ratePct" id="inst-ratePct" value="${f.ratePct}" />
                 </div>
               </div>
 
               <div>
-                <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Balance anchor date</label>
+                <label for="inst-balanceAnchorDate" class="field-label">Balance anchor date</label>
                 <div class="flex items-center gap-2">
-                  <input type="text" data-inst-field="balanceAnchorDate" value="${f.balanceAnchorDate}" class="h-10 flex-1 rounded-xl border border-border bg-surface-inset px-3 text-xs tabular-nums text-foreground focus:border-ring focus:outline-none" />
-                  <button type="button" data-action="toggle-modal-calendar" class="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 text-xs font-semibold text-foreground-secondary hover:text-foreground transition">
+                  <input type="text" data-inst-field="balanceAnchorDate" id="inst-balanceAnchorDate" value="${Kit.escapeHtml(f.balanceAnchorDate)}" class="flex-1" />
+                  <button type="button" aria-expanded="${m.showCalendar}" data-action="toggle-modal-calendar" class="${Kit.fieldButton}">
                     ${Kit.icon("calendar", { size: 14 })}
                     <span>${m.showCalendar ? "Hide" : "Pick"}</span>
                   </button>
@@ -543,23 +526,23 @@
                   ? `
                     <div class="grid grid-cols-2 gap-3">
                       <div>
-                        <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Start date</label>
-                        <input type="text" data-inst-field="startDate" value="${f.startDate}" class="h-10 w-full rounded-xl border border-border bg-surface-inset px-3 text-xs tabular-nums text-foreground focus:border-ring focus:outline-none" />
+                        <label for="inst-startDate" class="field-label">Start date</label>
+                        <input type="text" data-inst-field="startDate" id="inst-startDate" value="${Kit.escapeHtml(f.startDate)}" />
                       </div>
                       <div>
-                        <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Maturity date</label>
-                        <input type="text" data-inst-field="maturityIsoDate" value="${f.maturityIsoDate || "2027-06-30"}" class="h-10 w-full rounded-xl border border-border bg-surface-inset px-3 text-xs tabular-nums text-foreground focus:border-ring focus:outline-none" />
+                        <label for="inst-maturityIsoDate" class="field-label">Maturity date</label>
+                        <input type="text" data-inst-field="maturityIsoDate" id="inst-maturityIsoDate" value="${Kit.escapeHtml(f.maturityIsoDate || "2027-06-30")}" />
                       </div>
                     </div>
                   `
-                  : `<div class="rounded-xl border border-border/60 bg-surface-inset/70 px-3 py-2 text-[11px] text-muted-foreground">Savings accounts are perpetual with no fixed maturity date.</div>`
+                  : `<div class="rounded-xl border border-border/60 bg-surface-inset/70 px-3 py-2 text-xs text-muted-foreground">Savings accounts are perpetual with no fixed maturity date.</div>`
               }
 
-              <div class="rounded-2xl border border-border bg-surface-inset/70 overflow-hidden">
-                <button type="button" data-action="toggle-rules-section" class="flex w-full cursor-pointer items-center justify-between gap-3 px-3.5 py-3 text-left hover:bg-white/[0.03] transition">
+              <div class="space-y-4">
+                <button type="button" aria-expanded="${m.rulesExpanded}" data-action="toggle-rules-section" class="field-control flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left">
                   <div class="min-w-0">
-                    <div class="text-xs font-semibold text-foreground">Payouts & Rules</div>
-                    <div class="mt-0.5 text-[11px] text-muted-foreground truncate">${rulesSummary}</div>
+                    <div class="text-[13px] font-semibold text-foreground">Payouts & Rules</div>
+                    <div class="mt-0.5 text-xs text-muted-foreground wrap-anywhere">${rulesSummary}</div>
                   </div>
                   <span class="shrink-0 text-muted-foreground">
                     ${Kit.icon(m.rulesExpanded ? "chevronUp" : "chevronDown", { size: 16 })}
@@ -569,62 +552,34 @@
                 ${
                   m.rulesExpanded
                     ? `
-                      <div class="space-y-3 border-t border-border/70 px-3.5 py-3.5">
+                      <div class="space-y-4">
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <div>
-                            <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Payout schedule</label>
-                            <select data-inst-field="payoutScheduleLabel" class="h-9 w-full rounded-xl border border-border bg-card px-2.5 text-xs text-foreground focus:border-ring focus:outline-none">
-                              ${[
-                                "Monthly payout",
-                                "Monthly capitalization",
-                                "At maturity",
-                                "Quarterly payout",
-                              ]
-                                .map(
-                                  (opt) =>
-                                    `<option value="${opt}" ${f.payoutScheduleLabel === opt ? "selected" : ""}>${opt}</option>`,
-                                )
-                                .join("")}
-                            </select>
-                          </div>
-                          <div>
-                            <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Accrual basis</label>
-                            <select data-inst-field="accrualBasisLabel" class="h-9 w-full rounded-xl border border-border bg-card px-2.5 text-xs text-foreground focus:border-ring focus:outline-none">
-                              ${["ACT/365", "ACT/366", "Daily minimum balance"]
-                                .map(
-                                  (opt) =>
-                                    `<option value="${opt}" ${f.accrualBasisLabel === opt ? "selected" : ""}>${opt}</option>`,
-                                )
-                                .join("")}
-                            </select>
-                          </div>
+                          ${Kit.renderSelect({
+                            form: "inst", field: "payoutScheduleLabel",
+                            label: "Payout schedule", value: f.payoutScheduleLabel,
+                            options: ["Monthly payout", "Monthly capitalization", "At maturity", "Quarterly payout"],
+                          })}
+                          ${Kit.renderSelect({
+                            form: "inst", field: "accrualBasisLabel",
+                            label: "Accrual basis", value: f.accrualBasisLabel,
+                            options: ["ACT/365", "ACT/366", "Daily minimum balance"],
+                          })}
                         </div>
 
-                        <div>
-                          <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Interest routing</label>
-                          <select data-inst-field="routingLabel" class="h-9 w-full rounded-xl border border-border bg-card px-2.5 text-xs text-foreground focus:border-ring focus:outline-none">
-                            ${[
-                              "Interest -> Bank E",
-                              "Self-compounding hub",
-                              "Self-compounding",
-                              "Withdraw to idle cash",
-                            ]
-                              .map(
-                                (opt) =>
-                                  `<option value="${opt}" ${f.routingLabel === opt ? "selected" : ""}>${opt}</option>`,
-                              )
-                              .join("")}
-                          </select>
-                        </div>
+                        ${Kit.renderSelect({
+                          form: "inst", field: "routingLabel",
+                          label: "Interest routing", value: f.routingLabel,
+                          options: ["Interest -> Bank E", "Self-compounding hub", "Self-compounding", "Withdraw to idle cash"],
+                        })}
 
-                        <div class="flex flex-wrap items-center gap-3 pt-1">
-                          <button type="button" data-action="toggle-inst-bool" data-field="replenishable" class="inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-medium transition ${f.replenishable ? "border-positive/45 bg-positive-muted text-positive" : "border-border bg-secondary text-muted-foreground"}">
-                            <span>Replenishable</span>
-                            <span class="text-[10px] font-bold">${f.replenishable ? "ON" : "OFF"}</span>
+                        <div class="grid gap-3 sm:grid-cols-2">
+                          <button type="button" role="switch" aria-checked="${f.replenishable}" data-action="toggle-inst-bool" data-field="replenishable" class="field-control group flex items-center justify-between gap-2 px-3 py-1.5 text-left text-[13px] font-medium">
+                            Replenishable
+                            ${Kit.renderSwitchTrack(f.replenishable, "bg-chip-active")}
                           </button>
-                          <button type="button" data-action="toggle-inst-bool" data-field="partialWithdrawal" class="inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-medium transition ${f.partialWithdrawal ? "border-positive/45 bg-positive-muted text-positive" : "border-border bg-secondary text-muted-foreground"}">
-                            <span>Partial withdrawal</span>
-                            <span class="text-[10px] font-bold">${f.partialWithdrawal ? "ON" : "OFF"}</span>
+                          <button type="button" role="switch" aria-checked="${f.partialWithdrawal}" data-action="toggle-inst-bool" data-field="partialWithdrawal" class="field-control group flex items-center justify-between gap-2 px-3 py-1.5 text-left text-[13px] font-medium">
+                            Partial withdrawal
+                            ${Kit.renderSwitchTrack(f.partialWithdrawal, "bg-chip-active")}
                           </button>
                         </div>
                       </div>
@@ -636,10 +591,8 @@
           `;
 
           const footer = `
-            <div class="grid grid-cols-2 sm:flex items-center justify-end gap-2.5">
-              <button type="button" data-action="close-modal" class="h-11 sm:h-9 cursor-pointer rounded-xl border border-border bg-secondary px-4 text-xs font-semibold text-foreground-secondary hover:text-foreground transition">Cancel</button>
-              <button type="button" data-action="save-instrument" class="h-11 sm:h-9 cursor-pointer rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground hover:opacity-90 transition">${isEdit ? "Apply to draft" : "Add to draft"}</button>
-            </div>
+            <button type="button" data-action="close-modal" class="${Kit.fieldButton}">Cancel</button>
+            <button type="button" data-action="save-instrument" class="${Kit.primary}">${isEdit ? "Apply to draft" : "Add to draft"}</button>
           `;
 
           return Kit.renderSheetModal({
@@ -678,32 +631,32 @@
 
           const body = `
             <div class="space-y-4">
-              <div class="rounded-2xl inset-well p-4 space-y-2.5 text-xs tabular-nums">
+              <div class="space-y-3 border-b border-border-subtle pb-5 text-[13px] tabular-nums">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-muted-foreground">Calculated on ${m.anchorDate}</span>
-                  <span class="font-semibold text-foreground-secondary">${fmtAmt(calculated, false)}</span>
+                  <span class="text-muted-foreground">Calculated on ${Kit.escapeHtml(m.anchorDate)}</span>
+                  <span class="figure shrink-0 text-foreground-secondary">${fmtAmt(calculated, false)}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-muted-foreground">Actual bank balance</span>
-                  <span class="font-bold text-foreground">${fmtAmt(validActual, false)}</span>
+                  <span class="figure shrink-0 text-foreground">${fmtAmt(validActual, false)}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 border-t border-border/60 pt-2.5">
                   <span class="font-semibold text-foreground">Reconciliation delta</span>
-                  <span class="text-sm font-bold ${deltaColor}">${fmtAmt(delta, true)}</span>
+                  <span class="figure shrink-0 text-base ${deltaColor}">${fmtAmt(delta, true)}</span>
                 </div>
               </div>
 
               <div>
-                <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Actual balance (${inst.currency})</label>
-                <input type="number" data-override-field="actualBalance" value="${m.actualBalance}" class="h-10 w-full rounded-xl border border-border bg-surface-inset px-3 text-sm font-bold tabular-nums text-foreground focus:border-ring focus:outline-none" />
-                <p class="mt-1 text-[11px] text-muted-foreground">Replaces the simulated roll-forward balance from the selected date forward without adding a manual transaction ledger.</p>
+                <label for="override-actualBalance" class="field-label">Actual balance (${inst.currency})</label>
+                <input type="number" data-override-field="actualBalance" id="override-actualBalance" value="${m.actualBalance}" />
+                <p class="mt-1 text-xs text-muted-foreground">Replaces the simulated roll-forward balance from the selected date forward without adding a manual transaction ledger.</p>
               </div>
 
               <div>
-                <label class="block text-[11px] font-semibold text-muted-foreground mb-1">New balance anchor date</label>
+                <label for="override-anchorDate" class="field-label">New balance anchor date</label>
                 <div class="flex items-center gap-2">
-                  <input type="text" data-override-field="anchorDate" value="${m.anchorDate}" class="h-10 flex-1 rounded-xl border border-border bg-surface-inset px-3 text-xs tabular-nums text-foreground focus:border-ring focus:outline-none" />
-                  <button type="button" data-action="toggle-modal-calendar" class="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 text-xs font-semibold text-foreground-secondary hover:text-foreground transition">
+                  <input type="text" data-override-field="anchorDate" id="override-anchorDate" value="${Kit.escapeHtml(m.anchorDate)}" class="flex-1" />
+                  <button type="button" aria-expanded="${m.showCalendar}" data-action="toggle-modal-calendar" class="${Kit.fieldButton}">
                     ${Kit.icon("calendar", { size: 14 })}
                     <span>${m.showCalendar ? "Hide" : "Pick"}</span>
                   </button>
@@ -714,10 +667,8 @@
           `;
 
           const footer = `
-            <div class="grid grid-cols-2 sm:flex items-center justify-end gap-2.5">
-              <button type="button" data-action="close-modal" class="h-11 sm:h-9 cursor-pointer rounded-xl border border-border bg-secondary px-4 text-xs font-semibold text-foreground-secondary hover:text-foreground transition">Cancel</button>
-              <button type="button" data-action="save-override" class="h-11 sm:h-9 cursor-pointer rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground hover:opacity-90 transition">Apply override</button>
-            </div>
+            <button type="button" data-action="close-modal" class="${Kit.fieldButton}">Cancel</button>
+            <button type="button" data-action="save-override" class="${Kit.primary}">Apply override</button>
           `;
 
           return Kit.renderSheetModal({
@@ -741,57 +692,54 @@
           const body = `
             <div class="space-y-4">
               <div>
-                <label class="block text-[11px] font-semibold text-muted-foreground mb-1.5">Direction</label>
-                <div class="grid grid-cols-2 gap-1.5 rounded-xl border border-border bg-surface-inset p-1">
-                  <button type="button" data-action="cf-field-btn" data-field="direction" data-value="inflow" class="cursor-pointer rounded-lg py-1.5 text-xs font-semibold transition ${f.direction === "inflow" ? "bg-positive-muted text-positive border border-positive/40" : "text-muted-foreground hover:text-foreground"}">Contribution (+)</button>
-                  <button type="button" data-action="cf-field-btn" data-field="direction" data-value="outflow" class="cursor-pointer rounded-lg py-1.5 text-xs font-semibold transition ${f.direction === "outflow" ? "bg-negative-muted text-negative border border-negative/40" : "text-muted-foreground hover:text-foreground"}">Withdrawal (-)</button>
+                <div class="field-label">Direction</div>
+                <div role="group" aria-label="Direction" class="field-segments">
+                  <button type="button" data-action="cf-field-btn" data-field="direction" data-value="inflow" aria-pressed="${f.direction === "inflow"}" class="${Kit.segment(f.direction === "inflow", "bg-positive")}">Contribution (+)</button>
+                  <button type="button" data-action="cf-field-btn" data-field="direction" data-value="outflow" aria-pressed="${f.direction === "outflow"}" class="${Kit.segment(f.direction === "outflow", "bg-negative")}">Withdrawal (-)</button>
                 </div>
               </div>
 
               <div>
-                <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Rule label</label>
-                <input type="text" data-cf-field="title" value="${f.title.replace(/"/g, "&quot;")}" placeholder="e.g. Monthly savings transfer" class="h-10 w-full rounded-xl border border-border bg-surface-inset px-3 text-xs text-foreground focus:border-ring focus:outline-none" />
+                <label for="cf-title" class="field-label">Rule label</label>
+                <input type="text" data-cf-field="title" id="cf-title" value="${Kit.escapeHtml(f.title)}" placeholder="e.g. Monthly savings transfer" />
               </div>
 
               <div class="grid grid-cols-2 gap-3">
                 <div>
-                  <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Cadence</label>
-                  <div class="grid grid-cols-2 gap-1 rounded-xl border border-border bg-surface-inset p-1 h-10">
-                    <button type="button" data-action="cf-field-btn" data-field="frequency" data-value="monthly" class="cursor-pointer rounded-lg text-xs font-semibold transition ${f.frequency === "monthly" ? "bg-secondary text-foreground" : "text-muted-foreground"}">Monthly</button>
-                    <button type="button" data-action="cf-field-btn" data-field="frequency" data-value="one_off" class="cursor-pointer rounded-lg text-xs font-semibold transition ${f.frequency === "one_off" ? "bg-secondary text-foreground" : "text-muted-foreground"}">One-off</button>
+                  <div class="field-label">Cadence</div>
+                  <div role="group" aria-label="Cadence" class="field-segments">
+                    <button type="button" data-action="cf-field-btn" data-field="frequency" data-value="monthly" aria-pressed="${f.frequency === "monthly"}" class="${Kit.segment(f.frequency === "monthly")}">Monthly</button>
+                    <button type="button" data-action="cf-field-btn" data-field="frequency" data-value="one_off" aria-pressed="${f.frequency === "one_off"}" class="${Kit.segment(f.frequency === "one_off")}">One-off</button>
                   </div>
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Amount (RUB)</label>
-                  <input type="number" data-cf-field="amountAbs" value="${f.amountAbs}" class="h-10 w-full rounded-xl border border-border bg-surface-inset px-3 text-xs font-semibold tabular-nums text-foreground focus:border-ring focus:outline-none" />
+                  <label for="cf-amountAbs" class="field-label">Amount (RUB)</label>
+                  <input type="number" data-cf-field="amountAbs" id="cf-amountAbs" value="${f.amountAbs}" />
                 </div>
               </div>
 
               <div>
-                <label class="block text-[11px] font-semibold text-muted-foreground mb-1">Target replenishable instrument</label>
-                <select data-cf-field="targetInstrumentId" class="h-10 w-full rounded-xl border border-border bg-surface-inset px-3 text-xs text-foreground focus:border-ring focus:outline-none">
-                  ${targets
-                    .map(
-                      (t) =>
-                        `<option value="${t.id}" ${f.targetInstrumentId === t.id ? "selected" : ""}>${t.name} (${t.ratePct.toFixed(1)}% · Replenishable)</option>`,
-                    )
-                    .join("")}
-                </select>
-                <p class="mt-1 text-[11px] text-muted-foreground">Only instruments with the Replenishable capability can receive cash-flow rules.</p>
+                ${Kit.renderSelect({
+                  form: "cf", field: "targetInstrumentId",
+                  label: "Target replenishable instrument", value: f.targetInstrumentId,
+                  options: targets.map((t) => ({
+                    id: t.id,
+                    label: `${t.name} (${t.ratePct.toFixed(1)}%)`,
+                  })),
+                })}
+                <p class="mt-1 text-xs text-muted-foreground">Only instruments with the Replenishable capability can receive cash-flow rules.</p>
               </div>
 
               <div>
-                <label class="block text-[11px] font-semibold text-muted-foreground mb-1">${f.frequency === "monthly" ? "Start date" : "Execution date"}</label>
-                <input type="text" data-cf-field="date" value="${f.date}" class="h-10 w-full rounded-xl border border-border bg-surface-inset px-3 text-xs tabular-nums text-foreground focus:border-ring focus:outline-none" />
+                <label for="cf-date" class="field-label">${f.frequency === "monthly" ? "Start date" : "Execution date"}</label>
+                <input type="text" data-cf-field="date" id="cf-date" value="${Kit.escapeHtml(f.date)}" />
               </div>
             </div>
           `;
 
           const footer = `
-            <div class="grid grid-cols-2 sm:flex items-center justify-end gap-2.5">
-              <button type="button" data-action="close-modal" class="h-11 sm:h-9 cursor-pointer rounded-xl border border-border bg-secondary px-4 text-xs font-semibold text-foreground-secondary hover:text-foreground transition">Cancel</button>
-              <button type="button" data-action="save-cashflow" class="h-11 sm:h-9 cursor-pointer rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground hover:opacity-90 transition">${isEdit ? "Update rule" : "Add rule"}</button>
-            </div>
+            <button type="button" data-action="close-modal" class="${Kit.fieldButton}">Cancel</button>
+            <button type="button" data-action="save-cashflow" class="${Kit.primary}">${isEdit ? "Update rule" : "Add rule"}</button>
           `;
 
           return Kit.renderSheetModal({
@@ -808,20 +756,20 @@
         const renderEmptyState = () => {
           return `
             <div class="mx-auto max-w-xl pt-4 sm:pt-8">
-              <section class="card-surface rounded-[24px] p-6 sm:p-8 text-center">
+              <section class="rounded-2xl bg-card p-6 sm:p-8 text-center">
                 <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-border bg-secondary text-ring">
                   ${Kit.icon("wallet", { size: 22 })}
                 </div>
-                <h2 class="mt-4 text-xl font-bold tracking-[-0.02em] text-foreground">Your portfolio is empty</h2>
+                <h2 class="mt-4 text-xl font-semibold tracking-[-0.02em] text-foreground">Your portfolio is empty</h2>
                 <p class="mx-auto mt-2 max-w-md text-xs sm:text-sm leading-relaxed text-muted-foreground">
                   Add your first term deposit or savings account to start simulating compound growth, balance overrides, and recurring cash flows.
                 </p>
                 <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-2.5">
-                  <button type="button" data-action="open-add-instrument" class="inline-flex h-11 w-full sm:w-auto cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:opacity-90 transition">
+                  <button type="button" data-action="open-add-instrument" class="inline-flex min-h-(--control) w-full sm:w-auto cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-ring transition">
                     ${Kit.icon("plus", { size: 16 })}
                     <span>Add first instrument</span>
                   </button>
-                  <a href="../settings/index.html" class="inline-flex h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-border bg-secondary px-5 text-sm font-semibold text-foreground hover:border-ring/50 no-underline transition">
+                  <a href="../settings/index.html" class="inline-flex min-h-(--control) w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-border bg-secondary px-5 text-sm font-semibold text-foreground hover:border-ring/50 no-underline transition">
                     ${Kit.icon("upload", { size: 16 })}
                     <span>Import JSON backup</span>
                   </a>
@@ -839,18 +787,18 @@
           return "";
         };
 
-        const render = (opts) => {
+        const render = () => {
           const summary = computePortfolioSummary();
           const draftBlock =
             state.isDraftDirty && !state.isEmptyState
-              ? `<div class="mb-4 lg:mb-5">${Kit.renderWorkingDraftBar({ compact: false })}</div>`
+              ? `<div class="mb-5">${Kit.renderWorkingDraftBar({ compact: false })}</div>`
               : "";
 
           const filtered = getFilteredInstruments();
           const listHtml =
             filtered.length > 0
-              ? `<div class="space-y-3">${filtered.map(renderInstrumentCard).join("")}</div>`
-              : `<div class="card-surface rounded-[20px] p-8 text-center text-xs text-muted-foreground">No instruments match the current filter or search query.</div>`;
+              ? `<div class="divide-y divide-border-subtle">${filtered.map(renderInstrumentCard).join("")}</div>`
+              : `<div class="rounded-2xl bg-card p-8 text-center text-xs text-muted-foreground">No instruments match the current filter or search query.</div>`;
 
           const bodyContent = state.isEmptyState
             ? `
@@ -862,14 +810,18 @@
               ${draftBlock}
               <div class="space-y-5 lg:space-y-6">
                 ${renderSummaryStrip(summary)}
-                ${renderFilterBar()}
-                ${listHtml}
-                ${renderCashFlowsSection()}
+                <div class="grid items-start gap-8 pt-2 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-12">
+                  <div class="@container min-w-0">
+                    ${renderFilterBar()}
+                    ${listHtml}
+                  </div>
+                  ${renderCashFlowsSection()}
+                </div>
               </div>
             `;
 
           const root = document.getElementById("app");
-          root.innerHTML = Kit.renderAppShell({
+          Kit.mountApp(root, {
             activeTab: "portfolio",
             scenario: S,
             content: bodyContent,
@@ -879,15 +831,6 @@
             modal: renderModal(),
             toast: state.toast,
           });
-
-          if (opts && opts.restoreSearchFocus) {
-            const input = document.getElementById("portfolio-search-input");
-            if (input) {
-              input.focus();
-              const len = input.value.length;
-              input.setSelectionRange(len, len);
-            }
-          }
         };
 
         let toastTimer = null;
@@ -912,7 +855,7 @@
           const target = event.target;
           if (target.id === "portfolio-search-input") {
             state.searchQuery = target.value;
-            render({ restoreSearchFocus: true });
+            render();
             return;
           }
           if (state.modal && state.modal.type === "instrument") {
@@ -924,23 +867,7 @@
             const field = target.getAttribute("data-override-field");
             if (field) {
               state.modal[field] = target.value;
-              const activeVal = target.value;
-              const selStart = target.selectionStart;
               render();
-              const reInput = document.querySelector(
-                `[data-override-field="${field}"]`,
-              );
-              if (reInput) {
-                reInput.focus();
-                if (typeof selStart === "number") {
-                  try {
-                    reInput.setSelectionRange(selStart, selStart);
-                  } catch (_err) {
-                    // number inputs may not support selection range
-                  }
-                }
-                reInput.value = activeVal;
-              }
             }
           } else if (state.modal && state.modal.type === "cashflow") {
             const field = target.getAttribute("data-cf-field");
@@ -951,20 +878,7 @@
         });
 
         document.addEventListener("change", (event) => {
-          const target = event.target;
-          if (state.modal && state.modal.type === "instrument") {
-            const field = target.getAttribute("data-inst-field");
-            if (field) {
-              state.modal.form[field] = target.value;
-              render();
-            }
-          } else if (state.modal && state.modal.type === "cashflow") {
-            const field = target.getAttribute("data-cf-field");
-            if (field) {
-              state.modal.form[field] = target.value;
-              render();
-            }
-          }
+          if (event.target.matches("select[data-inst-field]")) render();
         });
 
         document.addEventListener("click", (event) => {
@@ -1241,7 +1155,7 @@
               title: f.title.trim() || "Cash Flow Rule",
               frequency: f.frequency,
               frequencyLabel:
-                f.frequency === "monthly" ? "Monthly" : `One-off · ${f.date}`,
+                f.frequency === "monthly" ? "Monthly" : `One-off · ${Kit.escapeHtml(f.date)}`,
               date: f.date || S.anchorDate,
               amountRub: signedAmt,
               direction: f.direction,

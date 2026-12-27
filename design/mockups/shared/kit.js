@@ -8,131 +8,128 @@
     { id: "settings", label: "Settings", iconName: "slidersHorizontal" },
   ];
 
-  const renderAmbientGlowSvg = (id) => {
-    const gradId = id || "mitavel-ambient-glow";
+  const escapeHtml = (value) => String(value)
+    .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+
+  const button = "inline-flex min-h-(--control) items-center justify-center gap-1.5 rounded-xl px-3.5 py-1.5 text-[13px]";
+  const primary = `${button} bg-primary font-semibold text-primary-foreground hover:bg-ring`;
+  const destructive = `${button} bg-destructive font-semibold text-destructive-foreground enabled:hover:brightness-110 disabled:bg-secondary disabled:text-muted-foreground`;
+  const secondary = `${button} bg-secondary font-medium text-foreground-secondary hover:bg-accent hover:text-foreground`;
+  const fieldButton = "field-control inline-flex shrink-0 items-center justify-center gap-1.5 px-3 py-1.5 text-[13px] font-medium text-foreground-secondary hover:text-foreground";
+  const iconButton = "inline-flex size-(--control) shrink-0 items-center justify-center rounded-full text-foreground-secondary hover:bg-secondary hover:text-foreground";
+  const chip = (active) => `inline-flex min-w-(--compact) items-center justify-center rounded-full px-2.5 text-xs font-semibold ${active ? "bg-chip-active text-chip-active-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`;
+  const segment = (active, fill = "bg-chip-active") => active
+    ? `${fill} text-chip-active-foreground`
+    : "text-muted-foreground hover:text-foreground";
+
+  const renderSelect = ({ form, field, label, value, options }) => {
+    const id = `${form}-${field}`;
+    const renderOption = (option) => {
+      const item = typeof option === "string" ? { id: option, label: option } : option;
+      return `<option value="${escapeHtml(item.id)}" ${item.id === value ? "selected" : ""}>${escapeHtml(item.label)}</option>`;
+    };
     return `
-      <svg class="pointer-events-none absolute inset-x-0 top-0 h-85 w-full" viewBox="0 0 800 340" preserveAspectRatio="none" aria-hidden="true">
-        <defs>
-          <radialGradient id="${gradId}" cx="50%" cy="0%" r="68%">
-            <stop offset="0%" stop-color="var(--token-glow-core)" stop-opacity="0.34" />
-            <stop offset="36%" stop-color="var(--token-glow-mid)" stop-opacity="0.16" />
-            <stop offset="68%" stop-color="var(--token-glow-outer)" stop-opacity="0.06" />
-            <stop offset="100%" stop-color="var(--token-background)" stop-opacity="0" />
-          </radialGradient>
-        </defs>
-        <rect x="0" y="0" width="800" height="340" fill="url(#${gradId})" />
-      </svg>
-    `;
+      <div class="min-w-0">
+        <label for="${id}" class="field-label">${escapeHtml(label)}</label>
+        <div class="relative">
+          <select id="${id}" data-${form}-field="${field}">
+            ${options.map(renderOption).join("")}
+          </select>
+          ${icon("chevronDown", { size: 16, className: "pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" })}
+        </div>
+      </div>`;
   };
 
-  const renderPreviewToolbar = () => "";
+  const renderSwitchTrack = (checked, fill) => `
+    <span aria-hidden="true" class="relative inline-flex h-6 w-10 shrink-0 items-center rounded-full border transition ${checked ? `border-transparent ${fill}` : "border-input bg-secondary group-hover:border-muted-foreground"}">
+      <span class="size-4.5 rounded-full transition ${checked ? "translate-x-4.5 bg-primary-foreground" : "translate-x-0.5 bg-foreground"}"></span>
+    </span>`;
 
-  const renderWorkingDraftBar = (opts) => {
-    const compact = Boolean(opts && opts.compact);
-    return `
-      <div class="rounded-2xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3" style="background: var(--token-warning-muted); border-color: rgba(245, 176, 65, 0.28);">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <span class="h-2 w-2 shrink-0 rounded-full bg-warning"></span>
-          <span class="text-warning shrink-0">${icon("alertTriangle", { size: 15 })}</span>
-          <span class="text-xs font-medium text-foreground truncate">${compact ? "Unsaved draft changes" : "Unsaved draft changes · Live projection active"}</span>
-        </div>
-        <div class="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto shrink-0">
-          <button type="button" data-action="revert-draft" class="flex h-9 sm:h-8 cursor-pointer items-center justify-center gap-1.5 rounded-xl sm:rounded-lg border border-white/10 sm:border-transparent px-3 py-1 text-xs font-medium text-foreground-secondary hover:bg-white/10 transition">
-            ${icon("rotateCcw", { size: 13 })}
-            <span>Revert</span>
-          </button>
-          <button type="button" data-action="save-draft" class="flex h-9 sm:h-8 cursor-pointer items-center justify-center gap-1.5 rounded-xl sm:rounded-lg bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground hover:opacity-90 transition">
-            ${icon("save", { size: 13 })}
-            <span>Save baseline</span>
-          </button>
+  const renderWorkingDraftBar = ({ compact } = {}) => `
+    <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/20 bg-warning-muted px-3 py-3 text-[13px] sm:px-4">
+      <div class="flex items-start gap-2 text-warning">
+        ${icon("alertTriangle", { size: 17, className: "mt-0.5 shrink-0" })}
+        <div class="flex flex-col gap-x-3 gap-y-0.5 sm:flex-row sm:items-baseline">
+          <strong class="font-semibold">Unsaved draft changes</strong>
+          ${compact ? "" : '<span class="text-xs text-foreground-secondary">Live projection active</span>'}
         </div>
       </div>
-    `;
-  };
+      <div class="grid w-full grid-cols-[1fr_auto] gap-2 sm:flex sm:w-auto">
+        <button type="button" data-action="revert-draft" class="${secondary}">${icon("rotateCcw", { size: 15 })} Revert</button>
+        <button type="button" data-action="save-draft" class="${button} bg-chip-active font-semibold text-chip-active-foreground hover:bg-foreground">${icon("save", { size: 15 })} Save baseline</button>
+      </div>
+    </div>`;
 
-  const renderMobileBottomNav = (activeTab) => {
-    return `
-      <nav aria-label="Primary mobile navigation" class="pointer-events-auto mx-4 mb-3 flex h-15 items-center justify-around rounded-full px-2 glass-surface">
-        ${NAV_ITEMS.map((item) => {
-          const active = item.id === activeTab;
-          return `
-            <a href="../${item.id}/index.html" ${active ? 'aria-current="page"' : ""} class="flex min-w-17 flex-col items-center justify-center gap-0.5 rounded-full px-3 py-1.5 no-underline transition ${active ? "bg-white/10 text-foreground" : "text-muted-foreground hover:text-foreground"}">
-              ${icon(item.iconName, { size: 19, strokeWidth: active ? 1.85 : 1.5 })}
-              <span class="text-[10px] font-medium leading-none">${item.label}</span>
-            </a>
-          `;
-        }).join("")}
-      </nav>
-    `;
-  };
+  const renderNav = (activeTab, mobile) => `
+    <nav aria-label="${mobile ? "Primary mobile" : "Desktop sidebar"} navigation" class="${mobile
+      ? 'dock fixed left-2 right-15 bottom-[calc(10px+env(safe-area-inset-bottom))] z-30 mx-auto grid max-w-md grid-cols-4 rounded-[26px] bg-glass-surface p-1 sm:left-15 lg:hidden'
+      : 'flex flex-col gap-1.5'}">
+      ${NAV_ITEMS.map(({ id, iconName, label }) => `
+        <a href="../${id}/index.html" ${id === activeTab ? 'aria-current="page"' : ""}
+          class="flex min-h-13 flex-col items-center justify-center gap-1 rounded-[22px] text-[11px] font-medium lg:rounded-2xl lg:min-h-15 lg:gap-1.5 lg:text-xs ${id === activeTab
+            ? "bg-hero-action text-ring"
+            : "text-muted-foreground hover:bg-secondary hover:text-foreground"}">
+          ${icon(iconName, { size: 20, strokeWidth: id === activeTab ? 2 : 1.65 })}
+          <span>${label}</span>
+        </a>`).join("")}
+    </nav>`;
 
-  const renderDesktopSidebar = (activeTab, scenario) => {
-    const s = scenario || window.MitavelKit.CANONICAL_SCENARIO;
-    return `
-      <aside class="hidden lg:flex w-57 sticky top-0 h-screen shrink-0 flex-col justify-between border-r border-border bg-sidebar p-4">
-        <div>
-          <div class="mb-6 flex items-center gap-2.5 px-2 pt-1">
-            <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-primary text-primary-foreground text-sm font-bold">M</div>
-            <div>
-              <div class="text-sm font-bold tracking-tight text-foreground">Mitavel</div>
-              <div class="text-[11px] text-muted-foreground">Portfolio Planner</div>
-            </div>
-          </div>
-          <nav aria-label="Desktop sidebar navigation" class="space-y-1">
-            ${NAV_ITEMS.map((item) => {
-              const active = item.id === activeTab;
-              return `
-                <a href="../${item.id}/index.html" ${active ? 'aria-current="page"' : ""} class="relative flex h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-[13px] font-medium no-underline transition ${active ? "bg-secondary text-foreground font-semibold" : "text-muted-foreground hover:bg-secondary/50 hover:text-foreground"}">
-                  ${active ? '<span class="absolute left-0 top-2.5 bottom-2.5 w-0.75 rounded-r-full bg-primary"></span>' : ""}
-                  ${icon(item.iconName, { size: 18, strokeWidth: active ? 1.85 : 1.5 })}
-                  <span>${item.label}</span>
-                </a>
-              `;
-            }).join("")}
-          </nav>
-        </div>
-        <div class="space-y-2.5 rounded-2xl inset-well p-3.5">
-          <div class="flex items-center justify-between text-[11px]">
-            <span class="text-muted-foreground" title="Simulation start date">Forecast from</span>
-            <span class="tabular-nums font-medium text-foreground">${s.anchorDate}</span>
-          </div>
-          <div class="flex items-center justify-between text-[11px]">
-            <span class="text-muted-foreground">Display</span>
-            <span class="tabular-nums font-medium text-foreground">${s.displayCurrency}</span>
-          </div>
-          <div class="flex items-center justify-between text-[11px]">
-            <span class="text-muted-foreground">Manual FX</span>
-            <span class="tabular-nums font-medium text-foreground">1 USD = ${s.fxUsdToRub} RUB</span>
-          </div>
-        </div>
-      </aside>
-    `;
-  };
+  const renderSidebar = (activeTab) => `
+    <aside class="sticky top-0 hidden h-dvh w-24 shrink-0 flex-col overflow-y-auto border-r border-border-subtle px-2 py-6 lg:flex">
+      <div class="mb-9 flex flex-col items-center gap-1 text-[15px] font-semibold tracking-tight">
+        <svg width="36" height="31" viewBox="0 0 42 36" fill="none" aria-hidden="true">
+          <path d="M1 30 12 5h8L9 30Z" fill="var(--token-primary)"/>
+          <path d="M14 30 25 5h8L22 30Z" fill="var(--token-ring)"/>
+          <path d="m27 30 7-16 7 16Z" fill="var(--token-primary)"/>
+        </svg>
+        Mitavel
+      </div>
+      ${renderNav(activeTab, false)}
+    </aside>`;
+
+  const renderHeader = ({ title, subtitle, actions, scenario }) => `
+    <header class="mb-6 flex flex-wrap items-center justify-between gap-3 lg:mb-8">
+      <div class="min-w-0 flex-1">
+        <h1>${title}</h1>
+        <p class="mt-1 text-xs text-muted-foreground sm:text-[13px]">${subtitle}</p>
+      </div>
+      <dl class="mr-2 hidden gap-5 border-r border-border pr-5 text-xs xl:flex">
+        <div><dt class="text-subtle-foreground">Forecast from</dt><dd class="mt-1 font-medium">${scenario.anchorDate}</dd></div>
+        <div><dt class="text-subtle-foreground">Display</dt><dd class="mt-1 font-medium">${scenario.displayCurrency}</dd></div>
+        <div><dt class="text-subtle-foreground">Manual FX</dt><dd class="mt-1 font-medium">1 USD = ${scenario.fxUsdToRub} RUB</dd></div>
+      </dl>
+      <div class="flex items-center gap-2">${actions}</div>
+      <div class="hidden w-full flex-wrap gap-5 text-xs text-muted-foreground lg:flex xl:hidden">
+        <span>Forecast from ${scenario.anchorDate}</span><span>Display ${scenario.displayCurrency}</span><span>Manual FX 1 USD = ${scenario.fxUsdToRub} RUB</span>
+      </div>
+    </header>`;
 
   const renderPreviewOverlay = (opts) => {
     const options = opts || {};
     const isDraftDirty = Boolean(options.isDraftDirty);
     const isEmptyState = Boolean(options.isEmptyState);
     const expanded = Boolean(options.expanded);
+    const position = "fixed right-2 bottom-[calc(18px+env(safe-area-inset-bottom))] z-40 lg:right-auto lg:bottom-4 lg:left-2";
 
     if (expanded) {
       return `
-        <div class="fixed bottom-20 right-4 lg:bottom-5 lg:right-5 z-40">
-          <div class="w-64 rounded-2xl p-3 glass-tooltip">
+        <div data-preview class="${position}">
+          <div class="max-h-[calc(100dvh-100px-env(safe-area-inset-bottom))] mb-14 w-60 overflow-y-auto lg:mb-0 rounded-xl border border-glass-border bg-glass-tooltip p-3" role="group" aria-label="Preview Controls">
             <div class="mb-2.5 flex items-center justify-between">
               <span class="text-xs font-semibold text-foreground">Preview Controls</span>
-              <button type="button" data-action="toggle-preview-overlay" class="flex h-6 w-6 items-center justify-center rounded-lg text-muted-foreground hover:bg-white/10 hover:text-foreground transition" aria-label="Close preview controls">
+              <button type="button" data-action="toggle-preview-overlay" class="${iconButton}" aria-expanded="true" aria-label="Close preview controls">
                 ${icon("x", { size: 14 })}
               </button>
             </div>
             <div class="space-y-2">
-              <button type="button" data-action="toggle-draft" class="flex w-full items-center justify-between rounded-xl border px-3 py-2 text-xs font-medium transition ${isDraftDirty ? "bg-warning-muted border-warning/40 text-warning" : "bg-secondary border-border text-foreground-secondary hover:text-foreground"}">
+              <button type="button" data-action="toggle-draft" aria-pressed="${isDraftDirty}" class="flex w-full items-center justify-between rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${isDraftDirty ? "bg-warning-muted border-warning/40 text-warning" : "bg-secondary border-border text-foreground-secondary hover:text-foreground"}">
                 <span>Working Draft</span>
                 <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold ${isDraftDirty ? "bg-warning/20 text-warning" : "bg-white/10 text-muted-foreground"}">${isDraftDirty ? "Dirty" : "Saved"}</span>
               </button>
-              <button type="button" data-action="toggle-empty" class="flex w-full items-center justify-between rounded-xl border px-3 py-2 text-xs font-medium transition ${isEmptyState ? "bg-primary/20 border-primary/40 text-ring" : "bg-secondary border-border text-foreground-secondary hover:text-foreground"}">
+              <button type="button" data-action="toggle-empty" aria-pressed="${isEmptyState}" class="flex w-full items-center justify-between rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${isEmptyState ? "bg-primary/20 border-primary/40 text-ring" : "bg-secondary border-border text-foreground-secondary hover:text-foreground"}">
                 <span>Empty State</span>
-                <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold ${isEmptyState ? "bg-primary/25 text-ring" : "bg-white/10 text-muted-foreground"}">${isEmptyState ? "On" : "Off"}</span>
+                <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold ${isEmptyState ? "bg-primary text-primary-foreground" : "bg-white/10 text-muted-foreground"}">${isEmptyState ? "On" : "Off"}</span>
               </button>
             </div>
           </div>
@@ -140,114 +137,142 @@
       `;
     }
 
-    let dotClass = "bg-subtle-foreground";
-    if (isDraftDirty) {
-      dotClass = "bg-warning";
-    } else if (isEmptyState) {
-      dotClass = "bg-primary";
-    }
-
+    const label = ["Preview", isDraftDirty && "Draft", isEmptyState && "Empty"].filter(Boolean).join(" · ");
     return `
-      <div class="fixed bottom-20 right-4 lg:bottom-5 lg:right-5 z-40">
-        <button type="button" data-action="toggle-preview-overlay" class="glass-tooltip flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium text-foreground hover:bg-white/10 transition">
-          <span class="h-2 w-2 rounded-full ${dotClass}"></span>
-          <span>Preview</span>
-          ${isDraftDirty ? '<span class="rounded-full bg-warning-muted px-1.5 py-0.5 text-[10px] font-semibold text-warning">Draft</span>' : ""}
-          ${isEmptyState ? '<span class="rounded-full bg-primary/20 px-1.5 py-0.5 text-[10px] font-semibold text-ring">Empty</span>' : ""}
+      <div data-preview class="${position}">
+        <button type="button" data-action="toggle-preview-overlay" aria-label="${label}" title="${label}" aria-expanded="false"
+          class="dock relative flex size-(--compact) items-center justify-center rounded-full bg-glass-surface text-xs font-medium text-muted-foreground hover:text-foreground lg:w-20">
+          <span class="flex items-center justify-center gap-1">
+            ${icon("layers", { size: 14 })}
+            <span class="hidden lg:inline">Preview</span>
+          </span>
+          <span class="absolute top-0 right-1 flex gap-0.5">
+            ${isDraftDirty ? '<span class="size-1.5 rounded-full bg-warning"></span>' : ""}
+            ${isEmptyState ? '<span class="size-1.5 rounded-full bg-primary"></span>' : ""}
+          </span>
         </button>
       </div>
     `;
   };
 
-  const renderSheetModal = (opts) => {
-    const options = opts || {};
-    const idAttr = options.id ? `id="${options.id}"` : "";
-    const closeAction = options.closeAction || "close-modal";
-    const maxWidth = options.maxWidth || "sm:max-w-lg";
-    return `
-      <div ${idAttr} role="dialog" aria-modal="true" class="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
-        <div class="fixed inset-0 bg-black/70 backdrop-blur-sm" data-action="${closeAction}" data-backdrop="true"></div>
-        <div class="relative z-10 flex max-h-[88vh] w-full ${maxWidth} flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl border border-border bg-card shadow-[0_24px_80px_rgba(0,0,0,0.75)]">
-          <div class="flex shrink-0 items-start justify-between gap-3 border-b border-border px-5 py-4">
-            <div class="min-w-0">
-              <h2 class="text-base font-semibold text-foreground">${options.title || ""}</h2>
-              ${options.subtitle ? `<p class="mt-0.5 text-xs text-muted-foreground">${options.subtitle}</p>` : ""}
-            </div>
-            <button type="button" data-action="${closeAction}" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-secondary text-muted-foreground hover:text-foreground transition" aria-label="Close modal">
-              ${icon("x", { size: 16 })}
-            </button>
+  const renderSheetModal = ({ id, title, subtitle, closeAction = "close-modal", maxWidth = "sm:max-w-lg", body, footer }) => `
+    <dialog class="fixed inset-0 h-dvh max-h-none w-full max-w-none items-end justify-center bg-transparent text-popover-foreground open:flex lg:items-center lg:p-6" id="${id}" aria-labelledby="sheet-title" ${subtitle ? 'aria-describedby="sheet-subtitle"' : ""}>
+      <div class="absolute inset-0" data-action="${closeAction}" data-backdrop="true"></div>
+      <div class="relative flex max-h-[92dvh] w-full flex-col rounded-t-3xl border border-glass-border bg-popover pb-safe lg:max-h-[88dvh] lg:rounded-[20px] ${maxWidth}">
+        <div class="flex shrink-0 items-start justify-between gap-3 border-b border-border-subtle px-5 py-4 sm:px-6 sm:py-5">
+          <div class="min-w-0">
+            <h2 id="sheet-title">${escapeHtml(title)}</h2>
+            ${subtitle ? `<p id="sheet-subtitle" class="mt-1.5 text-[13px] leading-snug wrap-anywhere text-muted-foreground">${escapeHtml(subtitle)}</p>` : ""}
           </div>
-          <div class="mockup-scroll flex-1 overflow-y-auto px-5 py-4">
-            ${options.body || ""}
-          </div>
-          ${options.footer ? `<div class="shrink-0 border-t border-border bg-card/95 px-5 py-3.5">${options.footer}</div>` : ""}
+          <button type="button" data-action="${closeAction}" class="${iconButton} bg-glass-control" aria-label="Close modal">${icon("x", { size: 19 })}</button>
         </div>
+        <div data-sheet-body class="min-h-0 overflow-y-auto overscroll-contain p-5 sm:p-6">${body}</div>
+        ${footer ? `<div data-sheet-actions class="grid shrink-0 grid-cols-[2fr_3fr] justify-end gap-2.5 border-t border-border-subtle px-5 py-3 sm:flex sm:px-6 sm:py-4">${footer}</div>` : ""}
       </div>
-    `;
-  };
+    </dialog>`;
 
   const bindModalDismiss = (onClose) => {
-    if (typeof document === "undefined" || typeof onClose !== "function") {
-      return () => {};
-    }
-    const handleKeyDown = (event) => {
-      if (event.key === "Escape") {
+    document.addEventListener("cancel", (event) => {
+      if (event.target.matches("dialog")) {
+        event.preventDefault();
         onClose();
       }
-    };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  };
-
-  const renderToast = (message) => {
-    if (!message) return "";
-    return `
-      <div class="fixed top-4 right-4 lg:top-5 lg:right-5 z-50 glass-tooltip flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium text-foreground">
-        <span class="h-2 w-2 rounded-full bg-positive"></span>
-        <span>${message}</span>
-      </div>
-    `;
+    }, true);
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !document.querySelector("dialog")) {
+        document.querySelector('[data-preview] [aria-expanded="true"]')?.click();
+      }
+    });
   };
 
   const renderAppShell = (config) => {
-    const cfg = config || {};
-    const activeTab = cfg.activeTab || "overview";
-    const scenario = cfg.scenario || window.MitavelKit.CANONICAL_SCENARIO;
-    const content = cfg.content || "";
-    const isDraftDirty = Boolean(cfg.isDraftDirty);
-    const isEmptyState = Boolean(cfg.isEmptyState);
-    const previewExpanded = Boolean(cfg.previewExpanded);
-    const modal = cfg.modal || "";
-    const toast = cfg.toast || "";
-
+    const { activeTab, content, modal, toast } = config;
     return `
-      <div class="relative flex min-h-screen w-full bg-background text-foreground">
-        ${renderDesktopSidebar(activeTab, scenario)}
-        <div class="relative flex-1 min-w-0 overflow-x-hidden">
-          ${renderAmbientGlowSvg("ambient-glow-shell")}
-          <main class="relative z-10 mx-auto w-full max-w-300 px-4 pt-5 pb-28 sm:px-6 lg:px-8 lg:py-8">${content}</main>
-        </div>
-        <div class="fixed inset-x-0 bottom-0 z-30 pointer-events-none bg-linear-to-t from-background via-background/85 to-transparent pt-6 lg:hidden">
-          ${renderMobileBottomNav(activeTab)}
-        </div>
-        ${renderPreviewOverlay({ isDraftDirty, isEmptyState, expanded: previewExpanded })}
+      <div class="flex min-h-dvh">
+        ${renderSidebar(activeTab)}
+        <main class="mx-auto w-full max-w-360 min-w-0 px-(--gutter) pt-[calc(18px+env(safe-area-inset-top))] pb-[calc(104px+env(safe-area-inset-bottom))] lg:pt-7 lg:pb-16">${content}</main>
+        <div class="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-[calc(94px+env(safe-area-inset-bottom))] bg-linear-to-t from-background via-background/80 to-transparent lg:hidden"></div>
+        ${renderNav(activeTab, true)}
+        ${renderPreviewOverlay({ ...config, expanded: config.previewExpanded })}
         ${modal}
-        ${renderToast(toast)}
-      </div>
-    `;
+        ${toast ? `<div class="fixed left-1/2 top-safe-offset-4 z-50 w-max max-w-[90%] -translate-x-1/2 rounded-xl px-4 py-3 text-[13px] wrap-anywhere border border-glass-border bg-glass-tooltip" role="status">${escapeHtml(toast)}</div>` : ""}
+      </div>`;
+  };
+
+  // templates are replaced on each edit. keep the current control and sheet position.
+  const focusSelector = (element) => {
+    if (!element || element === document.body) return null;
+    if (element.id) return "#" + CSS.escape(element.id);
+    const attrs = [...element.attributes].filter(({ name }) => name.startsWith("data-"));
+    if (element.dataset.action === "pick-calendar-date") {
+      return '[data-action="toggle-modal-calendar"]';
+    }
+    if (!attrs.length) return null;
+    return element.localName + attrs.map(({ name, value }) =>
+      `[${name}="${CSS.escape(value)}"]`).join("");
+  };
+
+  const animate = (element, transform) => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    element.animate([{ opacity: 0.65, transform }, { opacity: 1, transform: "none" }], {
+      duration: 180, easing: "cubic-bezier(.2,.8,.2,1)",
+    });
+  };
+
+  let opener = null;
+  const mountApp = (root, config) => {
+    const firstRender = !root.querySelector("main");
+    const previous = root.querySelector("dialog");
+    const active = document.activeElement;
+    const scrollTop = previous?.querySelector("[data-sheet-body]").scrollTop || 0;
+    const selected = active?.getAttribute("aria-pressed");
+    const selection = active?.selectionStart;
+    const selectionEnd = active?.selectionEnd;
+    const inputScroll = active?.scrollTop;
+    let selector = focusSelector(active);
+    if (!previous && config.modal) {
+      opener = selector;
+      root.style.setProperty("--scrollbar-width", `${window.innerWidth - document.documentElement.clientWidth}px`);
+    }
+    if (previous && !config.modal) selector = opener;
+    root.innerHTML = renderAppShell(config);
+    if (firstRender) animate(root.querySelector("main"), "translateY(4px)");
+    const dialog = root.querySelector("dialog");
+    if (dialog) {
+      if (!previous) animate(dialog.lastElementChild, "translateY(18px)");
+      dialog.showModal();
+      dialog.querySelector("[data-sheet-body]").scrollTop = scrollTop;
+    }
+    const scope = dialog || root;
+    const target = selector && [...scope.querySelectorAll(selector)]
+      .find((el) => el.getClientRects().length);
+    if (target) {
+      target.focus({ preventScroll: true });
+      if (selected === "false" && target.getAttribute("aria-pressed") === "true") {
+        animate(target, "scale(.96)");
+      }
+      if (typeof selection === "number") {
+        target.setSelectionRange?.(selection, selectionEnd);
+        target.scrollTop = inputScroll;
+      }
+    }
   };
 
   window.MitavelKit = Object.assign(window.MitavelKit || {}, {
-    renderAmbientGlowSvg,
-    renderPreviewToolbar,
-    renderPreviewOverlay,
+    escapeHtml,
+    primary,
+    destructive,
+    segment,
+    secondary,
+    fieldButton,
+    chip,
+    iconButton,
+    renderHeader,
+    renderSelect,
+    renderSwitchTrack,
     renderWorkingDraftBar,
-    renderMobileBottomNav,
-    renderDesktopSidebar,
-    renderAppShell,
-    renderViewportShell: renderAppShell,
+    mountApp,
     renderSheetModal,
     bindModalDismiss,
-    renderToast,
   });
 })();

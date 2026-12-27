@@ -1,86 +1,86 @@
-/* nocturnal cobalt dark-only design tokens */
+/* mitavel dark-only design tokens */
 :root {
   /* surfaces and canvas */
-  --token-background: #07090f;
-  --token-sidebar: #0a0d16;
-  --token-surface-inset: #0d1018;
-  --token-card: #121622;
-  --token-card-foreground: #f8fafc;
-  --token-popover: #171c2b;
-  --token-popover-foreground: #f8fafc;
-  --token-secondary: #1c2233;
-  --token-secondary-foreground: #f8fafc;
-  --token-muted: #1c2233;
-  --token-muted-foreground: #8d98b2;
-  --token-accent: #1c2233;
-  --token-accent-foreground: #f8fafc;
+  --token-background: #070708;
+  --token-sidebar: #0c0c0e;
+  --token-surface-inset: #0b0b0d;
+  --token-card: #131315;
+  --token-card-foreground: #faf6f0;
+  --token-popover: #0e0e10;
+  --token-popover-foreground: #faf6f0;
+  --token-secondary: #222225;
+  --token-secondary-foreground: #f1ede9;
+  --token-muted: #262629;
+  --token-muted-foreground: #b7b3b0;
+  --token-accent: #303033;
+  --token-accent-foreground: #faf6f0;
 
   /* borders and inputs */
-  --token-border: #22293c;
-  --token-border-subtle: rgba(255, 255, 255, 0.07);
-  --token-input: #22293c;
+  --token-border: #303033;
+  --token-border-subtle: rgba(248, 241, 231, 0.11);
+  --token-input: #313132;
 
   /* typography foregrounds */
-  --token-foreground: #f8fafc;
-  --token-foreground-secondary: #cbd5e1;
-  --token-subtle-foreground: #636e88;
+  --token-foreground: #faf6f0;
+  --token-foreground-secondary: #d6d2cf;
+  --token-subtle-foreground: #a7a4a3;
 
   /* brand, interactive and active pills */
-  --token-primary: #2f62e8;
-  --token-primary-foreground: #ffffff;
-  --token-ring: #5b8bff;
-  --token-chip-active: #f8fafc;
-  --token-chip-active-foreground: #07090f;
+  --token-primary: #fc6b20;
+  --token-primary-foreground: #080402;
+  --token-ring: #ff9a61;
+  --token-chip-active: #ede8df;
+  --token-chip-active-foreground: #171311;
 
-  /* atmospheric top glow and hero gradient */
-  --token-glow-core: #2f66f6;
-  --token-glow-mid: #1b3fa8;
-  --token-glow-outer: #0d1938;
-  --token-hero-start: #12265e;
-  --token-hero-mid: #1b3b8c;
-  --token-hero-end: #2952ba;
-  --token-hero-border: rgba(147, 184, 255, 0.24);
-  --token-hero-action: rgba(255, 255, 255, 0.11);
-  --token-hero-action-border: rgba(255, 255, 255, 0.16);
-  --token-hero-decimal: rgba(226, 236, 255, 0.76);
+  /* reflected light and projection surface */
+  --token-glow-core: #6d2109;
+  --token-glow-mid: #371107;
+  --token-glow-outer: #1b0c08;
+  --token-hero-start: #190a08;
+  --token-hero-mid: #591405;
+  --token-hero-end: #a43406;
+  --token-hero-border: rgba(255, 169, 114, 0.24);
+  --token-hero-action: rgba(237, 82, 16, 0.13);
+  --token-hero-action-border: rgba(255, 136, 71, 0.23);
+  --token-hero-decimal: #dfab92;
 
   /* frosted glass surfaces and controls */
-  --token-glass-surface: rgba(18, 22, 34, 0.84);
-  --token-glass-surface-native: rgba(18, 22, 34, 0.92);
-  --token-glass-border: rgba(255, 255, 255, 0.1);
-  --token-glass-control: rgba(255, 255, 255, 0.08);
-  --token-glass-tooltip: rgba(23, 28, 43, 0.92);
+  --token-glass-surface: rgba(17, 17, 19, 0.96);
+  --token-glass-surface-native: rgba(17, 17, 19, 0.98);
+  --token-glass-border: rgba(250, 247, 242, 0.15);
+  --token-glass-control: rgba(250, 247, 242, 0.07);
+  --token-glass-tooltip: rgba(27, 27, 30, 0.98);
 
   /* financial semantics */
-  --token-positive: #34d399;
-  --token-positive-muted: rgba(52, 211, 153, 0.14);
-  --token-destructive: #ef4444;
+  --token-positive: #72d89e;
+  --token-positive-muted: rgba(92, 207, 135, 0.12);
+  --token-destructive: #bf1648;
   --token-destructive-foreground: #ffffff;
-  --token-negative: #f06464;
-  --token-negative-muted: rgba(240, 100, 100, 0.14);
-  --token-warning: #f5b041;
-  --token-warning-muted: rgba(245, 176, 65, 0.14);
+  --token-negative: #ff7398;
+  --token-negative-muted: rgba(251, 48, 105, 0.13);
+  --token-warning: #f3e365;
+  --token-warning-muted: #262510;
 
   /* chart series and plot tokens */
-  --token-chart-nominal: #5b8bff;
-  --token-chart-after-tax: #34d399;
-  --token-chart-inflation: #a78bfa;
-  --token-chart-expenses: #f5b041;
-  --token-chart-muted: #252d42;
-  --token-chart-grid: rgba(255, 255, 255, 0.06);
-  --token-chart-bar-primary-start: #4d7cf7;
-  --token-chart-bar-primary-end: #1e3a8a;
-  --token-chart-bar-muted-start: #252d42;
-  --token-chart-bar-muted-end: #171c2b;
-  --token-chart-gauge-start: #2e5ef2;
-  --token-chart-gauge-end: #6895ff;
+  --token-chart-nominal: #fa702c;
+  --token-chart-after-tax: #9dc9ff;
+  --token-chart-inflation: #c9abff;
+  --token-chart-expenses: #f3e365;
+  --token-chart-muted: #37373b;
+  --token-chart-grid: rgba(255, 219, 194, 0.13);
+  --token-chart-bar-primary-start: #ff8e4d;
+  --token-chart-bar-primary-end: #cb3b06;
+  --token-chart-bar-muted-start: #aea4e8;
+  --token-chart-bar-muted-end: #625e99;
+  --token-chart-gauge-start: #db420a;
+  --token-chart-gauge-end: #ffa164;
 
   /* border radius */
-  --token-radius-inset: 14px;
-  --token-radius-card: 20px;
+  --token-radius-inset: 8px;
+  --token-radius-card: 16px;
   --token-radius-hero: 24px;
 
   /* scrollbars */
-  --token-scrollbar-thumb: rgba(141, 152, 178, 0.24);
-  --token-scrollbar-thumb-hover: rgba(141, 152, 178, 0.42);
+  --token-scrollbar-thumb: rgba(188, 184, 180, 0.28);
+  --token-scrollbar-thumb-hover: rgba(188, 184, 180, 0.5);
 }
