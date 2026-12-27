@@ -1,19 +1,15 @@
+import {
+  createSavingsAccount,
+  createTermDeposit,
+} from "@/../tests/fixtures/instruments";
 import type { PortfolioInstrumentRow } from "@/database/models/repository";
 import { InstrumentCard } from "@/features/portfolio/components/instrument-card";
-import {
-  formatInstrumentBadgeLabel,
-  formatInstrumentDisplayName,
-  formatInstrumentLifecycleLabel,
-  formatInstrumentRoutingLabel,
-  formatInstrumentScheduleSummary,
-} from "@/features/portfolio/utils/instrument-labels";
 import type {
   InstrumentId,
   ProjectionInstrument,
   SavingsAccountInstrument,
   TermDepositInstrument,
 } from "@/features/projection-engine/models/instrument";
-import { getI18n } from "@/i18n/i18n";
 import type { Locale } from "@/i18n/models/locale";
 import { useSettingsStore } from "@/store/settings";
 import { act, render, screen } from "@testing-library/react-native";
@@ -21,16 +17,16 @@ import * as React from "react";
 
 jest.mock("@rn-primitives/slot", () =>
   jest
-    .requireActual<typeof import("../../../../tests/mocks/rn-primitives")>(
-      "../../../../tests/mocks/rn-primitives",
+    .requireActual<typeof import("@/../tests/mocks/rn-primitives")>(
+      "@/../tests/mocks/rn-primitives",
     )
     .createSlotMock(),
 );
 
 jest.mock("uniwind", () =>
   jest
-    .requireActual<typeof import("../../../../tests/mocks/uniwind")>(
-      "../../../../tests/mocks/uniwind",
+    .requireActual<typeof import("@/../tests/mocks/uniwind")>(
+      "@/../tests/mocks/uniwind",
     )
     .createUniwindMock(),
 );
@@ -48,45 +44,33 @@ jest.mock("@/features/portfolio/components/instrument-sparkline", () => ({
   InstrumentSparkline: () => null,
 }));
 
-const TARGET_SAVINGS: SavingsAccountInstrument =
-  Object.freeze<SavingsAccountInstrument>({
+const TARGET_SAVINGS: SavingsAccountInstrument = Object.freeze(
+  createSavingsAccount({
     id: "inst-target-savings",
-    kind: "savings_account",
-    name: undefined,
     currency: "USD",
     balance: 2_000,
     annualRate: 0.04,
-    startDate: "2026-01-01",
     balanceAnchorDate: "2026-10-01",
-    accrualBasis: "daily_balance",
-    payoutSchedule: { kind: "first_day_of_month" },
-    interestRouting: { kind: "capitalize" },
-    capabilities: {
-      replenishable: true,
-      partialWithdrawalAllowed: true,
-    },
-  });
+  }),
+);
 
-const INSTRUMENT: TermDepositInstrument = Object.freeze<TermDepositInstrument>({
-  id: "inst-deposit-1",
-  kind: "term_deposit",
-  name: undefined,
-  currency: "USD",
-  balance: 10_000,
-  annualRate: 0.125,
-  startDate: "2026-01-15",
-  balanceAnchorDate: "2026-10-01",
-  maturityDate: "2027-01-15",
-  payoutSchedule: { kind: "day_of_month", day: 15 },
-  interestRouting: {
-    kind: "transfer",
-    targetInstrumentId: TARGET_SAVINGS.id,
-  },
-  capabilities: {
-    replenishable: true,
-    partialWithdrawalAllowed: false,
-  },
-});
+const INSTRUMENT: TermDepositInstrument = Object.freeze(
+  createTermDeposit({
+    id: "inst-deposit-1",
+    currency: "USD",
+    balance: 10_000,
+    annualRate: 0.125,
+    startDate: "2026-01-15",
+    balanceAnchorDate: "2026-10-01",
+    maturityDate: "2027-01-15",
+    payoutSchedule: { kind: "day_of_month", day: 15 },
+    interestRouting: {
+      kind: "transfer",
+      targetInstrumentId: TARGET_SAVINGS.id,
+    },
+    capabilities: { replenishable: true, partialWithdrawalAllowed: false },
+  }),
+);
 
 const ROW: PortfolioInstrumentRow = Object.freeze<PortfolioInstrumentRow>({
   instrumentId: INSTRUMENT.id,
@@ -113,75 +97,45 @@ const INSTRUMENTS_BY_ID: ReadonlyMap<InstrumentId, ProjectionInstrument> =
     [TARGET_SAVINGS.id, TARGET_SAVINGS],
   ]);
 
-const expectCardLabelsForLocale = (locale: Locale): void => {
-  const i18n = getI18n(locale);
-  const formattedRate = i18n.formatters.formatNumber(
-    INSTRUMENT.annualRate * 100,
-    { minimumFractionDigits: 1, maximumFractionDigits: 2 },
-  );
+type TextMatcher = string | RegExp;
 
-  expect(
-    screen.getByText(formatInstrumentDisplayName(i18n, INSTRUMENT)),
-  ).toBeTruthy();
-  expect(
-    screen.getByText(formatInstrumentBadgeLabel(i18n, INSTRUMENT, ROW.status)),
-  ).toBeTruthy();
-  expect(
-    screen.getByText(
-      `${formattedRate}% ${i18n.t("portfolio.summary.ratePerAnnumUnit")}`,
-    ),
-  ).toBeTruthy();
-  expect(
-    screen.getByText(
-      formatInstrumentLifecycleLabel(i18n, INSTRUMENT, ROW.status),
-    ),
-  ).toBeTruthy();
-  expect(
-    screen.getByText(
-      i18n.t("portfolio.card.fxEquivalent", {
-        amount: i18n.formatters.formatCurrency(
-          ROW.openingBalanceDisplay,
-          "RUB",
-          { maximumFractionDigits: 0 },
-        ),
-        rate: i18n.formatters.formatNumber(ROW.toDisplayMultiplier, {
-          maximumFractionDigits: 4,
-        }),
-      }),
-    ),
-  ).toBeTruthy();
-  expect(
-    screen.getByText(
-      i18n.t("portfolio.card.monthlyYield", {
-        amount: i18n.formatters.formatCurrency(ROW.monthlyYieldDisplay, "RUB", {
-          maximumFractionDigits: 0,
-          signed: true,
-        }),
-      }),
-    ),
-  ).toBeTruthy();
-  expect(
-    screen.getByText(
-      formatInstrumentRoutingLabel(i18n, INSTRUMENT, INSTRUMENTS_BY_ID),
-    ),
-  ).toBeTruthy();
-  expect(
-    screen.getByText(formatInstrumentScheduleSummary(i18n, INSTRUMENT)),
-  ).toBeTruthy();
-  expect(
-    screen.getByText(
-      i18n.t("portfolio.card.balanceAnchor", {
-        date: i18n.formatters.formatCalendarDate(INSTRUMENT.balanceAnchorDate),
-      }),
-    ),
-  ).toBeTruthy();
-  expect(
-    screen.getByText(i18n.t("portfolio.card.capabilities.replenishable")),
-  ).toBeTruthy();
-  expect(
-    screen.getByText(i18n.t("portfolio.card.actions.override")),
-  ).toBeTruthy();
-  expect(screen.getByText(i18n.t("portfolio.card.actions.edit"))).toBeTruthy();
+const EXPECTED_LABELS: Readonly<Record<Locale, readonly TextMatcher[]>> = {
+  en: [
+    "Unnamed Term Deposit",
+    "Term Deposit",
+    "12.5% p.a.",
+    "Matures Jan 15, 2027",
+    "$10,000.00",
+    "₽900,000 at FX 90",
+    "+₽9,360/mo",
+    "Transfers to Unnamed Savings Account",
+    "Day 15 of month",
+    "As of Oct 1, 2026",
+    "Replenishable",
+    "Override",
+    "Edit",
+  ],
+  ru: [
+    "Вклад без названия",
+    "Вклад",
+    "12,5% годовых",
+    "Погашение 15 янв. 2027",
+    /^10[\u00A0\u202F ]000,00[\u00A0\u202F ]\$$/,
+    /^900[\u00A0\u202F ]000[\u00A0\u202F ]₽ по курсу 90$/,
+    /^\+9[\u00A0\u202F ]360[\u00A0\u202F ]₽\/мес$/,
+    "Перевод на Накопительный счет без названия",
+    "15-го числа месяца",
+    "На 1 окт. 2026",
+    "Пополняемый",
+    "Коррекция",
+    "Изменить",
+  ],
+};
+
+const expectCardLabelsForLocale = (locale: Locale): void => {
+  for (const matcher of EXPECTED_LABELS[locale]) {
+    expect(screen.getByText(matcher)).toBeTruthy();
+  }
 };
 
 describe("InstrumentCard", () => {
@@ -213,8 +167,6 @@ describe("InstrumentCard", () => {
   });
 
   it("renders native balance without FX equivalent when displayCurrency matches instrument currency", async () => {
-    const enI18n = getI18n("en");
-
     await render(
       <InstrumentCard
         instrument={INSTRUMENT}
@@ -226,28 +178,8 @@ describe("InstrumentCard", () => {
       />,
     );
 
-    expect(
-      screen.getByText(
-        enI18n.formatters.formatCurrency(
-          ROW.openingBalanceNative,
-          INSTRUMENT.currency,
-        ),
-      ),
-    ).toBeTruthy();
-    expect(
-      screen.queryByText(
-        enI18n.t("portfolio.card.fxEquivalent", {
-          amount: enI18n.formatters.formatCurrency(
-            ROW.openingBalanceDisplay,
-            "USD",
-            { maximumFractionDigits: 0 },
-          ),
-          rate: enI18n.formatters.formatNumber(ROW.toDisplayMultiplier, {
-            maximumFractionDigits: 4,
-          }),
-        }),
-      ),
-    ).toBeNull();
+    expect(screen.getByText("$10,000.00")).toBeTruthy();
+    expect(screen.queryByText(/at FX/)).toBeNull();
   });
 
   it("does not re-render when displayCurrency and fxRates change in settings store", async () => {

@@ -186,27 +186,3 @@ export const createToggleGroupMock = () => ({
     getIsSelected: getIsToggleItemSelected,
   },
 });
-
-interface MockCollapsibleRootProps {
-  readonly open?: boolean;
-  readonly onOpenChange?: (open: boolean) => void;
-  readonly children?: React.ReactNode;
-}
-
-const MockCollapsibleRoot = ({ children }: MockCollapsibleRootProps) => (
-  <View>{children}</View>
-);
-
-const MockCollapsibleTrigger = ({ children }: MockChildrenProps) => (
-  <View>{children}</View>
-);
-
-const MockCollapsibleContent = ({ children }: MockChildrenProps) => (
-  <View>{children}</View>
-);
-
-export const createCollapsibleMock = () => ({
-  Root: MockCollapsibleRoot,
-  Trigger: MockCollapsibleTrigger,
-  Content: MockCollapsibleContent,
-});

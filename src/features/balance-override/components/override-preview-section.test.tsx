@@ -1,7 +1,5 @@
 import { OverridePreviewSection } from "@/features/balance-override/components/override-preview-section";
 import type { ApproximateSimulatedBalanceResult } from "@/features/balance-override/models/override-balance";
-import { formatInstrumentDisplayName } from "@/features/portfolio/utils/instrument-labels";
-import { getI18n } from "@/i18n/i18n";
 import { useSettingsStore } from "@/store/settings";
 import { act, render, screen } from "@testing-library/react-native";
 import {
@@ -47,13 +45,8 @@ const renderApproximatePreview = (
 
 describe("OverridePreviewSection", () => {
   it("deduplicates identical localized labels for two unnamed excluded instruments of the same kind", async () => {
-    const enI18n = getI18n("en");
     const firstUnnamedDeposit = createTermDeposit({ id: "dep-unnamed-1" });
     const secondUnnamedDeposit = createTermDeposit({ id: "dep-unnamed-2" });
-    const expectedLabel = formatInstrumentDisplayName(
-      enI18n,
-      firstUnnamedDeposit,
-    );
 
     await renderApproximatePreview({
       kind: "approximate",
@@ -63,22 +56,17 @@ describe("OverridePreviewSection", () => {
 
     expect(
       screen.getByText(
-        enI18n.t("portfolio.override.approximateWarning", {
-          sources: expectedLabel,
-        }),
+        "Approximate balance: excluded incoming sources anchored after this date (Unnamed Term Deposit).",
       ),
     ).toBeTruthy();
     expect(
       screen.queryByText(
-        enI18n.t("portfolio.override.approximateWarning", {
-          sources: `${expectedLabel}, ${expectedLabel}`,
-        }),
+        "Approximate balance: excluded incoming sources anchored after this date (Unnamed Term Deposit, Unnamed Term Deposit).",
       ),
     ).toBeNull();
   });
 
   it("preserves encounter order while deduplicating mixed named and unnamed excluded instruments", async () => {
-    const enI18n = getI18n("en");
     const unnamedDepositFirst = createTermDeposit({ id: "dep-unnamed-a" });
     const namedDeposit = createTermDeposit({
       id: "dep-named",
@@ -103,24 +91,14 @@ describe("OverridePreviewSection", () => {
       ],
     });
 
-    const expectedSources = [
-      formatInstrumentDisplayName(enI18n, unnamedDepositFirst),
-      "Bank B Deposit",
-      formatInstrumentDisplayName(enI18n, unnamedSavings),
-    ].join(", ");
-
     expect(
       screen.getByText(
-        enI18n.t("portfolio.override.approximateWarning", {
-          sources: expectedSources,
-        }),
+        "Approximate balance: excluded incoming sources anchored after this date (Unnamed Term Deposit, Bank B Deposit, Unnamed Savings Account).",
       ),
     ).toBeTruthy();
   });
 
   it("updates rendered excluded source names when locale switches to Russian", async () => {
-    const enI18n = getI18n("en");
-    const ruI18n = getI18n("ru");
     const namedDeposit = createTermDeposit({
       id: "dep-named",
       name: "Bank B Deposit",
@@ -138,13 +116,7 @@ describe("OverridePreviewSection", () => {
 
     expect(
       screen.getByText(
-        enI18n.t("portfolio.override.approximateWarning", {
-          sources: [
-            formatInstrumentDisplayName(enI18n, namedDeposit),
-            formatInstrumentDisplayName(enI18n, unnamedDeposit),
-            formatInstrumentDisplayName(enI18n, unnamedSavings),
-          ].join(", "),
-        }),
+        "Approximate balance: excluded incoming sources anchored after this date (Bank B Deposit, Unnamed Term Deposit, Unnamed Savings Account).",
       ),
     ).toBeTruthy();
 
@@ -154,13 +126,7 @@ describe("OverridePreviewSection", () => {
 
     expect(
       screen.getByText(
-        ruI18n.t("portfolio.override.approximateWarning", {
-          sources: [
-            formatInstrumentDisplayName(ruI18n, namedDeposit),
-            formatInstrumentDisplayName(ruI18n, unnamedDeposit),
-            formatInstrumentDisplayName(ruI18n, unnamedSavings),
-          ].join(", "),
-        }),
+        "Приблизительный расчет: исключены входящие источники с более поздней датой фиксации (Bank B Deposit, Вклад без названия, Накопительный счет без названия).",
       ),
     ).toBeTruthy();
   });

@@ -5,9 +5,7 @@ import {
 import { InstrumentFormStoreProvider } from "@/features/instrument-editor/components/instrument-form-store-context";
 import { createInstrumentFormStore } from "@/features/instrument-editor/store/instrument-form-store";
 import { createInitialInstrumentFormState } from "@/features/instrument-editor/utils/instrument-form";
-import { formatCashFlowDisplayName } from "@/features/portfolio/utils/cash-flow-display";
 import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
-import { getI18n } from "@/i18n/i18n";
 import type { PortfolioSnapshot } from "@/store/models/portfolio";
 import { useSettingsStore } from "@/store/settings";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
@@ -202,28 +200,14 @@ describe("InstrumentFormDialogs", () => {
       </InstrumentFormStoreProvider>,
     );
 
-    const enI18n = getI18n("en");
-    const enName = formatCashFlowDisplayName(enI18n, unnamedRule);
-    expect(enName).toBe("Contribution");
-    expect(
-      screen.getByText(
-        `- ${enI18n.t("portfolio.delete.cashFlowReference", { name: enName })}`,
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText("- Cash flow rule: Contribution")).toBeTruthy();
     expect(screen.queryByText(/cf-unnamed-ref/)).toBeNull();
 
     await act(() => {
       useSettingsStore.getState().setLocale("ru");
     });
 
-    const ruI18n = getI18n("ru");
-    const ruName = formatCashFlowDisplayName(ruI18n, unnamedRule);
-    expect(ruName).toBe("Пополнение");
-    expect(
-      screen.getByText(
-        `- ${ruI18n.t("portfolio.delete.cashFlowReference", { name: ruName })}`,
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText("- Правило потока: Пополнение")).toBeTruthy();
     expect(screen.queryByText(/cf-unnamed-ref/)).toBeNull();
   });
 });

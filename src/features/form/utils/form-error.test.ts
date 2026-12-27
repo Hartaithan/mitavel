@@ -11,12 +11,8 @@ describe("formatFormError", () => {
     const ruI18n = getI18n("ru");
 
     const error: FormError = { key: "portfolio.validation.balanceRequired" };
-    expect(formatFormError(enI18n, error)).toBe(
-      enI18n.t("portfolio.validation.balanceRequired"),
-    );
-    expect(formatFormError(ruI18n, error)).toBe(
-      ruI18n.t("portfolio.validation.balanceRequired"),
-    );
+    expect(formatFormError(enI18n, error)).toBe("Enter a balance.");
+    expect(formatFormError(ruI18n, error)).toBe("Введите баланс.");
   });
 
   it("formats ISO calendar date params using the active locale formatter", () => {
@@ -29,14 +25,10 @@ describe("formatFormError", () => {
     };
 
     expect(formatFormError(enI18n, error)).toBe(
-      enI18n.t("portfolio.validation.anchorAfterCalculationDate", {
-        date: enI18n.formatters.formatCalendarDate("2026-03-15"),
-      }),
+      "Balance anchor date cannot be after Mar 15, 2026.",
     );
     expect(formatFormError(ruI18n, error)).toBe(
-      ruI18n.t("portfolio.validation.anchorAfterCalculationDate", {
-        date: ruI18n.formatters.formatCalendarDate("2026-03-15"),
-      }),
+      "Дата фиксации баланса не может быть позже 15 мар. 2026.",
     );
   });
 
@@ -53,11 +45,7 @@ describe("formatFormError", () => {
     };
 
     expect(formatFormError(enI18n, validRangeError)).toBe(
-      enI18n.t("cashFlows.row.scheduleRecurringRange", {
-        cadence: "Monthly",
-        startDate: enI18n.formatters.formatCalendarDate("2026-01-15"),
-        endDate: "not-a-date",
-      }),
+      "Monthly · Jan 15, 2026 - not-a-date",
     );
   });
 
@@ -70,9 +58,7 @@ describe("formatFormError", () => {
     };
 
     expect(formatFormError(enI18n, error)).toBe(
-      enI18n.t("portfolio.validation.dependentGeneric", {
-        dependents: "2026-03-15",
-      }),
+      "This change breaks a link from 2026-03-15.",
     );
   });
 });
