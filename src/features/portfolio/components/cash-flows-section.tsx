@@ -115,6 +115,7 @@ export const CashFlowsSection: FC<CashFlowsSectionProps> = ({
   onEditCashFlow,
 }) => {
   const i18n = useI18n();
+  const { t } = i18n;
 
   const sortedRules = sortCashFlowRules(i18n, cashFlowRules);
   const targetIssueMap = getCashFlowTargetIssueMap(
@@ -131,7 +132,7 @@ export const CashFlowsSection: FC<CashFlowsSectionProps> = ({
     <Card className="gap-0 rounded-card border-border-subtle bg-card p-4 shadow-none sm:p-5">
       <View className="flex-row items-center justify-between gap-3">
         <Text className="min-w-0 flex-1 text-base font-semibold text-foreground">
-          {i18n.t("cashFlows.section.titleWithCount", {
+          {t("cashFlows.section.titleWithCount", {
             count: cashFlowRules.length,
           })}
         </Text>

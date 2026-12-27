@@ -133,12 +133,13 @@ const formatInstrumentFormTitle = (
   i18n: I18n,
   instrument: ProjectionInstrument | undefined,
 ): string => {
-  if (instrument === undefined) return i18n.t("portfolio.form.addTitle");
+  const { t } = i18n;
+  if (instrument === undefined) return t("portfolio.form.addTitle");
   const trimmedName = instrument.name?.trim();
   if (trimmedName) {
-    return i18n.t("portfolio.form.editTitleWithName", { name: trimmedName });
+    return t("portfolio.form.editTitleWithName", { name: trimmedName });
   }
-  return i18n.t("portfolio.form.editTitle");
+  return t("portfolio.form.editTitle");
 };
 
 interface InstrumentFormHeaderProps {
@@ -149,6 +150,7 @@ const InstrumentFormHeader: FC<InstrumentFormHeaderProps> = ({
   instrument,
 }) => {
   const i18n = useI18n();
+  const { t } = i18n;
   const title = formatInstrumentFormTitle(i18n, instrument);
 
   return (
@@ -156,12 +158,12 @@ const InstrumentFormHeader: FC<InstrumentFormHeaderProps> = ({
       <View className="min-w-0 flex-1 gap-1">
         <SheetModalTitle>{title}</SheetModalTitle>
         <SheetModalDescription>
-          {i18n.t("portfolio.form.subtitle")}
+          {t("portfolio.form.subtitle")}
         </SheetModalDescription>
       </View>
       <SheetModalClose
-        aria-label={i18n.t("common.close")}
-        accessibilityLabel={i18n.t("common.close")}
+        aria-label={t("common.close")}
+        accessibilityLabel={t("common.close")}
       />
     </SheetModalHeader>
   );

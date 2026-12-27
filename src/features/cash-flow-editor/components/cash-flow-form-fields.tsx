@@ -181,6 +181,7 @@ const resolveExistingTargetIssue = ({
 
 const TargetInstrumentField: FC = () => {
   const i18n = useI18n();
+  const { t } = i18n;
   const instruments = useInstruments();
   const calculationAnchorDate = useCalculationAnchorDate();
   const isEdit = useCashFlowFormStore((state) => state.isEdit);
@@ -222,10 +223,10 @@ const TargetInstrumentField: FC = () => {
   return (
     <View className="gap-2">
       <FormSelectField
-        label={i18n.t("cashFlows.form.targetLabel")}
+        label={t("cashFlows.form.targetLabel")}
         value={targetInstrumentId}
         options={targetOptions}
-        placeholder={i18n.t("cashFlows.form.targetPlaceholder")}
+        placeholder={t("cashFlows.form.targetPlaceholder")}
         onValueChange={(nextId) => setField("targetInstrumentId", nextId)}
         disabled={eligibleTargets.length === 0}
         error={error}
@@ -244,16 +245,16 @@ const formatAmountLabel = (
   i18n: I18n,
   selectedTarget: ProjectionInstrument | undefined,
 ): string => {
-  if (selectedTarget === undefined) {
-    return i18n.t("cashFlows.form.amountLabel");
-  }
-  return i18n.t("cashFlows.form.amountLabelWithCurrency", {
+  const { t } = i18n;
+  if (selectedTarget === undefined) return t("cashFlows.form.amountLabel");
+  return t("cashFlows.form.amountLabelWithCurrency", {
     currency: selectedTarget.currency,
   });
 };
 
 const AmountField: FC = () => {
   const i18n = useI18n();
+  const { t } = i18n;
   const amount = useCashFlowFormStore((state) => state.draft.amount);
   const error = useCashFlowFormStore((state) => state.fieldErrors.amount);
   const { setField } = useCashFlowFormActions();
@@ -266,7 +267,7 @@ const AmountField: FC = () => {
       label={label}
       value={amount}
       onChangeText={(text) => setField("amount", text)}
-      placeholder={i18n.t("cashFlows.form.amountPlaceholder")}
+      placeholder={t("cashFlows.form.amountPlaceholder")}
       error={error}
       numeric
       keyboardType="decimal-pad"

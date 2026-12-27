@@ -176,6 +176,7 @@ const InterestRoutingField: FC<FieldLayoutProps> = ({ className }) => {
 
 const RoutingTargetField: FC<FieldLayoutProps> = ({ className }) => {
   const i18n = useI18n();
+  const { t } = i18n;
   const instruments = useInstruments();
   const id = useInstrumentFormSelector((state) => state.id);
   const currency = useInstrumentFormSelector((state) => state.draft.currency);
@@ -193,15 +194,15 @@ const RoutingTargetField: FC<FieldLayoutProps> = ({ className }) => {
   );
   const emptyDescription =
     targetOptions.items.length === 0
-      ? i18n.t("portfolio.form.rules.noCompatibleRoutingTargets")
+      ? t("portfolio.form.rules.noCompatibleRoutingTargets")
       : undefined;
 
   return (
     <FormSelectField
-      label={i18n.t("portfolio.form.rules.routingTargetLabel")}
+      label={t("portfolio.form.rules.routingTargetLabel")}
       value={targetId}
       options={targetOptions}
-      placeholder={i18n.t("portfolio.form.rules.routingTargetPlaceholder")}
+      placeholder={t("portfolio.form.rules.routingTargetPlaceholder")}
       onValueChange={(nextTarget) =>
         setField("routingTargetInstrumentId", nextTarget)
       }

@@ -40,11 +40,12 @@ const buildReferenceItems = (
   i18n: I18n,
   references: InstrumentReferenceSummary,
 ): readonly ReferenceItem[] => {
+  const { t } = i18n;
   const items: ReferenceItem[] = [];
   for (const source of references.routingSources) {
     items.push({
       id: `routing-${source.id}`,
-      label: i18n.t("portfolio.delete.routingReference", {
+      label: t("portfolio.delete.routingReference", {
         name: formatInstrumentDisplayName(i18n, source),
       }),
     });
@@ -52,7 +53,7 @@ const buildReferenceItems = (
   for (const source of references.maturitySources) {
     items.push({
       id: `maturity-${source.id}`,
-      label: i18n.t("portfolio.delete.maturityReference", {
+      label: t("portfolio.delete.maturityReference", {
         name: formatInstrumentDisplayName(i18n, source),
       }),
     });
@@ -60,7 +61,7 @@ const buildReferenceItems = (
   for (const rule of references.cashFlowRules) {
     items.push({
       id: `cashflow-${rule.id}`,
-      label: i18n.t("portfolio.delete.cashFlowReference", {
+      label: t("portfolio.delete.cashFlowReference", {
         name: formatCashFlowDisplayName(i18n, rule),
       }),
     });
@@ -112,13 +113,15 @@ export const DiscardChangesDialog: FC = () => {
 };
 
 interface DeleteReferencesBannerProps {
+  readonly i18n: I18n;
   readonly references: InstrumentReferenceSummary;
 }
 
 const DeleteReferencesBanner: FC<DeleteReferencesBannerProps> = ({
+  i18n,
   references,
 }) => {
-  const i18n = useI18n();
+  const { t } = i18n;
   const referenceItems = buildReferenceItems(i18n, references);
 
   return (
@@ -126,7 +129,7 @@ const DeleteReferencesBanner: FC<DeleteReferencesBannerProps> = ({
       <BannerIcon />
       <BannerContent>
         <BannerDescription>
-          {i18n.t("portfolio.delete.referencesWarning")}
+          {t("portfolio.delete.referencesWarning")}
         </BannerDescription>
         <View className="mt-1 gap-0.5">
           {referenceItems.map((item) => (
@@ -153,6 +156,7 @@ const DeleteInstrumentDialogBody: FC<DeleteInstrumentDialogBodyProps> = ({
   onConfirmDelete,
 }) => {
   const i18n = useI18n();
+  const { t } = i18n;
   const workingDraft = useWorkingDraft();
   const { setActiveDialog } = useInstrumentFormActions();
 
@@ -167,20 +171,20 @@ const DeleteInstrumentDialogBody: FC<DeleteInstrumentDialogBodyProps> = ({
   return (
     <AlertDialogContent>
       <AlertDialogHeader>
-        <AlertDialogTitle>{i18n.t("portfolio.delete.title")}</AlertDialogTitle>
+        <AlertDialogTitle>{t("portfolio.delete.title")}</AlertDialogTitle>
         <AlertDialogDescription>
-          {i18n.t("portfolio.delete.description", { name: displayName })}
+          {t("portfolio.delete.description", { name: displayName })}
         </AlertDialogDescription>
       </AlertDialogHeader>
       {references.hasReferences && (
-        <DeleteReferencesBanner references={references} />
+        <DeleteReferencesBanner i18n={i18n} references={references} />
       )}
       <AlertDialogFooter>
         <AlertDialogCancel>
-          <Text>{i18n.t("portfolio.delete.cancel")}</Text>
+          <Text>{t("portfolio.delete.cancel")}</Text>
         </AlertDialogCancel>
         <AlertDialogAction variant="destructive" onPress={handleConfirmDelete}>
-          <Text>{i18n.t("portfolio.delete.confirm")}</Text>
+          <Text>{t("portfolio.delete.confirm")}</Text>
         </AlertDialogAction>
       </AlertDialogFooter>
     </AlertDialogContent>

@@ -135,6 +135,7 @@ export const CashFlowRow: FC<CashFlowRowProps> = ({
   onEdit,
 }) => {
   const i18n = useI18n();
+  const { t } = i18n;
 
   const isContribution = rule.direction === "contribution";
   const displayName = formatCashFlowDisplayName(i18n, rule);
@@ -178,7 +179,7 @@ export const CashFlowRow: FC<CashFlowRowProps> = ({
         isContribution={isContribution}
         formattedAmount={formattedAmount}
         displayName={displayName}
-        editLabel={i18n.t("cashFlows.row.editAction")}
+        editLabel={t("cashFlows.row.editAction")}
         onEdit={() => onEdit(rule)}
       />
     </View>

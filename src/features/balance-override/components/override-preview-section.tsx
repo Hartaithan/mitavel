@@ -5,6 +5,7 @@ import type { CalendarDate } from "@/features/projection-engine/models/calendar-
 import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";
 import { isValidCalendarDate } from "@/features/projection-engine/utils/calendar-date";
 import { useI18n } from "@/i18n/hooks";
+import type { I18n } from "@/i18n/models/i18n";
 import type { CurrencyCode } from "@/models/currency";
 import {
   Banner,
@@ -24,34 +25,17 @@ const getDeltaColorClass = (delta: number): string => {
   return "text-muted-foreground";
 };
 
-interface ApproximateWarningBannerProps {
-  readonly excludedSources: readonly ProjectionInstrument[];
-}
-
-const ApproximateWarningBanner: FC<ApproximateWarningBannerProps> = ({
-  excludedSources,
-}) => {
-  const i18n = useI18n();
-
-  const sources = Array.from(
+const formatExcludedSourcesList = (
+  i18n: I18n,
+  excludedSources: readonly ProjectionInstrument[],
+): string =>
+  Array.from(
     new Set(
       excludedSources.map((source) =>
         formatInstrumentDisplayName(i18n, source),
       ),
     ),
   ).join(", ");
-
-  return (
-    <Banner variant="warning">
-      <BannerIcon />
-      <BannerContent>
-        <BannerDescription className="text-foreground-secondary">
-          {i18n.t("portfolio.override.approximateWarning", { sources })}
-        </BannerDescription>
-      </BannerContent>
-    </Banner>
-  );
-};
 
 interface OverridePreviewSectionProps {
   readonly simulatedResult: SimulatedBalanceResult;
@@ -68,7 +52,8 @@ export const OverridePreviewSection: FC<OverridePreviewSectionProps> = ({
   currency,
   actualBalanceInput,
 }) => {
-  const { t, formatters } = useI18n();
+  const i18n = useI18n();
+  const { t, formatters } = i18n;
 
   if (simulatedResult.kind === "unavailable_before_anchor") {
     return (
@@ -139,9 +124,19 @@ export const OverridePreviewSection: FC<OverridePreviewSectionProps> = ({
       </InsetWell>
 
       {simulatedResult.kind === "approximate" && (
-        <ApproximateWarningBanner
-          excludedSources={simulatedResult.excludedSources}
-        />
+        <Banner variant="warning">
+          <BannerIcon />
+          <BannerContent>
+            <BannerDescription className="text-foreground-secondary">
+              {t("portfolio.override.approximateWarning", {
+                sources: formatExcludedSourcesList(
+                  i18n,
+                  simulatedResult.excludedSources,
+                ),
+              })}
+            </BannerDescription>
+          </BannerContent>
+        </Banner>
       )}
     </View>
   );

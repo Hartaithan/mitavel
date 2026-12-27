@@ -65,11 +65,12 @@ const getEmptyMaturityTargetsHint = (
   actionKind: MaturityActionKind,
   targetCount: number,
 ): string | undefined => {
+  const { t } = i18n;
   if (targetCount > 0) return undefined;
   if (actionKind === "rollover") {
-    return i18n.t("portfolio.form.rules.noCompatibleRolloverTargets");
+    return t("portfolio.form.rules.noCompatibleRolloverTargets");
   }
-  return i18n.t("portfolio.form.rules.noCompatibleTransferTargets");
+  return t("portfolio.form.rules.noCompatibleTransferTargets");
 };
 
 const MaturityActionField: FC<FieldLayoutProps> = ({ className }) => {
@@ -98,6 +99,7 @@ const MaturityActionField: FC<FieldLayoutProps> = ({ className }) => {
 
 const MaturityTargetField: FC<FieldLayoutProps> = ({ className }) => {
   const i18n = useI18n();
+  const { t } = i18n;
   const instruments = useInstruments();
   const id = useInstrumentFormSelector((state) => state.id);
   const currency = useInstrumentFormSelector((state) => state.draft.currency);
@@ -129,10 +131,10 @@ const MaturityTargetField: FC<FieldLayoutProps> = ({ className }) => {
 
   return (
     <FormSelectField
-      label={i18n.t("portfolio.form.rules.maturityTargetLabel")}
+      label={t("portfolio.form.rules.maturityTargetLabel")}
       value={targetId}
       options={targetOptions}
-      placeholder={i18n.t("portfolio.form.rules.maturityTargetPlaceholder")}
+      placeholder={t("portfolio.form.rules.maturityTargetPlaceholder")}
       onValueChange={(nextTarget) =>
         setField("maturityTargetInstrumentId", nextTarget)
       }

@@ -17,14 +17,15 @@ const formatActiveInstrumentsSubtitle = (
   i18n: I18n,
   counts: PortfolioLifecycleCounts,
 ): string => {
+  const { t } = i18n;
   if (counts.active === 0 && counts.planned === 0) {
-    return i18n.t("portfolio.summary.noActiveInstruments");
+    return t("portfolio.summary.noActiveInstruments");
   }
-  const activeLabel = i18n.t("portfolio.summary.activeInstruments", {
+  const activeLabel = t("portfolio.summary.activeInstruments", {
     count: counts.active,
   });
   if (counts.planned > 0) {
-    const plannedLabel = i18n.t("portfolio.summary.plannedInstruments", {
+    const plannedLabel = t("portfolio.summary.plannedInstruments", {
       count: counts.planned,
     });
     return `${activeLabel} · ${plannedLabel}`;
@@ -36,14 +37,15 @@ const formatPerCurrencyRatesSubtitle = (
   i18n: I18n,
   rates: PortfolioSummaryReadModel["perCurrencyRates"],
 ): string => {
+  const { t, formatters } = i18n;
   if (rates.length === 0) {
-    return i18n.t("portfolio.summary.noActiveInstruments");
+    return t("portfolio.summary.noActiveInstruments");
   }
   return rates
     .map((item) =>
-      i18n.t("portfolio.summary.perCurrencyRate", {
+      t("portfolio.summary.perCurrencyRate", {
         currency: item.currency,
-        rate: i18n.formatters.formatNumber(item.weightedRate * 100, {
+        rate: formatters.formatNumber(item.weightedRate * 100, {
           minimumFractionDigits: 1,
           maximumFractionDigits: 1,
         }),
@@ -67,13 +69,14 @@ const ActiveCapitalCard: FC<ActiveCapitalCardProps> = ({
   className,
 }) => {
   const i18n = useI18n();
+  const { t, formatters } = i18n;
 
-  const runRateAmount = i18n.formatters.formatCurrency(
+  const runRateAmount = formatters.formatCurrency(
     summary.monthlyPassiveIncome,
     summary.displayCurrency,
     { maximumFractionDigits: 0, signed: true },
   );
-  const totalCapital = i18n.formatters.formatCurrency(
+  const totalCapital = formatters.formatCurrency(
     summary.totalActiveCapital,
     summary.displayCurrency,
     { maximumFractionDigits: 0 },
@@ -84,11 +87,11 @@ const ActiveCapitalCard: FC<ActiveCapitalCardProps> = ({
     <Card className={cn(CARD_BASE_CLASS, className)}>
       <View className="flex-row items-center justify-between gap-2">
         <Text className="font-sans-medium text-xs text-muted-foreground">
-          {i18n.t("portfolio.summary.activeCapital")}
+          {t("portfolio.summary.activeCapital")}
         </Text>
         <Badge variant="positive" className="px-2.5 py-0.5">
           <Text className="font-sans-semibold text-[11px] tabular-nums">
-            {i18n.t("portfolio.summary.monthlyRunRate", {
+            {t("portfolio.summary.monthlyRunRate", {
               amount: runRateAmount,
             })}
           </Text>
@@ -106,8 +109,9 @@ const ActiveCapitalCard: FC<ActiveCapitalCardProps> = ({
 
 const WeightedYieldCard: FC<SummaryCardProps> = ({ summary, className }) => {
   const i18n = useI18n();
+  const { t, formatters } = i18n;
 
-  const formattedWeightedRate = i18n.formatters.formatNumber(
+  const formattedWeightedRate = formatters.formatNumber(
     summary.weightedNominalRate * 100,
     { minimumFractionDigits: 2, maximumFractionDigits: 2 },
   );
@@ -119,14 +123,14 @@ const WeightedYieldCard: FC<SummaryCardProps> = ({ summary, className }) => {
   return (
     <Card className={cn(CARD_BASE_CLASS, className)}>
       <Text className="font-sans-medium text-xs text-muted-foreground">
-        {i18n.t("portfolio.summary.weightedNominalYield")}
+        {t("portfolio.summary.weightedNominalYield")}
       </Text>
       <View className="mt-2 flex-row items-baseline">
         <Text className="font-sans-bold text-xl tracking-tight text-foreground tabular-nums sm:text-2xl">
           {formattedWeightedRate}%
         </Text>
         <Text className="ml-1 font-sans-medium text-xs text-muted-foreground">
-          {i18n.t("portfolio.summary.ratePerAnnumUnit")}
+          {t("portfolio.summary.ratePerAnnumUnit")}
         </Text>
       </View>
       <Text
@@ -140,17 +144,17 @@ const WeightedYieldCard: FC<SummaryCardProps> = ({ summary, className }) => {
 };
 
 const IdleCapitalCard: FC<SummaryCardProps> = ({ summary, className }) => {
-  const i18n = useI18n();
+  const { t, formatters } = useI18n();
 
   const hasIdleCapital = summary.idleCapital > 0;
-  const formattedIdleCapital = i18n.formatters.formatCurrency(
+  const formattedIdleCapital = formatters.formatCurrency(
     summary.idleCapital,
     summary.displayCurrency,
     { maximumFractionDigits: 0 },
   );
   const subtitle = hasIdleCapital
-    ? i18n.t("portfolio.summary.idleUnallocated")
-    : i18n.t("portfolio.summary.idleAllocated");
+    ? t("portfolio.summary.idleUnallocated")
+    : t("portfolio.summary.idleAllocated");
 
   return (
     <Card className={cn(CARD_BASE_CLASS, className)}>
@@ -158,7 +162,7 @@ const IdleCapitalCard: FC<SummaryCardProps> = ({ summary, className }) => {
         numberOfLines={1}
         className="font-sans-medium text-xs text-muted-foreground"
       >
-        {`${i18n.t("portfolio.summary.idleCapital")} (${i18n.t("portfolio.summary.zeroYieldLabel")})`}
+        {`${t("portfolio.summary.idleCapital")} (${t("portfolio.summary.zeroYieldLabel")})`}
       </Text>
       <Text
         className={cn(

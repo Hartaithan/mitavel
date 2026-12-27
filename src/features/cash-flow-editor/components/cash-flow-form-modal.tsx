@@ -97,12 +97,13 @@ const formatCashFlowFormTitle = (
   i18n: I18n,
   rule: CashFlowRule | undefined,
 ): string => {
-  if (rule === undefined) return i18n.t("cashFlows.form.addTitle");
+  const { t } = i18n;
+  if (rule === undefined) return t("cashFlows.form.addTitle");
   const trimmedName = rule.name?.trim();
   if (trimmedName) {
-    return i18n.t("cashFlows.form.editTitleWithName", { name: trimmedName });
+    return t("cashFlows.form.editTitleWithName", { name: trimmedName });
   }
-  return i18n.t("cashFlows.form.editTitle");
+  return t("cashFlows.form.editTitle");
 };
 
 interface CashFlowFormHeaderProps {
@@ -111,6 +112,7 @@ interface CashFlowFormHeaderProps {
 
 const CashFlowFormHeader: FC<CashFlowFormHeaderProps> = ({ rule }) => {
   const i18n = useI18n();
+  const { t } = i18n;
   const title = formatCashFlowFormTitle(i18n, rule);
 
   return (
@@ -118,12 +120,12 @@ const CashFlowFormHeader: FC<CashFlowFormHeaderProps> = ({ rule }) => {
       <View className="min-w-0 flex-1 gap-1">
         <SheetModalTitle>{title}</SheetModalTitle>
         <SheetModalDescription>
-          {i18n.t("cashFlows.form.subtitle")}
+          {t("cashFlows.form.subtitle")}
         </SheetModalDescription>
       </View>
       <SheetModalClose
-        aria-label={i18n.t("common.close")}
-        accessibilityLabel={i18n.t("common.close")}
+        aria-label={t("common.close")}
+        accessibilityLabel={t("common.close")}
       />
     </SheetModalHeader>
   );

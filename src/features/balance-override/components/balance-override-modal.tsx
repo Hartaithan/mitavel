@@ -20,7 +20,6 @@ import {
   useWorkingDraft,
 } from "@/hooks/use-portfolio";
 import { useI18n } from "@/i18n/hooks";
-import { getCurrentI18n } from "@/i18n/runtime";
 import type { PortfolioSnapshot } from "@/store/models/portfolio";
 import { Button } from "@/ui/button";
 import {
@@ -81,6 +80,7 @@ const BalanceOverrideBody: FC<BalanceOverrideBodyProps> = ({
   onClose,
 }) => {
   const i18n = useI18n();
+  const { t, formatters } = i18n;
   const workingDraft = useWorkingDraft();
   const calculationAnchorDate = useCalculationAnchorDate();
   const { overrideInstrumentBalance } = usePortfolioActions();
@@ -101,8 +101,8 @@ const BalanceOverrideBody: FC<BalanceOverrideBodyProps> = ({
     bounds,
   });
   const instrumentName = formatInstrumentDisplayName(i18n, instrument);
-  const rateLabel = i18n.t("templates.ratePerAnnum", {
-    rate: i18n.formatters.formatNumber(instrument.annualRate * 100, {
+  const rateLabel = t("templates.ratePerAnnum", {
+    rate: formatters.formatNumber(instrument.annualRate * 100, {
       minimumFractionDigits: 1,
       maximumFractionDigits: 2,
     }),
@@ -139,8 +139,6 @@ const BalanceOverrideBody: FC<BalanceOverrideBodyProps> = ({
       return;
     }
 
-    const submitI18n = getCurrentI18n();
-
     try {
       overrideInstrumentBalance(
         instrument.id,
@@ -148,13 +146,13 @@ const BalanceOverrideBody: FC<BalanceOverrideBodyProps> = ({
         validation.balanceAnchorDate,
       );
       toast.success(
-        submitI18n.t("portfolio.toast.balanceOverridden", {
-          name: formatInstrumentDisplayName(submitI18n, instrument),
+        t("portfolio.toast.balanceOverridden", {
+          name: instrumentName,
         }),
       );
       onClose();
     } catch {
-      toast.error(submitI18n.t("portfolio.toast.saveFailed"));
+      toast.error(t("portfolio.toast.saveFailed"));
     }
   };
 
@@ -162,19 +160,17 @@ const BalanceOverrideBody: FC<BalanceOverrideBodyProps> = ({
     <>
       <SheetModalHeader className="flex-row items-start justify-between gap-3">
         <View className="min-w-0 flex-1 gap-1">
-          <SheetModalTitle>
-            {i18n.t("portfolio.override.title")}
-          </SheetModalTitle>
+          <SheetModalTitle>{t("portfolio.override.title")}</SheetModalTitle>
           <SheetModalDescription>
-            {i18n.t("portfolio.override.subtitle", {
+            {t("portfolio.override.subtitle", {
               name: instrumentName,
               rate: rateLabel,
             })}
           </SheetModalDescription>
         </View>
         <SheetModalClose
-          aria-label={i18n.t("common.close")}
-          accessibilityLabel={i18n.t("common.close")}
+          aria-label={t("common.close")}
+          accessibilityLabel={t("common.close")}
         />
       </SheetModalHeader>
 
@@ -190,13 +186,13 @@ const BalanceOverrideBody: FC<BalanceOverrideBodyProps> = ({
         )}
 
         <FormTextField
-          label={i18n.t("portfolio.override.actualBalanceLabel", {
+          label={t("portfolio.override.actualBalanceLabel", {
             currency: instrument.currency,
           })}
           value={actualBalanceInput}
           onChangeText={handleActualBalanceChange}
-          placeholder={i18n.t("portfolio.override.actualBalancePlaceholder")}
-          description={i18n.t("portfolio.override.description")}
+          placeholder={t("portfolio.override.actualBalancePlaceholder")}
+          description={t("portfolio.override.description")}
           error={fieldErrors.actualBalance}
           numeric
           keyboardType="decimal-pad"
@@ -205,7 +201,7 @@ const BalanceOverrideBody: FC<BalanceOverrideBodyProps> = ({
         />
 
         <FormDateField
-          label={i18n.t("portfolio.override.anchorDateLabel")}
+          label={t("portfolio.override.anchorDateLabel")}
           value={balanceAnchorDate}
           onChange={handleAnchorDateChange}
           minDate={bounds?.minDate}
@@ -220,14 +216,14 @@ const BalanceOverrideBody: FC<BalanceOverrideBodyProps> = ({
           onPress={onClose}
           className={cn("border border-border", footerButtonClass)}
         >
-          <Text>{i18n.t("common.cancel")}</Text>
+          <Text>{t("common.cancel")}</Text>
         </Button>
         <Button
           variant="default"
           onPress={handleSubmit}
           className={footerButtonClass}
         >
-          <Text>{i18n.t("portfolio.override.submit")}</Text>
+          <Text>{t("portfolio.override.submit")}</Text>
         </Button>
       </SheetModalFooter>
     </>

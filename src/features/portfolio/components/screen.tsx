@@ -23,6 +23,7 @@ import { View } from "react-native";
 
 export const PortfolioScreen: FC = () => {
   const i18n = useI18n();
+  const { t } = i18n;
   const instruments = useInstruments();
   const cashFlowRules = useCashFlowRules();
   const calculationAnchorDate = useCalculationAnchorDate();
@@ -55,7 +56,7 @@ export const PortfolioScreen: FC = () => {
   return (
     <>
       <ScreenContainer
-        title={i18n.t("portfolio.header.title")}
+        title={t("portfolio.header.title")}
         subtitle={formatPortfolioHeaderSubtitle(
           i18n,
           instruments.length,

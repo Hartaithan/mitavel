@@ -59,11 +59,12 @@ const getIdentityIconConfig = (
 };
 
 const formatRateLabel = (i18n: I18n, annualRate: number): string => {
-  const formattedRate = i18n.formatters.formatNumber(annualRate * 100, {
+  const { t, formatters } = i18n;
+  const formattedRate = formatters.formatNumber(annualRate * 100, {
     minimumFractionDigits: 1,
     maximumFractionDigits: 2,
   });
-  return `${formattedRate}% ${i18n.t("portfolio.summary.ratePerAnnumUnit")}`;
+  return `${formattedRate}% ${t("portfolio.summary.ratePerAnnumUnit")}`;
 };
 
 // format display-currency equivalent and multiplier from the same snapshot
@@ -71,17 +72,19 @@ const formatFxEquivalentText = (
   i18n: I18n,
   row: PortfolioInstrumentRow,
   displayCurrency: CurrencyCode,
-): string =>
-  i18n.t("portfolio.card.fxEquivalent", {
-    amount: i18n.formatters.formatCurrency(
+): string => {
+  const { t, formatters } = i18n;
+  return t("portfolio.card.fxEquivalent", {
+    amount: formatters.formatCurrency(
       row.openingBalanceDisplay,
       displayCurrency,
       { maximumFractionDigits: 0 },
     ),
-    rate: i18n.formatters.formatNumber(row.toDisplayMultiplier, {
+    rate: formatters.formatNumber(row.toDisplayMultiplier, {
       maximumFractionDigits: 4,
     }),
   });
+};
 
 // show projected monthly yield only for active instruments
 const formatMonthlyYieldText = (
@@ -90,8 +93,9 @@ const formatMonthlyYieldText = (
   displayCurrency: CurrencyCode,
 ): string | undefined => {
   if (row.status !== "active") return undefined;
-  return i18n.t("portfolio.card.monthlyYield", {
-    amount: i18n.formatters.formatCurrency(
+  const { t, formatters } = i18n;
+  return t("portfolio.card.monthlyYield", {
+    amount: formatters.formatCurrency(
       row.monthlyYieldDisplay,
       displayCurrency,
       { maximumFractionDigits: 0, signed: true },
@@ -119,6 +123,7 @@ export const InstrumentCard: FC<InstrumentCardProps> = ({
   onOverride,
 }) => {
   const i18n = useI18n();
+  const { t, formatters } = i18n;
   const { isMobile } = useViewportLayout();
   const rateLabel = formatRateLabel(i18n, instrument.annualRate);
   const fxEquivalentText =
@@ -160,7 +165,7 @@ export const InstrumentCard: FC<InstrumentCardProps> = ({
         <CardFinancialSection
           isMobile={isMobile}
           row={row}
-          nativeBalanceText={i18n.formatters.formatCurrency(
+          nativeBalanceText={formatters.formatCurrency(
             row.openingBalanceNative,
             instrument.currency,
           )}
@@ -179,10 +184,8 @@ export const InstrumentCard: FC<InstrumentCardProps> = ({
           instrumentsById,
         )}
         scheduleSummary={formatInstrumentScheduleSummary(i18n, instrument)}
-        anchorLabel={i18n.t("portfolio.card.balanceAnchor", {
-          date: i18n.formatters.formatCalendarDate(
-            instrument.balanceAnchorDate,
-          ),
+        anchorLabel={t("portfolio.card.balanceAnchor", {
+          date: formatters.formatCalendarDate(instrument.balanceAnchorDate),
         })}
         onOverride={onOverride}
         onEdit={onEdit}
