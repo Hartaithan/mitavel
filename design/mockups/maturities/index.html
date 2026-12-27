@@ -44,6 +44,9 @@
         };
 
         const initialMaturities = clone(S.maturities);
+        let baseline = clone(initialMaturities);
+        const currencyOf = (item) => [...S.instruments, ...S.plannedInstruments, ...S.maturedInstruments]
+          .find((i) => i.id === item.instrumentId)?.currency || S.displayCurrency;
         const focusedItem = findByFocus(initialMaturities, initialFocusParam);
 
         const state = {
@@ -120,9 +123,9 @@
               </div>
             </div>
             <div>
-              <div class="text-[13px] text-muted-foreground">Maturing principal</div>
+              <div class="text-[13px] text-muted-foreground">Principal across events</div>
               <div class="figure my-2 text-base min-[375px]:text-lg sm:text-2xl">${Kit.formatRub(summary.totalPrincipalRub)}</div>
-              <div class="text-xs text-muted-foreground">${summary.totalCount} deposits (${summary.plannedCount} planned)</div>
+                <div class="text-xs text-muted-foreground">${summary.totalCount} maturities (${summary.plannedCount} planned). Rolled principal counts again at its next maturity.</div>
             </div>
             <div>
               <div class="text-[13px] text-muted-foreground">Preserved by plans</div>
@@ -218,7 +221,7 @@
 
               <div class="mt-5 grid gap-4 border-t border-border pt-5">
                 <span class="text-xs text-muted-foreground">
-                  ${hasPlan ? "Overview already includes this plan." : "At maturity, the principal earns 0% until reinvested."}
+                    ${hasPlan ? "The sample forecast uses the original plan. Edits preview this event only." : "At maturity, the principal earns 0% until reinvested."}
                 </span>
                 <button type="button" data-action="open-rollover-modal" data-source="comparison" data-id="${item.id}" class="${Kit.primary}">
                   ${Kit.icon("refreshCw", { size: 13 })}
@@ -388,6 +391,18 @@
           `;
         };
 
+        const previewTerms = (item, f) => {
+          const currency = currencyOf(item);
+          const rate = Number(f.newRatePct);
+          const addition = Number(f.openingAddition);
+          const validRate = f.newRatePct !== "" && rate >= 0 && rate <= 1000;
+          const validAddition = Number.isFinite(addition) && addition >= 0;
+          const principalRub = item.principalRub + addition * (currency === "USD" ? S.fxUsdToRub : 1);
+          const valid = f.actionType !== "rollover" || (validRate && validAddition);
+          const nextMonthly = valid ? Math.round((principalRub * rate) / 1200) : 0;
+          return { currency, valid, validRate, validAddition, nextMonthly };
+        };
+
         const renderRolloverModal = () => {
           const m = state.modal;
           if (!m) return "";
@@ -396,12 +411,10 @@
           const f = m.form;
 
           const currentMonthly = Math.abs(item.leaveIdleDeltaMonthlyRub);
-          const addition = Number(f.openingAdditionRub) || 0;
-          const nextPrincipal = Math.max(0, item.principalRub + addition);
+          const terms = previewTerms(item, f);
           let nextMonthly = 0;
           if (f.actionType === "rollover") {
-            const rate = Math.max(0, Number(f.newRatePct) || 0);
-            nextMonthly = Math.round((nextPrincipal * (rate / 100)) / 12);
+            nextMonthly = terms.nextMonthly;
           } else if (f.actionType === "transfer") {
             nextMonthly = Math.round((item.principalRub * 0.122) / 12);
           }
@@ -422,7 +435,7 @@
                     {
                       id: "transfer",
                       title: "Transfer to savings",
-                      desc: "Bank E (12.2% p.a.)",
+                      desc: terms.currency === "RUB" ? "Bank E (12.2% p.a.)" : "No eligible USD savings account",
                     },
                     {
                       id: "idle",
@@ -432,7 +445,7 @@
                   ]
                     .map(
                       (opt) => `
-                      <button type="button" data-action="rollover-field-btn" data-field="actionType" data-value="${opt.id}" aria-pressed="${f.actionType === opt.id}" class="field-control flex items-center gap-3 px-3 py-2.5 text-left">
+                      <button type="button" ${opt.id === "transfer" && terms.currency !== "RUB" ? "disabled" : ""} data-action="rollover-field-btn" data-field="actionType" data-value="${opt.id}" aria-pressed="${f.actionType === opt.id}" class="field-control disabled:opacity-60 flex items-center gap-3 px-3 py-2.5 text-left">
                         <span class="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-2">
                           <span class="text-[13px] font-semibold">${opt.title}</span>
                           <span class="text-xs text-muted-foreground">${opt.desc}</span>
@@ -454,6 +467,7 @@
                       <div>
                         <label for="rollover-newRatePct" class="field-label">Successor rate (%)</label>
                         <input type="number" step="0.1" data-rollover-field="newRatePct" id="rollover-newRatePct" value="${f.newRatePct}" />
+                      ${terms.validRate ? "" : '<p role="alert" class="mt-1 text-xs text-negative">Enter a rate from 0 to 1000%.</p>'}
                       </div>
                       <div>
                         <div class="field-label">Term (months)</div>
@@ -471,15 +485,17 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label for="rollover-openingAdditionRub" class="field-label">Opening addition (+/- RUB)</label>
-                        <input type="number" data-rollover-field="openingAdditionRub" id="rollover-openingAdditionRub" value="${f.openingAdditionRub}" />
+                      <label for="rollover-openingAddition" class="field-label">Opening addition (${terms.currency})</label>
+                      <input type="number" step="0.01" min="0" data-rollover-field="openingAddition" id="rollover-openingAddition" value="${f.openingAddition}" />
+                      ${terms.validAddition ? "" : '<p role="alert" class="mt-1 text-xs text-negative">Enter zero or a positive amount.</p>'}
                       </div>
                       ${Kit.renderSelect({
                         form: "rollover", field: "routingLabel",
                         label: "Interest routing", value: f.routingLabel,
-                        options: ["Interest -> Bank E", "Self-compounding", "Withdraw to idle cash"],
+                        options: [...(terms.currency === "RUB" ? ["Interest -> Bank E"] : []), "Self-compounding", "Withdraw to idle cash"],
                       })}
-                    </div>
+                  </div>
+                  <p class="text-xs text-muted-foreground">The successor starts on ${item.date} with ${item.principal} rolled over, plus any opening addition.</p>
                   `
                   : f.actionType === "transfer"
                     ? `<div class="rounded-xl border border-positive/30 bg-positive-muted/15 p-3 text-xs text-foreground-secondary">
@@ -490,7 +506,7 @@
                       </div>`
               }
 
-              <div class="space-y-2.5 border-t border-border-subtle pt-4 text-[13px] tabular-nums">
+              <div ${terms.valid ? "" : "hidden"} class="space-y-2.5 border-t border-border-subtle pt-4 text-[13px] tabular-nums">
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-muted-foreground">Current monthly income</span>
                   <span class="figure shrink-0 text-foreground-secondary">${Kit.formatRub(currentMonthly)}/mo</span>
@@ -513,7 +529,7 @@
 
           const footer = `
             <button type="button" data-action="close-modal" class="${Kit.fieldButton}">Cancel</button>
-            <button type="button" data-action="save-rollover" class="${Kit.primary}">Save maturity action</button>
+            <button type="button" ${terms.valid ? "" : "disabled"} data-action="save-rollover" class="${Kit.primary} disabled:opacity-50">Save maturity action</button>
           `;
 
           return Kit.renderSheetModal({
@@ -642,15 +658,16 @@
             state.modal = null;
             render();
           } else if (action === "revert-draft") {
-            state.maturities = clone(S.maturities);
+            state.maturities = clone(baseline);
             state.isDraftDirty = false;
-            showToast("Reverted to saved baseline");
+            showToast("Reverted to preview baseline");
           } else if (action === "save-draft") {
             state.maturities.forEach((m) => {
               m.draftModified = false;
             });
             state.isDraftDirty = false;
-            showToast("Baseline saved");
+            baseline = clone(state.maturities);
+            showToast("Baseline saved for this preview only");
           } else if (action === "set-filter") {
             state.filter = value;
             render();
@@ -672,22 +689,15 @@
             state.modal = {
               maturityId: item.id,
               form: {
-                actionType:
-                  item.status === "transfer_savings"
-                    ? "transfer"
-                    : item.status === "planned_rollover"
-                      ? "rollover"
-                      : "rollover",
+                actionType: item.status === "transfer_savings" ? "transfer" : "rollover",
                 newRatePct: item.rolloverPlan
                   ? item.rolloverPlan.newRatePct
                   : 10.5,
                 termMonths: item.rolloverPlan
                   ? item.rolloverPlan.termMonths
                   : 9,
-                openingAdditionRub: 0,
-                routingLabel: item.rolloverPlan
-                  ? item.rolloverPlan.routingLabel
-                  : "Interest -> Bank E",
+                openingAddition: item.rolloverPlan?.openingAddition || 0,
+                routingLabel: item.rolloverPlan?.routingLabel || (currencyOf(item) === "RUB" ? "Interest -> Bank E" : "Self-compounding"),
               },
             };
             render();
@@ -704,11 +714,9 @@
               const f = state.modal.form;
               const currentMonthly = Math.abs(item.leaveIdleDeltaMonthlyRub);
               if (f.actionType === "rollover") {
-                const rate = Math.max(0, Number(f.newRatePct) || 0);
-                const add = Number(f.openingAdditionRub) || 0;
-                const nextMonthly = Math.round(
-                  ((item.principalRub + add) * (rate / 100)) / 12,
-                );
+                const { valid, nextMonthly } = previewTerms(item, f);
+                if (!valid) return;
+                const rate = Number(f.newRatePct);
                 item.status = "planned_rollover";
                 item.statusLabel = "Rollover planned";
                 item.action = `Rollover to ${rate.toFixed(1)}% (${f.termMonths}M)`;
@@ -718,6 +726,7 @@
                 item.preservedMonthlyRub = nextMonthly;
                 item.rolloverPlan = {
                   newRatePct: rate,
+                  openingAddition: Number(f.openingAddition),
                   termMonths: f.termMonths,
                   routingLabel: f.routingLabel,
                   projectedMonthlyRub: nextMonthly,

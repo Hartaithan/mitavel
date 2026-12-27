@@ -23,7 +23,7 @@
     ? `${fill} text-chip-active-foreground`
     : "text-muted-foreground hover:text-foreground";
 
-  const renderSelect = ({ form, field, label, value, options }) => {
+  const renderSelect = ({ form, field, label, value, options, selectedLabel }) => {
     const id = `${form}-${field}`;
     const renderOption = (option) => {
       const item = typeof option === "string" ? { id: option, label: option } : option;
@@ -32,8 +32,9 @@
     return `
       <div class="min-w-0">
         <label for="${id}" class="field-label">${escapeHtml(label)}</label>
-        <div class="relative">
-          <select id="${id}" data-${form}-field="${field}">
+          <div class="relative">
+            ${selectedLabel ? `<span aria-hidden="true" class="field-control flex items-center py-2 pl-3 pr-9 text-base wrap-anywhere lg:text-sm">${escapeHtml(selectedLabel)}</span>` : ""}
+            <select id="${id}" data-${form}-field="${field}" ${selectedLabel ? 'class="absolute inset-0 h-full opacity-0"' : ""}>
             ${options.map(renderOption).join("")}
           </select>
           ${icon("chevronDown", { size: 16, className: "pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" })}
@@ -45,6 +46,71 @@
     <span aria-hidden="true" class="relative inline-flex h-6 w-10 shrink-0 items-center rounded-full border transition ${checked ? `border-transparent ${fill}` : "border-input bg-secondary group-hover:border-muted-foreground"}">
       <span class="size-4.5 rounded-full transition ${checked ? "translate-x-4.5 bg-primary-foreground" : "translate-x-0.5 bg-foreground"}"></span>
     </span>`;
+
+  const formatSparkValue = (currency, value, signed = false) => {
+    const decimals = currency === "USD" || !Number.isInteger(value) ? 2 : 0;
+    const fmt = currency === "USD" ? window.MitavelKit.formatUsd : window.MitavelKit.formatRub;
+    return fmt(value, { decimals, signed });
+  };
+
+  const renderMicroSparkline = (inst, opts) => {
+    const values = inst?.sparkline;
+    if (!Array.isArray(values) || values.length < 2) return "";
+    const w = 44;
+    const h = 18;
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+    const span = Math.max(max - min, 1);
+    const points = values
+      .map((v, i) => {
+        const x = (i / (values.length - 1)) * (w - 2) + 1;
+        const y = h - 2 - ((v - min) / span) * (h - 4);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      })
+      .join(" ");
+    const tone = inst.trendColor || "nominal";
+    const stroke = tone === "positive"
+      ? "var(--token-positive)"
+      : tone === "negative"
+        ? "var(--token-negative)"
+        : tone === "warning"
+          ? "var(--token-warning)"
+          : tone === "muted"
+            ? "var(--token-subtle-foreground)"
+            : "var(--token-chart-nominal)";
+    const deltaTone = tone === "muted"
+      ? "text-muted-foreground"
+      : values[values.length - 1] < values[0]
+        ? (tone === "warning" ? "text-warning" : "text-negative")
+        : "text-positive";
+    const startVal = values[0];
+    const endVal = values[values.length - 1];
+    const delta = endVal - startVal;
+    const deltaPct = startVal > 0 ? (delta / startVal) * 100 : 0;
+    const cur = inst.currency || "RUB";
+    const metric = inst.sparklineMetric || "Trend";
+    const period = inst.sparklinePeriod || "";
+    const tooltipPos = opts?.tooltipAlign === "center-mobile"
+      ? "left-1/2 -translate-x-1/2 @min-[560px]:left-auto @min-[560px]:right-0 @min-[560px]:translate-x-0"
+      : "right-0";
+    const ariaText = `${metric}${period ? `, ${period}` : ""}: ${formatSparkValue(cur, startVal)} to ${formatSparkValue(cur, endVal)} (${formatSparkValue(cur, delta, true)})`;
+
+    return `
+      <div class="group/spark relative inline-flex shrink-0 items-center rounded-md px-1 py-0.5 transition hover:bg-secondary/70 focus-visible:outline-2 focus-visible:outline-ring" tabindex="0" role="img" aria-label="${escapeHtml(ariaText)}">
+        <svg viewBox="0 0 ${w} ${h}" class="h-4.5 w-11 shrink-0" aria-hidden="true">
+          <polyline fill="none" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" points="${points}" />
+        </svg>
+        <div role="tooltip" class="pointer-events-none invisible absolute ${tooltipPos} bottom-full z-30 mb-2 w-max max-w-60 translate-y-1 rounded-xl border border-glass-border bg-glass-tooltip px-3 py-2 text-left text-xs opacity-0 shadow-lg transition duration-150 group-hover/spark:visible group-hover/spark:translate-y-0 group-hover/spark:opacity-100 group-focus-visible/spark:visible group-focus-visible/spark:translate-y-0 group-focus-visible/spark:opacity-100">
+          <div class="flex items-center justify-between gap-3 text-[11px] text-muted-foreground">
+            <span>${escapeHtml(metric)}</span>
+            ${period ? `<span class="shrink-0 text-subtle-foreground">${escapeHtml(period)}</span>` : ""}
+          </div>
+          <div class="figure mt-1 text-xs text-foreground tabular-nums">${formatSparkValue(cur, startVal)} -> ${formatSparkValue(cur, endVal)}</div>
+          <div class="mt-0.5 text-[11px] font-semibold tabular-nums ${deltaTone}">${formatSparkValue(cur, delta, true)} (${window.MitavelKit.formatSignedPct(deltaPct, 1)})</div>
+          ${inst.sparklineNote ? `<div class="mt-1 border-t border-border-subtle pt-1 text-[11px] text-muted-foreground">${escapeHtml(inst.sparklineNote)}</div>` : ""}
+        </div>
+      </div>`;
+  };
 
   const renderWorkingDraftBar = ({ compact } = {}) => `
     <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/20 bg-warning-muted px-3 py-3 text-[13px] sm:px-4">
@@ -158,7 +224,7 @@
   const renderSheetModal = ({ id, title, subtitle, closeAction = "close-modal", maxWidth = "sm:max-w-lg", body, footer }) => `
     <dialog class="fixed inset-0 h-dvh max-h-none w-full max-w-none items-end justify-center bg-transparent text-popover-foreground open:flex lg:items-center lg:p-6" id="${id}" aria-labelledby="sheet-title" ${subtitle ? 'aria-describedby="sheet-subtitle"' : ""}>
       <div class="absolute inset-0" data-action="${closeAction}" data-backdrop="true"></div>
-      <div class="relative flex max-h-[92dvh] w-full flex-col rounded-t-3xl border border-glass-border bg-popover pb-safe lg:max-h-[88dvh] lg:rounded-[20px] ${maxWidth}">
+      <div class="relative flex max-h-[88dvh] w-full flex-col rounded-t-3xl border border-glass-border bg-popover pb-safe lg:rounded-[20px] ${maxWidth}">
         <div class="flex shrink-0 items-start justify-between gap-3 border-b border-border-subtle px-5 py-4 sm:px-6 sm:py-5">
           <div class="min-w-0">
             <h2 id="sheet-title">${escapeHtml(title)}</h2>
@@ -173,7 +239,7 @@
 
   const bindModalDismiss = (onClose) => {
     document.addEventListener("cancel", (event) => {
-      if (event.target.matches("dialog")) {
+      if (event.target.matches("#app dialog")) {
         event.preventDefault();
         onClose();
       }
@@ -204,9 +270,6 @@
     if (!element || element === document.body) return null;
     if (element.id) return "#" + CSS.escape(element.id);
     const attrs = [...element.attributes].filter(({ name }) => name.startsWith("data-"));
-    if (element.dataset.action === "pick-calendar-date") {
-      return '[data-action="toggle-modal-calendar"]';
-    }
     if (!attrs.length) return null;
     return element.localName + attrs.map(({ name, value }) =>
       `[${name}="${CSS.escape(value)}"]`).join("");
@@ -270,6 +333,7 @@
     renderHeader,
     renderSelect,
     renderSwitchTrack,
+    renderMicroSparkline,
     renderWorkingDraftBar,
     mountApp,
     renderSheetModal,

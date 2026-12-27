@@ -19,7 +19,7 @@ The current balance and the projection occupy one continuous surface. A near-bla
 | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `background`, `sidebar`                                                                   | Full-width canvas and fallback rail surface. The mockup rail is transparent over the shared backdrop. |
 | `card`, `card-foreground`                                                                 | Grouped actions, comparison details, chart readouts, preset lists                                     |
-| `surface-inset`                                                                           | Recessed tracks and supporting surfaces such as the inline calendar                                   |
+| `surface-inset`                                                                           | Recessed tracks and supporting surfaces such as the calendar grid                                     |
 | `popover`, `popover-foreground`                                                           | Modal and sheet surfaces above the workspace                                                          |
 | `secondary`, `secondary-foreground`, `muted`, `accent`, `accent-foreground`               | Quiet buttons, inactive switches and hover feedback                                                   |
 | `foreground`, `foreground-secondary`                                                      | Main financial values, headings, supporting values                                                    |
@@ -144,7 +144,9 @@ All outline icons use `lucide-react-native` backed by `react-native-svg`:
 
 ### Ledgers and selection
 
-- Group every instrument's identity, rate, dates, balance, monthly income, routing, payout schedule, accrual basis, anchor and capabilities in one entry. Keep Override and Edit next to the relevant entry, respecting planned-instrument restrictions.
+- Order visible instruments in a single flat ledger (Active, then Planned, then Matured) without group headings, using status badges on Planned and Matured rows. Keep identity, rate, dates, balance, monthly income, interest route, payout schedule, accrual basis, maturity action, anchor and capabilities together. Show `Withdraw at maturity` as a compact badge in the title row and keep `Transfer` or `Roll over` details on a dedicated line below. For planned rollovers, lay out opening addition and rollover principal side by side horizontally. Offer Edit on every row and Override only for active instruments. Search by name or currency code. Keep the summary and rules independent of the filters.
+- Give cash flow rules separate Schedule and Account lines. Include dates and the applicable day. Replace a missing or incompatible account with a warning and keep Edit available.
+- With no instruments, show the zero summary above Add first instrument. Keep remaining rules and any draft actions accessible.
 - Display maturity events by month with a date marker, plan status, principal, time remaining, annual and monthly impact, comparison and planning actions. A deep link visibly identifies the focused row and selects the corresponding comparison.
 - Allow filter options to wrap on web. Use a horizontal native `ScrollView` for longer sets. Selection is explicit through the active fill and accessibility state. Maintain 44-unit touch targets on controls.
 - Show the working draft bar below the header. Use a yellow warning icon and title on a dark olive surface, a neutral Revert button and an ivory Save baseline button. Keep Edited, New and Draft indicators on individual entries. Use warning tints independently of gain or loss.
@@ -159,9 +161,10 @@ All outline icons use `lucide-react-native` backed by `react-native-svg`:
 - **Shared Sheet / Modal Container**: `--token-popover` surface, `1px` `--token-glass-border`, rounded top corners, rendered as a centered dialog on Desktop Web (`>= 1024px`), a bottom CSS sheet on Web (`< 1024px`), and a gesture-dismissible bottom sheet on Native, with `Escape`, backdrop, and Android hardware Back routed through `onRequestClose`.
 - Use a 75% black backdrop. Keep the header and actions fixed while the body scrolls. Associate the subtitle with the dialog description. Compact action rows reserve three fifths of the available button space for confirmation.
 - Align yields, currency balances and reconciliation values in rows with tabular figures and subtle dividers. Mark the selected maturity action with a check, a warm outline and a pressed state.
-- **Add / Edit Instrument**: Two-layer sheet optimized for `390px` ergonomics: always-visible **Primary fields** (kind, name, currency, balance, anchor date picker, annual rate, start/maturity dates) + collapsible **Payouts & Rules** section (payout schedule, accrual basis, interest routing, maturity action, capability switches) displaying a compact smart-defaults summary when collapsed.
-- **Force Balance Override**: Explicit reconciliation delta (`Calculated balance on anchor date -> Actual balance -> Difference (+/-)`) alongside balance input and anchor date picker.
-- **Add / Edit Cash Flow Rule**: Direction, cadence, amount, target replenishable instrument, and start/end dates.
+- **Add / Edit Instrument** shows Deposit or Savings, optional name, currency, balance, annual rate, start, applicable maturity and balance anchor. Derive Planned from a future start and explain the locked anchor. In the collapsible Payouts & Rules section, separate accrual from payout, show the interest route and applicable recipient, and keep both capability switches. Give deposits a separate At maturity section for the principal action, recipient and optional rollover amount.
+- **Force Balance Override** starts with a blank actual amount and the calculation date. Put any incomplete-data warning above Calculated, Actual and Difference. Omit the difference before the known balance date.
+- **Add / Edit Cash Flow Rule** shows direction and optional name, then an eligible account with name, currency and rate above the amount. Use the account currency. Follow with One-off or Recurring, the applicable frequency, dates and optional day of month. Contributions need replenishment and withdrawals need partial withdrawal.
+- In edit mode, put Delete at the end of the scrolling body. Keep Cancel and Apply in the fixed footer. Confirm deletion and explain which references will remain.
 - **Plan Rollover / Maturity Action**: `Rollover into planned successor` (rate, term, optional opening addition), `Transfer principal` to a replenishable account, or `Withdraw / leave idle`.
 
 ### Platform-Adaptive Interactive Primitives
@@ -189,7 +192,7 @@ Interactive overlays and controls in `src/ui/` adapt cleanly between Web and Nat
   - `Overview`: first-run onboarding with `Add first instrument` + `Import JSON backup`.
   - `Portfolio`: separate empty states for instruments and cash-flow rules.
   - `Maturities`: dedicated empty state when no fixed-term deposits exist.
-- **Urgent Action Banner**: Surface idle capital and unplanned deposits maturing within 30 days near the forecast controls, linking to Maturities. Prioritize idle capital when present. The HTML reference uses the full set of unplanned maturities in the scenario.
+- **Urgent Action Banner**: Surface idle capital and unplanned deposits maturing within 30 days near the forecast controls, linking to Maturities. Prioritize idle capital when present.
 - **Error / Shortfall Banner**: `--token-negative-muted` (or `--token-warning-muted` for partial coverage) banner with `AlertCircle` icon, explicit numeric shortfall (e.g., `Uncovered monthly expense shortfall: -12,400 RUB`), and single recovery action.
 
 ### CLI-Generated RNR Primitives Policy
@@ -227,7 +230,7 @@ Use one `react-native-svg` component for all three platforms. Match the inline S
 
 - Draw the expense gauge as a graduated semicircle with a tip marker. Pair the manual target with the percentage, Covered or Shortfall status, income, signed gap or surplus, and Edit link.
 - Compare Now, Peak and End on a common zero baseline. Use `chart-bar-primary-*` for the baseline, `chart-bar-muted-*` for the comparison and `negative` for a sharp drop. Print amounts, dates and signed differences directly. Include average and peak amounts beneath the chart.
-- Render currency allocation as an annulus based on active balances converted at manual FX. Use a labeled percentage per currency and omit the ring when total capital is zero. Keep instrument sparklines and allocation bars compact and aligned with their numeric values.
+- Base the currency ring on active balances converted at manual FX. In each legend row, pair the currency code and indented subordinate native amount on the left with the bold share vertically centered on the right. Omit the ring and deployment percentage at zero capital. HTML mockups show the target per-instrument trend sparkline with hover/focus details (period, start-to-end range and signed delta) on Portfolio and Overview rows; render sparklines in the app only once a real per-instrument trend series is supplied.
 
 ## 9. Responsive structure
 

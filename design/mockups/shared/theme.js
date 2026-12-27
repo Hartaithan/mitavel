@@ -328,15 +328,19 @@ ${colorMappings}
     }
     :where(input:not([type=range]), select, textarea):focus,
     .field-control:is(:focus-visible, [aria-expanded=true], [aria-pressed=true]),
+    .field-control:has(+ select:focus-visible),
     .field-segments:focus-within { border-color: var(--token-ring); }
     .field-control[aria-pressed=true] { background-color: var(--token-hero-action); }
-    :is(input, select, textarea)[aria-invalid=true] {
+    :is(input, select, textarea, .field-control)[aria-invalid=true] {
       border-color: var(--token-negative);
       outline-color: var(--token-negative);
     }
     html:has(dialog[open]) { overflow: hidden; }
     #app:has(dialog[open]) { padding-right: var(--scrollbar-width); }
     dialog::backdrop { background: rgb(0 0 0 / 75%); }
+    @media (min-width: 768px) {
+      dialog.date-picker::backdrop { background: transparent; }
+    }
     dialog { --token-surface-inset: var(--field-surface); }
     dialog [data-sheet-actions] button { min-height: var(--field-height); }
     dialog h2 { font-size: 21px; line-height: 1.25; }

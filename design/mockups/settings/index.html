@@ -30,13 +30,14 @@
         const S = Kit.CANONICAL_SCENARIO;
         const P = S.settingsPresets;
 
-        const SAMPLE_BACKUP_JSON = JSON.stringify(
+        const allInstruments = [...S.instruments, ...S.plannedInstruments, ...S.maturedInstruments];
+        const sampleBackup = () => JSON.stringify(
           {
             schemaVersion: P.backupSummary.schemaVersion,
             exportedAt: "2026-10-01T09:15:00Z",
-            displayCurrency: P.displayCurrency,
-            fxRates: { USD_RUB: P.fxUsdToRub },
-            instruments: S.instruments.map((i) => ({
+            displayCurrency: state.displayCurrency,
+            fxRates: { USD_RUB: getScenarioSnapshot().fxUsdToRub },
+            instruments: (state.isEmptyState ? [] : allInstruments).map((i) => ({
               id: i.id,
               name: i.name,
               kind: i.kind,
@@ -44,10 +45,10 @@
               balance: i.nativeBalance,
               annualRatePct: i.ratePct,
             })),
-            cashFlows: S.cashFlows.map((c) => ({
+            cashFlows: (state.isEmptyState ? [] : S.cashFlows).map((c) => ({
               id: c.id,
               title: c.title,
-              amountRub: c.amountRub,
+              amountRub: c.amount,
               frequency: c.frequency,
             })),
           },
@@ -59,7 +60,6 @@
           isDraftDirty: false,
           isEmptyState: false,
           previewExpanded: false,
-          language: P.language,
           displayCurrency: P.displayCurrency,
           fxUsdToRub: P.fxUsdToRub,
           taxPresetId: P.tax.activePresetId,
@@ -71,7 +71,7 @@
           spendFromYield: P.expenses.spendFromYield,
           lastExportedAt: P.backupSummary.lastExportedAt,
           modal: null,
-          importText: SAMPLE_BACKUP_JSON,
+          importText: "",
           toast: null,
         };
 
@@ -82,7 +82,7 @@
         const getScenarioSnapshot = () => ({
           ...S,
           displayCurrency: state.displayCurrency,
-          fxUsdToRub: Number(state.fxUsdToRub) || S.fxUsdToRub,
+          fxUsdToRub: Number(state.fxUsdToRub) > 0 ? Number(state.fxUsdToRub) : S.fxUsdToRub,
         });
 
         const renderHeader = () => Kit.renderHeader({
@@ -120,7 +120,7 @@
         };
 
         const renderGeneralCard = () => {
-          const fx = Math.max(1, Number(state.fxUsdToRub) || 90);
+          const fx = getScenarioSnapshot().fxUsdToRub;
           const usdPreviewRub = Math.round(5000 * fx);
 
           return renderGroup("globe", "General", "Language, currency and manual FX", `
@@ -130,13 +130,14 @@
                   ${P.languages
                     .map(
                       (lang) => `
-                      <button type="button" data-action="set-language" data-value="${lang.id}" aria-pressed="${state.language === lang.id}" class="${Kit.segment(state.language === lang.id)}">
-                        ${lang.nativeLabel}
+                      <button type="button" disabled aria-pressed="${P.language === lang.id}" class="${Kit.segment(P.language === lang.id)}">
+                        ${lang.label}
                       </button>
                     `,
                     )
                     .join("")}
                 </div>
+                <p class="mt-1.5 text-xs text-muted-foreground">This preview is available in English only.</p>
               </div>
 
               <div>
@@ -171,6 +172,7 @@
                   <button type="button" data-action="bump-fx" data-delta="-1" class="${Kit.fieldButton} w-(--field-height)">-1</button>
                   <button type="button" data-action="bump-fx" data-delta="1" class="${Kit.fieldButton} w-(--field-height)">+1</button>
                 </div>
+                ${Number(state.fxUsdToRub) > 0 ? "" : '<p role="alert" class="mt-1 text-xs text-negative">Enter a positive rate. Preview uses the sample rate until corrected.</p>'}
                 <p class="mt-1.5 text-xs text-muted-foreground">Only totals change. USD balances stay fixed.</p>
               </div>
           `);
@@ -305,22 +307,18 @@
         };
 
         const renderDataBackupCard = () => {
-          const instCount = state.isEmptyState
-            ? 0
-            : P.backupSummary.instrumentsCount;
-          const cfCount = state.isEmptyState
-            ? 0
-            : P.backupSummary.cashFlowsCount;
+          const instCount = state.isEmptyState ? 0 : allInstruments.length;
+          const cfCount = state.isEmptyState ? 0 : S.cashFlows.length;
 
-          return renderGroup("shieldCheck", "Data & Backup", "Local storage with versioned JSON backups", `
+          return renderGroup("shieldCheck", "Data & Backup", "Sample data only. Files and local storage stay unchanged.", `
               <div class="space-y-3 rounded-2xl bg-card p-4 text-[13px] [&>div]:flex-wrap">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-muted-foreground">Stored locally</span>
+                  <span class="text-muted-foreground">Sample portfolio</span>
                   <span class="font-semibold text-foreground">${instCount} instruments · ${cfCount} cash-flow rules</span>
                 </div>
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-muted-foreground">Schema version</span>
-                  <span class="font-semibold text-foreground-secondary">v${P.backupSummary.schemaVersion} (validated)</span>
+                  <span class="font-semibold text-foreground-secondary">v${P.backupSummary.schemaVersion}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-muted-foreground">Last JSON export</span>
@@ -354,8 +352,8 @@
           if (state.modal === "export") {
             const body = `
               <div class="space-y-3">
-                <p class="text-xs text-muted-foreground">Full versioned snapshot of instruments, cash flows, and calculation settings. No account or cloud sync required.</p>
-                <pre class="max-h-64 overflow-auto rounded-2xl border border-border bg-surface-inset p-3.5 text-xs leading-relaxed text-foreground-secondary tabular-nums">${SAMPLE_BACKUP_JSON}</pre>
+                <p class="text-xs text-muted-foreground">Sample JSON excerpt. This preview does not create a backup file.</p>
+                <pre class="max-h-64 overflow-auto rounded-2xl border border-border bg-surface-inset p-3.5 text-xs leading-relaxed text-foreground-secondary tabular-nums">${Kit.escapeHtml(sampleBackup())}</pre>
               </div>
             `;
             const footer = `
@@ -381,8 +379,8 @@
             let parseError = null;
             try {
               parsed = JSON.parse(state.importText);
-              if (!parsed || !Array.isArray(parsed.instruments)) {
-                parseError = "Missing required instruments array.";
+              if (JSON.stringify(parsed, null, 2) !== sampleBackup()) {
+                parseError = "This preview recognizes only the supplied example. The app checks backup compatibility before import.";
               }
             } catch (_err) {
               parseError = "Invalid JSON syntax.";
@@ -390,7 +388,7 @@
 
             const body = `
               <div class="space-y-3.5">
-                <p class="text-xs text-muted-foreground">Paste a Mitavel JSON backup below to validate schema integrity before replacing your local portfolio.</p>
+                <p class="text-xs text-muted-foreground">Example only. This preview checks JSON syntax and shows the replacement summary for the sample below.</p>
                 <textarea aria-label="Mitavel JSON backup" aria-invalid="${Boolean(parseError)}" aria-describedby="validation-summary" id="import-json-textarea" rows="8" class="py-3 font-mono">${Kit.escapeHtml(state.importText)}</textarea>
                 ${
                   parseError
@@ -398,7 +396,7 @@
                     : `<div id="validation-summary" role="status" class="rounded-2xl border border-positive/35 bg-positive-muted/15 p-3.5 text-xs space-y-1 tabular-nums">
                         <div class="flex items-center gap-1.5 font-semibold text-positive">
                           ${Kit.icon("check", { size: 14 })}
-                          <span>Valid Mitavel backup (Schema v${Kit.escapeHtml(parsed.schemaVersion || 3)})</span>
+                          <span>Sample backup (Schema v${Kit.escapeHtml(parsed.schemaVersion || 3)})</span>
                         </div>
                         <div class="text-foreground-secondary">${parsed.instruments.length} instruments · ${Kit.escapeHtml((parsed.cashFlows || []).length)} cash-flow rules · Display ${Kit.escapeHtml(parsed.displayCurrency || "RUB")}</div>
                       </div>`
@@ -412,8 +410,7 @@
             return Kit.renderSheetModal({
               id: "import-backup-modal",
               title: "Import JSON Backup",
-              subtitle:
-                "Zod schema validation runs before any state is overwritten",
+              subtitle: "Preview only. Your portfolio will stay unchanged.",
               body,
               footer,
               closeAction: "close-modal",
@@ -427,7 +424,7 @@
                 <div class="flex items-start gap-3 rounded-2xl border border-negative/35 bg-negative-muted/25 p-3.5">
                   <span class="mt-0.5 shrink-0 text-negative">${Kit.icon("alertTriangle", { size: 18 })}</span>
                   <div class="text-[13px] leading-relaxed text-foreground-secondary">
-                    This permanently clears all <span class="font-semibold text-foreground">6 instruments</span>, <span class="font-semibold text-foreground">3 cash-flow rules</span>, and any unsaved Working Draft from local storage. Export a JSON backup first if you want a recovery point.
+                    Reset removes <span class="font-semibold text-foreground">${state.isEmptyState ? 0 : allInstruments.length} instruments</span>, <span class="font-semibold text-foreground">${state.isEmptyState ? 0 : S.cashFlows.length} cash-flow rules</span> and the Working Draft. Export a backup first to keep a recovery point.
                   </div>
                 </div>
               </div>
@@ -439,8 +436,7 @@
             return Kit.renderSheetModal({
               id: "reset-portfolio-modal",
               title: "Reset Portfolio?",
-              subtitle:
-                "You’ll need a backup to restore your portfolio.",
+              subtitle: "Preview only. No local data will be cleared.",
               body,
               footer,
               closeAction: "close-modal",
@@ -529,17 +525,10 @@
             render();
           } else if (action === "revert-draft") {
             state.isDraftDirty = false;
-            showToast("Reverted to saved baseline");
+            showToast("Draft preview cleared");
           } else if (action === "save-draft") {
             state.isDraftDirty = false;
-            showToast("Baseline saved");
-          } else if (action === "set-language") {
-            state.language = value;
-            showToast(
-              value === "ru"
-                ? "Language preference set to Russian (ru)"
-                : "Language preference set to English (en)",
-            );
+            showToast("Saved state preview only");
           } else if (action === "set-currency") {
             state.displayCurrency = value;
             showToast(`Display currency switched to ${value}`);
@@ -567,6 +556,7 @@
             state.modal = "export";
             render();
           } else if (action === "open-import-modal") {
+            state.importText = sampleBackup();
             state.modal = "import";
             render();
           } else if (action === "open-reset-modal") {
@@ -575,19 +565,9 @@
           } else if (action === "close-modal") {
             state.modal = null;
             render();
-          } else if (action === "confirm-export") {
-            state.lastExportedAt = "2026-10-01 15:40";
+          } else if (["confirm-export", "confirm-import", "confirm-reset"].includes(action)) {
             state.modal = null;
-            showToast("JSON backup exported");
-          } else if (action === "confirm-import") {
-            state.isEmptyState = false;
-            state.modal = null;
-            showToast("Backup validated and imported");
-          } else if (action === "confirm-reset") {
-            state.isEmptyState = true;
-            state.isDraftDirty = false;
-            state.modal = null;
-            showToast("Portfolio reset to empty state");
+            showToast("Preview only. Files and portfolio data are unchanged.");
           }
         });
 

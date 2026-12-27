@@ -31,31 +31,40 @@
 
         const clone = (obj) => JSON.parse(JSON.stringify(obj));
 
+        const sample = {
+          instruments: [...S.instruments, ...S.plannedInstruments, ...S.maturedInstruments],
+          cashFlows: S.cashFlows,
+        };
+        let baseline = clone(sample);
+        const previewStatuses = new Map([...sample.instruments, ...sample.cashFlows].map((item) => [item.id, item.draftStatus]));
+        [...baseline.instruments, ...baseline.cashFlows].forEach((item) => { item.draftStatus = null; });
+        let beforeEmpty;
         const state = {
           isDraftDirty: false,
           isEmptyState: false,
           previewExpanded: false,
           filter: "all",
           searchQuery: "",
-          instruments: clone(S.instruments),
-          plannedInstruments: clone(S.plannedInstruments),
-          cashFlows: clone(S.cashFlows),
+          ...clone(baseline),
           modal: null,
           toast: null,
         };
 
-        const getAllInstruments = () => [
-          ...state.instruments,
-          ...state.plannedInstruments,
-        ];
-
-        const getReplenishableInstruments = () =>
-          state.instruments.filter(
-            (inst) => inst.capabilities && inst.capabilities.replenishable,
-          );
+        const lifecycle = (i) => {
+          if (i.startDate > S.anchorDate) return "Planned";
+          if (i.maturityIsoDate && i.maturityIsoDate < S.anchorDate) return "Matured";
+          return "Active";
+        };
+        const instrument = (id) => state.instruments.find((i) => i.id === id);
+        const accountLabel = (i) => `${i.name} (${i.currency}) · ${i.ratePct}%`;
+        const canReceive = (i, direction) =>
+          i.capabilities[direction === "inflow" ? "replenishable" : "partialWithdrawal"];
+        const flowAccount = (cf) => state.instruments.find((i) =>
+          i.id === cf.targetInstrumentId && canReceive(i, cf.direction));
+        const plannedCount = () => state.instruments.filter((i) => lifecycle(i) === "Planned").length;
 
         const computePortfolioSummary = () => {
-          const active = state.instruments;
+          const active = state.instruments.filter((i) => lifecycle(i) === "Active");
           const totalRub = active.reduce((sum, i) => sum + i.balanceRub, 0);
           const weightedNom =
             totalRub > 0
@@ -84,22 +93,23 @@
           return {
             totalRub,
             rubShare: totalRub ? (rubTotal / totalRub) * 100 : 0,
+            rubTotal,
+            usdNative: usdInsts.reduce((sum, i) => sum + i.nativeBalance, 0),
             idleRub: S.idleCapitalRub,
             weightedNom,
             rubRate,
             usdRate,
             monthlyRunRate,
             activeCount: active.length,
-            plannedCount: state.plannedInstruments.length,
+            plannedCount: plannedCount(),
             cashFlowCount: state.cashFlows.length,
           };
         };
 
-        const formatNativeBalance = (currency, nativeBalance) => {
-          if (currency === "USD") {
-            return Kit.formatUsd(nativeBalance, { decimals: 2 });
-          }
-          return Kit.formatRub(nativeBalance, { decimals: 0 });
+        const formatNativeBalance = (currency, amount, signed = false) => {
+          const decimals = currency === "USD" || !Number.isInteger(amount) ? 2 : 0;
+          const format = currency === "USD" ? Kit.formatUsd : Kit.formatRub;
+          return format(amount, { decimals, signed });
         };
 
         const computeMonthlyYieldRub = (currency, nativeBalance, ratePct) => {
@@ -111,7 +121,7 @@
         const renderHeader = (summary) => Kit.renderHeader({
           title: "Portfolio",
           scenario: S,
-          subtitle: state.isEmptyState ? "No instruments added yet" :
+          subtitle: !state.instruments.length && !state.cashFlows.length ? "No instruments added yet" :
             `${summary.activeCount} active · ${summary.plannedCount} planned · ${summary.cashFlowCount} rules`,
           actions: `
             <button type="button" data-action="open-add-cashflow" class="${Kit.secondary} max-sm:hidden">
@@ -126,18 +136,18 @@
         const allocationCircumference = 2 * Math.PI * allocationRadius;
 
         const renderSummaryStrip = (summary) => `
-          <section aria-label="Portfolio summary" class="summary allocation-summary grid items-center gap-5 sm:grid-cols-[1.25fr_1fr] xl:grid-cols-[1.6fr_1fr_1fr_1fr]">
+          <section aria-label="Portfolio summary" class="summary allocation-summary grid items-center gap-6 sm:grid-cols-[1.2fr_1.1fr] xl:grid-cols-[1.45fr_1.25fr_0.95fr_0.95fr]">
             <div class="min-w-0">
               <div class="text-sm text-muted-foreground">Active capital</div>
               <div class="figure total my-2 wrap-anywhere">${summary.totalRub.toLocaleString("en-US", { maximumFractionDigits: 0 })} <span class="text-[0.55em] tracking-tight text-hero-decimal">RUB</span></div>
               <div class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 <span class="figure text-[14px] text-positive">+${Kit.formatRub(summary.monthlyRunRate)}/mo</span>
-                ${summary.activeCount} active instruments · ${summary.plannedCount} planned rollover
+                ${summary.activeCount} active instruments · ${summary.plannedCount} planned
               </div>
             </div>
             ${summary.totalRub > 0 ? `
-              <div class="flex items-center gap-5 max-sm:justify-between">
-                <svg class="size-22 shrink-0 -rotate-90 xl:size-24" viewBox="0 0 100 100" fill="none" stroke-width="13" aria-hidden="true">
+              <div class="flex items-center gap-4 sm:gap-5">
+                <svg class="size-20 shrink-0 -rotate-90 sm:size-22 xl:size-24" viewBox="0 0 100 100" fill="none" stroke-width="12" aria-hidden="true">
                   <defs>
                     <linearGradient id="allocation" x1="0%" y1="0%" x2="100%" y2="35%">
                       <stop offset="0%" stop-color="var(--token-chart-bar-primary-end)" />
@@ -149,9 +159,21 @@
                   <circle cx="50" cy="50" r="${allocationRadius}" stroke="url(#allocation)"
                     stroke-dasharray="${allocationCircumference * summary.rubShare / 100} ${allocationCircumference}" />
                 </svg>
-                <div class="space-y-2 text-[13px] max-sm:w-[55%] [&_strong]:ml-auto [&_strong]:pl-2 [&_strong]:text-base">
-                  <div class="flex items-center gap-2"><span class="size-2 rounded-full bg-primary"></span>RUB <strong class="figure">${summary.rubShare.toFixed(1)}%</strong></div>
-                  <div class="flex items-center gap-2"><span class="size-2 rounded-full bg-chart-bar-muted-start"></span>USD <strong class="figure">${(100 - summary.rubShare).toFixed(1)}%</strong></div>
+                <div class="min-w-0 flex-1 divide-y divide-border-subtle">
+                  ${[["RUB", summary.rubTotal, summary.rubShare, "bg-primary"],
+                    ["USD", summary.usdNative, 100 - summary.rubShare, "bg-chart-bar-muted-start"]]
+                    .filter(([, amount]) => amount > 0)
+                    .map(([code, amount, share, color]) => `
+                      <div class="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
+                        <div class="min-w-0">
+                          <div class="inline-flex items-center gap-2 text-xs font-semibold text-foreground">
+                            <span class="size-2 shrink-0 rounded-full ${color}"></span>
+                            <span>${code}</span>
+                          </div>
+                          <div class="mt-0.5 pl-4 text-xs font-medium text-muted-foreground tabular-nums">${formatNativeBalance(code, amount)}</div>
+                        </div>
+                        <strong class="figure shrink-0 text-base leading-none text-foreground">${share.toFixed(1)}%</strong>
+                      </div>`).join("")}
                 </div>
               </div>` : ""}
             <div class="grid grid-cols-2 gap-4 sm:col-span-2 [&>div]:grid [&>div]:row-span-3 [&>div]:grid-rows-subgrid [&>div]:gap-y-2">
@@ -163,19 +185,19 @@
               <div class="border-l border-glass-border pl-4 sm:pl-7">
                 <div class="text-[13px] text-muted-foreground">Idle capital (0%)</div>
                 <div class="figure text-2xl ${summary.idleRub > 0 ? "text-warning" : ""}">${Kit.formatRub(summary.idleRub)}</div>
-                <div class="text-xs text-muted-foreground">${summary.idleRub > 0 ? "Needs allocation" : "100% deployed"}</div>
+                <div class="text-xs text-muted-foreground">${summary.idleRub > 0 ? "Needs allocation" : summary.totalRub ? "100% deployed" : "No active capital"}</div>
               </div>
             </div>
           </section>`;
 
         const renderFilterBar = () => {
           const counts = {
-            all: getAllInstruments().length,
+            all: state.instruments.length,
             deposit: state.instruments.filter((i) => i.kind === "deposit")
               .length,
             savings: state.instruments.filter((i) => i.kind === "savings")
               .length,
-            planned: state.plannedInstruments.length,
+            planned: plannedCount(),
           };
 
           const filters = [
@@ -203,10 +225,10 @@
                 </span>
                 <input
                   id="portfolio-search-input"
-                  aria-label="Search bank, currency, routing"
+                  aria-label="Search by name or currency code"
                   type="search"
                   value="${Kit.escapeHtml(state.searchQuery)}"
-                  placeholder="Bank, currency or routing"
+                  placeholder="Name or currency code"
                   class="pl-9"
                 />
               </div>
@@ -215,13 +237,13 @@
         };
 
         const getFilteredInstruments = () => {
-          let list = getAllInstruments();
+          let list = state.instruments;
           if (state.filter === "deposit") {
             list = list.filter((i) => i.kind === "deposit");
           } else if (state.filter === "savings") {
             list = list.filter((i) => i.kind === "savings");
           } else if (state.filter === "planned") {
-            list = list.filter((i) => i.kind === "planned");
+            list = list.filter((i) => lifecycle(i) === "Planned");
           }
 
           const q = state.searchQuery.trim().toLowerCase();
@@ -229,45 +251,42 @@
             list = list.filter(
               (i) =>
                 i.name.toLowerCase().includes(q) ||
-                i.currency.toLowerCase().includes(q) ||
-                i.routingLabel.toLowerCase().includes(q) ||
-                i.kindLabel.toLowerCase().includes(q),
+                i.currency.toLowerCase().includes(q),
             );
           }
-          return list;
+          const lifecycleRank = { Active: 0, Planned: 1, Matured: 2 };
+          return [...list].sort((a, b) => lifecycleRank[lifecycle(a)] - lifecycleRank[lifecycle(b)] ||
+            b.balanceRub - a.balanceRub || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
         };
 
-        const renderMicroSparkline = (values, trendColor) => {
-          const pts =
-            Array.isArray(values) && values.length > 1
-              ? values
-              : [36, 37, 38, 39, 40, 41, 42, 43];
-          const w = 44;
-          const h = 18;
-          const min = Math.min(...pts);
-          const max = Math.max(...pts);
-          const span = Math.max(max - min, 1);
-          const points = pts
-            .map((v, i) => {
-              const x = (i / (pts.length - 1)) * (w - 2) + 1;
-              const y = h - 2 - ((v - min) / span) * (h - 4);
-              return `${x.toFixed(1)},${y.toFixed(1)}`;
-            })
-            .join(" ");
-          const stroke =
-            trendColor === "positive"
-              ? "var(--token-positive)"
-              : trendColor === "negative"
-                ? "var(--token-negative)"
-                : "var(--token-chart-nominal)";
-          return `<svg viewBox="0 0 ${w} ${h}" class="h-4.5 w-11 shrink-0" aria-hidden="true"><polyline fill="none" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" points="${points}" /></svg>`;
+        const payoutLabel = (f) => f.payout === "Day of month" ? `Day ${f.payoutDay || "?"} of month` : f.payout;
+        const interestLabel = (f) => {
+          if (f.interestRoute !== "Transfer") return f.interestRoute + " interest";
+          const recipient = instrument(f.interestTargetId);
+          if (!recipient?.capabilities.replenishable || recipient.currency !== f.currency) return "Interest recipient unavailable";
+          return `Interest to ${recipient.name}`;
         };
+        const maturityLabel = (f) => {
+          if (f.maturityAction === "leave_idle") return "Withdraw at maturity";
+          const recipient = maturityTargets(f).find((i) => i.id === f.maturityTargetId);
+          if (!recipient) return "Maturity recipient unavailable";
+          if (f.maturityAction === "transfer") return `Transfer principal to ${recipient.name}`;
+          return `Roll over ${f.rolloverAmount ? formatNativeBalance(f.currency, Number(f.rolloverAmount)) : "full principal"} to ${recipient.name}`;
+        };
+
 
         const renderInstrumentCard = (inst) => {
-          const isPlanned = inst.kind === "planned";
+          const status = lifecycle(inst);
+          const isPlanned = status === "Planned";
+          const active = status === "Active";
+          const source = state.instruments.find((i) => i.maturityAction === "rollover" &&
+            i.maturityTargetId === inst.id && maturityTargets(i).includes(inst));
+          const lifecycleLabel = isPlanned ? `Starts ${inst.startDate}` : status === "Matured"
+            ? `Matured ${inst.maturityIsoDate}` : inst.kind === "savings" ? "Perpetual" : `Matures ${inst.maturityIsoDate}`;
           const isSavings = inst.kind === "savings";
-          const showDraft = state.isDraftDirty && inst.draftStatus;
-          const draftLabel = inst.draftStatus === "new" ? "New" : "Edited";
+          const draftStatus = inst.draftStatus || (state.demoDraft && previewStatuses.get(inst.id));
+          const showDraft = state.isDraftDirty && draftStatus;
+          const draftLabel = draftStatus === "new" ? "New" : "Edited";
 
           const caps = [];
           if (inst.capabilities && inst.capabilities.replenishable) {
@@ -277,9 +296,18 @@
             caps.push("Partial withdrawal");
           }
 
+          const statusBadgeClass = isPlanned
+            ? "bg-primary/20 text-ring"
+            : "bg-muted text-muted-foreground";
+          const rolloverPrincipal = source
+            ? Number(source.rolloverAmount || source.nativeBalance)
+            : 0;
+
+          const isWithdrawAtMaturity = !isSavings && inst.maturityAction === "leave_idle";
+
           return `
-            <article class="py-5 ${showDraft ? "bg-warning-muted px-4" : ""}">
-              <div class="flex flex-col justify-between gap-4 @min-[560px]:flex-row @min-[560px]:items-center">
+            <article class="py-5 ${showDraft ? "my-1.5 rounded-xl bg-warning-muted px-4" : ""}">
+              <div class="flex flex-col justify-between gap-3.5 @min-[560px]:flex-row @min-[560px]:items-center @min-[560px]:gap-4">
                 <div class="flex min-w-0 items-center gap-3">
                   <div class="grid size-11 shrink-0 place-items-center rounded-full bg-secondary ${isPlanned ? "text-ring" : isSavings ? "text-positive" : "text-foreground-secondary"}">
                     ${Kit.icon(inst.icon || "landmark", { size: 18 })}
@@ -287,9 +315,11 @@
                   <div class="min-w-0">
                     <div class="flex flex-wrap items-center gap-1.5">
                       <h3 class="text-base font-semibold wrap-anywhere">${Kit.escapeHtml(inst.name)}</h3>
-                      <span class="rounded-full px-2 py-0.5 text-xs font-semibold ${isPlanned ? "bg-primary/20 text-ring" : isSavings ? "bg-positive-muted text-positive" : "bg-secondary text-foreground-secondary"}">
-                        ${isPlanned ? "Planned" : isSavings ? "Savings" : "Deposit"}
+                      <span class="rounded-full px-2 py-0.5 text-xs font-semibold ${isSavings ? "bg-positive-muted text-positive" : "bg-secondary text-foreground-secondary"}">
+                        ${isSavings ? "Savings" : "Deposit"}
                       </span>
+                      ${active ? "" : `<span class="rounded-full px-2 py-0.5 text-xs font-semibold ${statusBadgeClass}">${status}</span>`}
+                      ${isWithdrawAtMaturity ? `<span class="rounded-full bg-secondary/80 px-2 py-0.5 text-xs font-medium text-muted-foreground">Withdraw at maturity</span>` : ""}
                       ${
                         showDraft
                           ? `<span class="rounded-full border border-warning/35 bg-warning-muted px-2 py-0.5 text-xs font-semibold text-warning">${draftLabel}</span>`
@@ -299,22 +329,33 @@
                     <div class="mt-0.5 text-xs text-muted-foreground tabular-nums">
                       <span class="figure text-foreground-secondary">${inst.ratePct.toFixed(1)}% p.a.</span>
                       <span class="mx-1.5 text-subtle-foreground">·</span>
-                      <span>${isSavings ? "Perpetual" : isPlanned ? `Starts ${Kit.escapeHtml(inst.startDate)}` : `Matures ${Kit.escapeHtml(inst.maturityDate)}`}</span>
+                      <span>${lifecycleLabel}</span>
                     </div>
                   </div>
                 </div>
 
-                <div class="flex min-w-0 items-center justify-between gap-5 wrap-anywhere @min-[560px]:flex-row-reverse @min-[560px]:text-right">
-                  <div>
-                    <div class="figure text-lg leading-tight">${inst.balanceLabel}</div>
-                    ${
-                      inst.currency !== "RUB"
-                        ? `<div class="mt-0.5 text-xs text-muted-foreground">${Kit.formatRub(inst.balanceRub)} at FX ${S.fxUsdToRub}</div>`
-                        : ""
-                    }
-                    <div class="figure mt-1 text-[13px] text-positive">+${Kit.formatRub(inst.monthlyYieldRub)}/mo</div>
-                  </div>
-                  ${renderMicroSparkline(inst.sparkline, inst.trendColor)}
+                <div class="flex min-w-0 shrink-0 flex-row-reverse items-center justify-end gap-3 pl-14 @min-[560px]:flex-row @min-[560px]:gap-4 @min-[560px]:pl-0">
+                  ${Kit.renderMicroSparkline(inst, { tooltipAlign: "center-mobile" })}
+                  ${source ? `
+                    <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 @min-[560px]:justify-end">
+                      <div class="@min-[560px]:text-right">
+                        <div class="text-[11px] text-muted-foreground">Opening addition</div>
+                        <div class="figure text-sm text-foreground-secondary">${inst.balanceLabel}</div>
+                      </div>
+                      <div class="border-l border-border-subtle pl-4 @min-[560px]:text-right">
+                        <div class="text-[11px] text-muted-foreground">From ${Kit.escapeHtml(source.name)}</div>
+                        <div class="figure text-lg leading-tight">${formatNativeBalance(inst.currency, rolloverPrincipal)}</div>
+                      </div>
+                    </div>` : `
+                    <div class="@min-[560px]:text-right">
+                      <div class="figure text-lg leading-tight">${inst.balanceLabel}</div>
+                      ${
+                        inst.currency !== "RUB"
+                          ? `<div class="mt-0.5 text-xs text-muted-foreground">${Kit.formatRub(inst.balanceRub)} at FX ${S.fxUsdToRub}</div>`
+                          : ""
+                      }
+                      ${active ? `<div class="figure mt-1 text-[13px] text-positive">+${Kit.formatRub(inst.monthlyYieldRub)}/mo</div>` : ""}
+                    </div>`}
                 </div>
               </div>
 
@@ -323,11 +364,12 @@
                   <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-foreground-secondary">
                     <span class="inline-flex items-center gap-1 font-medium text-foreground">
                       ${Kit.icon("arrowRight", { size: 12, className: "text-ring" })}
-                      <span>${inst.routingLabel}</span>
+                      <span>${Kit.escapeHtml(interestLabel(inst))}</span>
                     </span>
                     <span class="text-subtle-foreground">·</span>
-                    <span class="text-muted-foreground">${inst.payoutScheduleLabel} (${inst.accrualBasisLabel})</span>
+                    <span class="text-muted-foreground">${payoutLabel(inst)} · ${inst.basis || "Daily balance"}</span>
                   </div>
+                  ${isSavings || isWithdrawAtMaturity ? "" : `<div class="text-foreground-secondary">${Kit.escapeHtml(maturityLabel(inst))}</div>`}
                   <div class="flex flex-wrap items-center gap-1.5 text-xs">
                     <span class="text-subtle-foreground tabular-nums">Anchor ${Kit.escapeHtml(inst.balanceAnchorDate)}</span>
                     ${caps
@@ -339,16 +381,16 @@
                   </div>
                 </div>
 
-                <div class="${isPlanned ? "flex justify-end w-full sm:w-auto" : "grid grid-cols-2 sm:flex w-full sm:w-auto"} shrink-0 items-center gap-2.5">
+                <div class="${active ? "grid grid-cols-2 @min-[600px]:flex" : "flex justify-end"} w-full shrink-0 items-center gap-2.5 @min-[600px]:w-auto">
                   ${
-                    !isPlanned
+                    active
                       ? `<button type="button" data-action="open-override" data-id="${inst.id}" class="${Kit.secondary}">
                           ${Kit.icon("sliders", { size: 13 })}
                           <span>Override</span>
                         </button>`
                       : ""
                   }
-                  <button type="button" data-action="open-edit-instrument" data-id="${inst.id}" class="${Kit.secondary} ${isPlanned ? "w-full sm:w-auto" : ""}">
+                  <button type="button" data-action="open-edit-instrument" data-id="${inst.id}" class="${Kit.secondary} ${active ? "" : "w-full @min-[600px]:w-auto"}">
                     ${Kit.icon("pencil", { size: 13 })}
                     <span>Edit</span>
                   </button>
@@ -358,6 +400,14 @@
           `;
         };
 
+        const frequencies = ["Weekly", "Biweekly", "Monthly", "Quarterly", "Annual"];
+        const usesDay = (frequency) => ["monthly", "quarterly", "annual"].includes(frequency);
+        const scheduleLabel = (cf) => {
+          if (cf.frequency === "one_off") return `One-off · ${cf.date}`;
+          const day = cf.dayOfMonth ? ` · day ${cf.dayOfMonth}` : "";
+          return `${cf.frequencyLabel}${day} · from ${cf.date}${cf.endDate ? " to " + cf.endDate : " · no end date"}`;
+        };
+        const ruleOrder = (cf) => (cf.frequency === "one_off" ? 2 : 0) + Number(cf.direction === "outflow");
         const renderCashFlowsSection = () => {
           return `
             <section class="rounded-2xl bg-card p-4 xl:p-5">
@@ -373,41 +423,44 @@
               </div>
 
               <div class="mt-3 divide-y divide-border/60">
-                ${state.cashFlows
+                ${!state.cashFlows.length ? '<p class="py-2 text-sm text-muted-foreground">No rules yet. Add a contribution or withdrawal to plan your cash flow.</p>' : ""}
+                ${[...state.cashFlows].sort((a, b) => ruleOrder(a) - ruleOrder(b))
                   .map((cf) => {
+                    const account = flowAccount(cf);
                     const isInflow = cf.direction === "inflow";
-                    const showDraft = state.isDraftDirty && cf.draftStatus;
+                    const draftStatus = cf.draftStatus || (state.demoDraft && previewStatuses.get(cf.id));
+                    const showDraft = state.isDraftDirty && draftStatus;
                     return `
-                      <div class="py-3.5 first:pt-2 last:pb-1 ${showDraft ? "rounded-xl bg-warning-muted/20 px-3 -mx-3 my-1 border border-warning/35" : ""}">
-                      <div class="flex flex-wrap items-start justify-between gap-3 wrap-anywhere lg:grid">
-                          <div class="min-w-0">
-                            <div class="flex flex-wrap items-center gap-1.5">
-                              <span class="inline-flex shrink-0 ${isInflow ? "text-positive" : "text-negative"}">
-                                ${Kit.icon(isInflow ? "arrowUpRight" : "arrowDownRight", { size: 15 })}
-                              </span>
-                              <span class="text-sm font-semibold text-foreground">${Kit.escapeHtml(cf.title)}</span>
-                              ${
-                                showDraft
-                                  ? `<span class="rounded-full bg-warning-muted px-1.5 py-0.5 text-xs font-semibold text-warning capitalize">${cf.draftStatus}</span>`
-                                  : ""
-                              }
-                            </div>
-                            <div class="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground tabular-nums">
-                              <span>${cf.frequency === "monthly" ? "Monthly" : Kit.escapeHtml(cf.date)}</span>
-                              <span class="text-subtle-foreground">·</span>
-                              <span class="text-foreground-secondary">${Kit.escapeHtml(cf.targetLabel)}</span>
-                            </div>
+                      <div class="${showDraft ? "rounded-xl bg-warning-muted/20 p-3 -mx-3 my-1 border border-warning/35" : "py-3.5 first:pt-2 last:pb-1"}">
+                        <div class="flex items-start justify-between gap-2.5">
+                          <div class="flex min-w-0 flex-wrap items-center gap-1.5">
+                            <span class="inline-flex shrink-0 ${isInflow ? "text-positive" : "text-negative"}">
+                              ${Kit.icon(isInflow ? "arrowUpRight" : "arrowDownRight", { size: 15 })}
+                            </span>
+                            <span class="text-sm font-semibold text-foreground wrap-anywhere">${Kit.escapeHtml(cf.title || (isInflow ? "Contribution" : "Withdrawal"))}</span>
+                            ${
+                              showDraft
+                                ? `<span class="rounded-full bg-warning-muted px-1.5 py-0.5 text-xs font-semibold text-warning capitalize">${draftStatus}</span>`
+                                : ""
+                            }
                           </div>
+                          <div class="figure shrink-0 text-right text-sm whitespace-nowrap ${isInflow ? "text-positive" : "text-negative"}">
+                            ${account ? formatNativeBalance(account.currency, cf.amount, true)
+                              : cf.amount.toLocaleString("en-US", { signDisplay: "always" })}
+                          </div>
+                        </div>
 
-                          <div class="flex w-full shrink-0 items-center justify-between gap-2 text-right">
-                            <div class="figure text-sm ${isInflow ? "text-positive" : "text-negative"}">
-                              ${Kit.formatRub(cf.amountRub, { signed: true })}
-                            </div>
-                            <button type="button" data-action="open-edit-cashflow" data-id="${cf.id}" class="${Kit.secondary}">
-                              ${Kit.icon("pencil", { size: 11 })}
-                              <span>Edit</span>
-                            </button>
-                          </div>
+                        <div class="mt-2 flex items-end justify-between gap-3">
+                          <dl class="min-w-0 flex-1 space-y-1 text-xs leading-snug tabular-nums wrap-anywhere">
+                            <div><dt class="inline text-muted-foreground">Schedule: </dt><dd class="inline text-foreground-secondary">${scheduleLabel(cf)}</dd></div>
+                            <div><dt class="inline text-muted-foreground">Account: </dt><dd class="inline text-foreground-secondary">${account
+                              ? Kit.escapeHtml(accountLabel(account))
+                              : '<span class="text-warning">Missing or incompatible account. Edit to choose another.</span>'}</dd></div>
+                          </dl>
+                          <button type="button" data-action="open-edit-cashflow" data-id="${cf.id}" class="${Kit.secondary} shrink-0 px-2.5">
+                            ${Kit.icon("pencil", { size: 12 })}
+                            <span>Edit</span>
+                          </button>
                         </div>
                       </div>
                     `;
@@ -418,38 +471,142 @@
           `;
         };
 
-        const renderMiniCalendar = (selectedDate, targetField) => {
-          const selectedDay =
-            Number((selectedDate || "2026-10-01").slice(8, 10)) || 1;
-          const prefix = (selectedDate || "2026-10-01").slice(0, 8);
-          const month = new Date(`${prefix}01T00:00:00Z`);
-          const startColumn = (month.getUTCDay() + 6) % 7 + 1 || 1;
-          month.setUTCMonth(month.getUTCMonth() + 1, 0);
-          const days = Array.from({ length: month.getUTCDate() || 31 }, (_, i) => i + 1);
-          return `
-            <div class="mt-3 rounded-xl bg-surface-inset py-3 max-[380px]:-mx-4 min-[380px]:px-3">
-              <div class="mb-3 flex flex-wrap items-center justify-between gap-1 px-2 text-xs">
-                <span class="font-semibold text-foreground tabular-nums">${Kit.escapeHtml(prefix.slice(0, 7))} (Calendar Picker)</span>
-                <span class="text-xs text-muted-foreground">Timezone-free ISO</span>
-              </div>
-              <div class="grid grid-cols-7 text-center text-xs text-subtle-foreground mb-1">
-                <span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span>
-              </div>
-              <div class="grid grid-cols-7 text-center tabular-nums">
-                ${days
-                  .map((d) => {
-                    const dd = String(d).padStart(2, "0");
-                    const iso = `${prefix}${dd}`;
-                    const isSel = d === selectedDay;
-                    return `
-                      <button type="button" data-action="pick-calendar-date" style="grid-column-start: ${d === 1 ? startColumn : 'auto'}" data-field="${targetField}" aria-pressed="${isSel}" aria-label="${Kit.escapeHtml(iso)}" data-date="${Kit.escapeHtml(iso)}" class="h-11 cursor-pointer rounded-lg text-xs font-medium transition ${isSel ? "bg-primary text-primary-foreground font-semibold" : "text-foreground-secondary hover:bg-secondary"}">${d}</button>
-                    `;
-                  })
-                  .join("")}
-              </div>
-            </div>
-          `;
+        const fieldError = (key) => state.modal.errors?.[key]
+          ? `<p id="error-${key}" role="alert" class="mt-1 text-xs text-negative">${state.modal.errors[key]}</p>` : "";
+        const fieldNotice = (key) => !state.modal.errors?.[key] && state.modal.notices?.[key]
+          ? `<p role="status" class="mt-1 text-xs text-muted-foreground">${state.modal.notices[key]}</p>` : "";
+
+        const dateField = (key, label, locked = false) => {
+          const value = state.modal.form[key];
+          return `<div class="min-w-0">
+            <label for="date-${key}" class="field-label">${label}</label>
+            <button type="button" class="${Kit.fieldButton} w-full justify-between disabled:opacity-70"
+              id="date-${key}" data-action="open-calendar" data-field="${key}" aria-haspopup="dialog" ${locked ? "disabled" : ""}>
+              ${value || "Choose date"} ${Kit.icon("calendar", { size: 16 })}
+            </button>
+            ${key === "endDate" && value ? '<button type="button" data-action="clear-end" class="mt-1 text-xs text-ring">Clear end date</button>' : ""}
+            ${fieldError(key)}
+            ${fieldNotice(key)}
+          </div>`;
         };
+
+        const openOverlay = (title, classes) => {
+          const dialog = document.createElement("dialog");
+          dialog.className = "fixed max-h-[88dvh] overflow-auto border border-glass-border bg-popover text-foreground p-4 " + classes;
+          dialog.setAttribute("aria-label", title);
+          document.body.append(dialog);
+          dialog.addEventListener("close", () => dialog.remove());
+          dialog.onclick = (event) => {
+            if (event.target === dialog) dialog.close();
+          };
+          return dialog;
+        };
+
+        const openCalendar = (button) => {
+          const field = button.dataset.field;
+          const selected = state.modal.form[field];
+          const cursor = new Date((selected || S.anchorDate).slice(0, 7) + "-01T00:00:00Z");
+          const title = button.labels[0].textContent;
+          const dialog = openOverlay(title, "date-picker m-0 inset-x-0 top-auto bottom-0 w-full max-w-none rounded-t-3xl md:inset-auto md:w-80 md:rounded-2xl");
+          const position = () => {
+            if (innerWidth < 768) {
+              dialog.style.removeProperty("left");
+              dialog.style.removeProperty("top");
+              return;
+            }
+            const box = button.getBoundingClientRect();
+            const top = box.bottom + 6 + dialog.offsetHeight <= innerHeight ? box.bottom + 6 : box.top - dialog.offsetHeight - 6;
+            dialog.style.left = Math.min(box.left, innerWidth - dialog.offsetWidth - 8) + "px";
+            dialog.style.top = Math.max(8, top) + "px";
+          };
+          const draw = () => {
+            const prefix = cursor.toISOString().slice(0, 8);
+            const first = (cursor.getUTCDay() + 6) % 7 + 1;
+            const days = new Date(Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth() + 1, 0)).getUTCDate();
+            dialog.innerHTML = `<div class="flex items-center justify-between gap-2 text-sm font-semibold">
+              ${title}
+              <button type="button" class="ml-auto text-ring" data-pick="${S.anchorDate}">Today</button>
+              <button type="button" class="${Kit.iconButton}" aria-label="Close calendar" data-close>${Kit.icon("x", { size: 16 })}</button>
+            </div>
+            <div class="flex items-center justify-between text-sm">
+              <button class="${Kit.iconButton} rotate-180" data-step="-1" aria-label="Previous month">${Kit.icon("chevronRight")}</button>
+              <strong aria-live="polite">${cursor.toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })}</strong>
+              <button class="${Kit.iconButton}" data-step="1" aria-label="Next month">${Kit.icon("chevronRight")}</button>
+            </div>
+            <div class="grid grid-cols-7 text-center text-xs tabular-nums">
+              ${["Mo","Tu","We","Th","Fr","Sa","Su"].map((day) => `<span class="py-2 text-muted-foreground">${day}</span>`).join("")}
+              ${Array.from({ length: days }, (_, index) => {
+                const iso = prefix + String(index + 1).padStart(2, "0");
+                return `<button type="button" data-pick="${iso}" aria-label="${iso}" aria-pressed="${iso === selected}"
+                  style="grid-column-start: ${index ? "auto" : first}" class="h-11 rounded-xl ${iso === selected ? "bg-primary text-primary-foreground" : "hover:bg-secondary"}">${index + 1}</button>`;
+              }).join("")}
+            </div>`;
+            position();
+          };
+          dialog.addEventListener("click", (event) => {
+            const control = event.target.closest("button");
+            if (!control) return;
+            const { step, pick } = control.dataset;
+            if (step) {
+              cursor.setUTCMonth(cursor.getUTCMonth() + Number(step));
+              draw();
+              dialog.querySelector(`[data-step="${step}"]`).focus();
+              return;
+            }
+            dialog.close();
+            if (pick) updateField(field, pick);
+          });
+          addEventListener("resize", position);
+          dialog.addEventListener("close", () => removeEventListener("resize", position));
+          draw();
+          dialog.showModal();
+          position();
+          requestAnimationFrame(position);
+        };
+
+        const deleteButton = (label) => state.modal.editingId
+          ? `<button type="button" data-action="delete-item" class="${Kit.fieldButton} w-full text-negative">${Kit.icon("trash", { size: 16 })} Delete ${label}</button>` : "";
+
+        const transferTargets = (f) => state.instruments.filter((i) =>
+          i.id !== f.id && i.currency === f.currency && i.capabilities.replenishable);
+        const maturityTargets = (f) => {
+          if (f.maturityAction === "rollover") return state.instruments.filter((i) =>
+            i.id !== f.id && i.currency === f.currency && i.startDate === f.maturityIsoDate);
+          return transferTargets(f).filter((i) => i.startDate <= f.maturityIsoDate &&
+            (!i.maturityIsoDate || i.maturityIsoDate >= f.maturityIsoDate));
+        };
+
+        const accountField = (form, field, label, accounts, emptyHint) => {
+          const value = state.modal.form[field];
+          const selected = accounts.find((i) => i.id === value);
+          return `<div>
+            ${Kit.renderSelect({ form, field, label, value: selected?.id || "", selectedLabel: selected && accountLabel(selected), options: [
+              { id: "", label: "Choose an account" },
+              ...accounts.map((i) => ({ id: i.id, label: accountLabel(i) })),
+            ] })}
+            ${accounts.length ? "" : `<p class="mt-1 text-xs text-warning">${emptyHint}</p>`}
+            ${fieldError(field)}
+            ${fieldNotice(field)}
+          </div>`;
+        };
+
+        const renderMaturity = (f) => `
+          <section class="space-y-3 border-t border-border-subtle pt-4">
+            <div><h3 class="font-semibold">At maturity</h3>
+              <p id="maturity-summary" class="mt-1 text-xs text-muted-foreground wrap-anywhere">${Kit.escapeHtml(maturityLabel(f))} · ${f.maturityIsoDate}</p>
+            </div>
+            ${Kit.renderSelect({ form: "inst", field: "maturityAction", label: "Principal action", value: f.maturityAction,
+              options: [{ id: "leave_idle", label: "Withdraw" }, { id: "transfer", label: "Transfer" }, { id: "rollover", label: "Roll over" }] })}
+            ${f.maturityAction === "leave_idle" ? "" : accountField("inst", "maturityTargetId",
+              f.maturityAction === "rollover" ? "Successor" : "Principal recipient", maturityTargets(f),
+              f.maturityAction === "rollover" ? "Add a same-currency instrument starting on the maturity date." : "No replenishable account is available on this date.")}
+            ${f.maturityAction === "rollover" ? `<div>
+              <label class="field-label" for="inst-rolloverAmount">Rollover amount (${f.currency}, optional)</label>
+              <input type="number" step="0.01" id="inst-rolloverAmount" data-inst-field="rolloverAmount" value="${f.rolloverAmount || ""}" placeholder="Full principal" />
+              ${fieldError("rolloverAmount")}
+            </div>` : ""}
+          </section>`;
+
 
         const renderInstrumentModal = () => {
           const m = state.modal;
@@ -458,17 +615,21 @@
           const isEdit = Boolean(m.editingId);
           const isSavings = f.kind === "savings";
 
-          const rulesSummary = `${f.payoutScheduleLabel} · ${f.accrualBasisLabel} · ${f.routingLabel} · ${f.replenishable ? "Replenishable" : "Fixed principal"}`;
+          const planned = f.startDate > S.anchorDate;
+          const minimum = isSavings && f.basis === "Minimum monthly balance";
+          const schedules = ["First day of month", "Last day of month", "Day of month"];
+          if (!isSavings) schedules.push("At maturity");
+          const rulesSummary = [isSavings ? f.basis : "Daily balance", payoutLabel(f), interestLabel(f),
+            f.replenishable ? "Replenishable" : "Fixed principal", f.partialWithdrawal && "Partial withdrawal"].filter(Boolean).join(" · ");
 
           const body = `
             <div class="space-y-4">
               <div>
-                <div class="field-label">Instrument type</div>
+                <div class="field-label">Instrument type ${planned ? '<span class="ml-2 rounded-full bg-primary/20 px-2 py-1 text-xs text-ring">Planned</span>' : ""}</div>
                 <div role="group" aria-label="Instrument type" class="field-segments">
                   ${[
                     { id: "deposit", label: "Term Deposit" },
                     { id: "savings", label: "Savings" },
-                    { id: "planned", label: "Planned" },
                   ]
                     .map(
                       (k) => `
@@ -481,7 +642,7 @@
 
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div class="sm:col-span-2">
-                  <label for="inst-name" class="field-label">Name</label>
+                  <label for="inst-name" class="field-label">Name (optional)</label>
                   <input type="text" data-inst-field="name" id="inst-name" value="${Kit.escapeHtml(f.name)}" placeholder="e.g. Bank A Deposit" />
                 </div>
                 <div>
@@ -500,49 +661,31 @@
 
               <div class="grid grid-cols-2 gap-3">
                 <div>
-                  <label for="inst-nativeBalance" class="field-label">Balance (${f.currency})</label>
-                  <input type="number" data-inst-field="nativeBalance" id="inst-nativeBalance" value="${f.nativeBalance}" />
+                  <label for="inst-nativeBalance" class="field-label">${planned ? "Opening addition" : "Balance"} (${f.currency})</label>
+                  <input type="number" step="0.01" data-inst-field="nativeBalance" id="inst-nativeBalance" value="${f.nativeBalance}" />
+                  ${fieldError("nativeBalance")}
                 </div>
                 <div>
                   <label for="inst-ratePct" class="field-label">Annual rate (%)</label>
-                  <input type="number" step="0.1" data-inst-field="ratePct" id="inst-ratePct" value="${f.ratePct}" />
+                  <input type="number" step="any" data-inst-field="ratePct" id="inst-ratePct" value="${f.ratePct}" />
+                  ${fieldError("ratePct")}
                 </div>
               </div>
 
+              <div class="grid gap-3 sm:grid-cols-2">
+                ${dateField("startDate", "Start date")}
+                ${isSavings ? '<p class="self-end pb-2 text-xs text-muted-foreground">Perpetual account. No maturity date.</p>' : dateField("maturityIsoDate", "Maturity date")}
+              </div>
               <div>
-                <label for="inst-balanceAnchorDate" class="field-label">Balance anchor date</label>
-                <div class="flex items-center gap-2">
-                  <input type="text" data-inst-field="balanceAnchorDate" id="inst-balanceAnchorDate" value="${Kit.escapeHtml(f.balanceAnchorDate)}" class="flex-1" />
-                  <button type="button" aria-expanded="${m.showCalendar}" data-action="toggle-modal-calendar" class="${Kit.fieldButton}">
-                    ${Kit.icon("calendar", { size: 14 })}
-                    <span>${m.showCalendar ? "Hide" : "Pick"}</span>
-                  </button>
-                </div>
-                ${m.showCalendar ? renderMiniCalendar(f.balanceAnchorDate, "balanceAnchorDate") : ""}
+                ${dateField("balanceAnchorDate", "Balance anchor date", planned)}
+                ${planned ? `<p class="mt-1 text-xs text-muted-foreground">Locked to the start date. The opening balance takes effect on ${f.startDate}, plus any rollover received.</p>` : ""}
               </div>
-
-              ${
-                !isSavings
-                  ? `
-                    <div class="grid grid-cols-2 gap-3">
-                      <div>
-                        <label for="inst-startDate" class="field-label">Start date</label>
-                        <input type="text" data-inst-field="startDate" id="inst-startDate" value="${Kit.escapeHtml(f.startDate)}" />
-                      </div>
-                      <div>
-                        <label for="inst-maturityIsoDate" class="field-label">Maturity date</label>
-                        <input type="text" data-inst-field="maturityIsoDate" id="inst-maturityIsoDate" value="${Kit.escapeHtml(f.maturityIsoDate || "2027-06-30")}" />
-                      </div>
-                    </div>
-                  `
-                  : `<div class="rounded-xl border border-border/60 bg-surface-inset/70 px-3 py-2 text-xs text-muted-foreground">Savings accounts are perpetual with no fixed maturity date.</div>`
-              }
 
               <div class="space-y-4">
                 <button type="button" aria-expanded="${m.rulesExpanded}" data-action="toggle-rules-section" class="field-control flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left">
                   <div class="min-w-0">
                     <div class="text-[13px] font-semibold text-foreground">Payouts & Rules</div>
-                    <div class="mt-0.5 text-xs text-muted-foreground wrap-anywhere">${rulesSummary}</div>
+                    <div class="mt-0.5 text-xs text-muted-foreground wrap-anywhere">${Kit.escapeHtml(rulesSummary)}</div>
                   </div>
                   <span class="shrink-0 text-muted-foreground">
                     ${Kit.icon(m.rulesExpanded ? "chevronUp" : "chevronDown", { size: 16 })}
@@ -553,24 +696,25 @@
                   m.rulesExpanded
                     ? `
                       <div class="space-y-4">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          ${Kit.renderSelect({
-                            form: "inst", field: "payoutScheduleLabel",
-                            label: "Payout schedule", value: f.payoutScheduleLabel,
-                            options: ["Monthly payout", "Monthly capitalization", "At maturity", "Quarterly payout"],
-                          })}
-                          ${Kit.renderSelect({
-                            form: "inst", field: "accrualBasisLabel",
-                            label: "Accrual basis", value: f.accrualBasisLabel,
-                            options: ["ACT/365", "ACT/366", "Daily minimum balance"],
-                          })}
-                        </div>
-
-                        ${Kit.renderSelect({
-                          form: "inst", field: "routingLabel",
-                          label: "Interest routing", value: f.routingLabel,
-                          options: ["Interest -> Bank E", "Self-compounding hub", "Self-compounding", "Withdraw to idle cash"],
-                        })}
+                      <section class="space-y-2">
+                        <h3 class="text-sm font-semibold">How interest accrues</h3>
+                        ${isSavings ? Kit.renderSelect({ form: "inst", field: "basis", label: "Accrual basis", value: f.basis,
+                          options: ["Daily balance", "Minimum monthly balance"] }) : '<p class="text-sm text-muted-foreground">On the daily balance</p>'}
+                      </section>
+                      <section class="space-y-3">
+                        <h3 class="text-sm font-semibold">When interest is paid</h3>
+                        ${minimum ? '<p class="text-sm text-muted-foreground">Paid on the first day of each month for this accrual basis.</p>'
+                          : Kit.renderSelect({ form: "inst", field: "payout", label: "Payout schedule", value: f.payout, options: schedules })}
+                        ${f.payout === "Day of month" ? `<div>
+                          <label class="field-label" for="inst-payoutDay">Payout day (1-31)</label>
+                          <input type="number" id="inst-payoutDay" data-inst-field="payoutDay" value="${f.payoutDay || ""}" />
+                          ${fieldError("payoutDay")}
+                        </div>` : ""}
+                        ${Kit.renderSelect({ form: "inst", field: "interestRoute", label: "Interest routing",
+                          value: f.interestRoute, options: ["Capitalize", "Transfer", "Withdraw"] })}
+                        ${f.interestRoute === "Transfer" ? accountField("inst", "interestTargetId", "Interest recipient", transferTargets(f),
+                          "No other replenishable account in this currency. Choose another route or add an account.") : ""}
+                      </section>
 
                         <div class="grid gap-3 sm:grid-cols-2">
                           <button type="button" role="switch" aria-checked="${f.replenishable}" data-action="toggle-inst-bool" data-field="replenishable" class="field-control group flex items-center justify-between gap-2 px-3 py-1.5 text-left text-[13px] font-medium">
@@ -587,6 +731,8 @@
                     : ""
                 }
               </div>
+              ${isSavings ? "" : renderMaturity(f)}
+              ${deleteButton("instrument")}
             </div>
           `;
 
@@ -597,9 +743,8 @@
 
           return Kit.renderSheetModal({
             id: "instrument-sheet-modal",
-            title: isEdit ? `Edit ${f.name}` : "Add Instrument",
-            subtitle:
-              "Changes update the live Working Draft projection immediately",
+            title: isEdit ? `Edit ${f.name || "instrument"}` : "Add Instrument",
+            subtitle: "Changes apply to your Working Draft.",
             body,
             footer,
             closeAction: "close-modal",
@@ -607,62 +752,46 @@
           });
         };
 
+        const renderReconciliation = (inst, f) => {
+          const available = f.anchorDate === inst.balanceAnchorDate;
+          const hasActual = f.actualBalance !== "" && Number(f.actualBalance) >= 0;
+          const delta = Number(f.actualBalance) - inst.nativeBalance;
+          const color = delta === 0 ? "" : delta > 0 ? "text-positive" : "text-negative";
+          const notice = f.anchorDate < inst.balanceAnchorDate
+            ? `No comparison before the known balance on ${inst.balanceAnchorDate}. You can still enter the bank balance.`
+            : `This preview has a balance only for ${inst.balanceAnchorDate}. Later interest and transfers are unavailable.`;
+          return `
+              ${available ? "" : `<p role="status" class="rounded-xl bg-warning-muted p-3 text-sm text-warning">${notice}</p>`}
+              <dl class="space-y-3 border-b border-border-subtle pb-5 text-[13px] tabular-nums [&>div]:flex [&>div]:flex-wrap [&>div]:justify-between [&>div]:gap-2">
+                <div>
+                  <dt class="text-muted-foreground">Calculated on ${f.anchorDate}</dt>
+                  <dd class="figure">${available ? formatNativeBalance(inst.currency, inst.nativeBalance) : "Unavailable"}</dd>
+                </div>
+                <div>
+                  <dt class="text-muted-foreground">Actual bank balance</dt>
+                  <dd class="figure">${hasActual ? formatNativeBalance(inst.currency, Number(f.actualBalance)) : "Enter balance"}</dd>
+                </div>
+                ${available ? `<div class="border-t border-border/60 pt-2.5">
+                  <dt class="font-semibold">Difference</dt>
+                  <dd class="figure text-base ${hasActual ? color : "text-muted-foreground"}">${hasActual ? formatNativeBalance(inst.currency, delta, true) : "Pending"}</dd>
+                </div>` : ""}
+              </dl>`;
+        };
+
         const renderOverrideModal = () => {
           const m = state.modal;
-          if (!m || m.type !== "override") return "";
-          const inst = state.instruments.find((i) => i.id === m.instrumentId);
-          if (!inst) return "";
-
-          const calculated = inst.nativeBalance;
-          const actual = Number(m.actualBalance);
-          const validActual = Number.isFinite(actual) ? actual : calculated;
-          const delta = validActual - calculated;
-          const deltaColor =
-            delta > 0
-              ? "text-positive"
-              : delta < 0
-                ? "text-negative"
-                : "text-muted-foreground";
-
-          const fmtAmt = (val, signed) =>
-            inst.currency === "USD"
-              ? Kit.formatUsd(val, { decimals: 2, signed })
-              : Kit.formatRub(val, { decimals: 0, signed });
-
+          const inst = instrument(m.editingId);
+          const f = m.form;
           const body = `
             <div class="space-y-4">
-              <div class="space-y-3 border-b border-border-subtle pb-5 text-[13px] tabular-nums">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-muted-foreground">Calculated on ${Kit.escapeHtml(m.anchorDate)}</span>
-                  <span class="figure shrink-0 text-foreground-secondary">${fmtAmt(calculated, false)}</span>
-                </div>
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-muted-foreground">Actual bank balance</span>
-                  <span class="figure shrink-0 text-foreground">${fmtAmt(validActual, false)}</span>
-                </div>
-                <div class="flex items-center justify-between gap-2 border-t border-border/60 pt-2.5">
-                  <span class="font-semibold text-foreground">Reconciliation delta</span>
-                  <span class="figure shrink-0 text-base ${deltaColor}">${fmtAmt(delta, true)}</span>
-                </div>
-              </div>
-
+              <div id="reconciliation" class="space-y-3" aria-live="polite">${renderReconciliation(inst, f)}</div>
               <div>
                 <label for="override-actualBalance" class="field-label">Actual balance (${inst.currency})</label>
-                <input type="number" data-override-field="actualBalance" id="override-actualBalance" value="${m.actualBalance}" />
-                <p class="mt-1 text-xs text-muted-foreground">Replaces the simulated roll-forward balance from the selected date forward without adding a manual transaction ledger.</p>
+                <input type="number" step="0.01" data-override-field="actualBalance" id="override-actualBalance" value="${f.actualBalance}" />
+                ${fieldError("actualBalance")}
+                <p class="mt-1 text-xs text-muted-foreground">Replaces the calculated balance from this date forward.</p>
               </div>
-
-              <div>
-                <label for="override-anchorDate" class="field-label">New balance anchor date</label>
-                <div class="flex items-center gap-2">
-                  <input type="text" data-override-field="anchorDate" id="override-anchorDate" value="${Kit.escapeHtml(m.anchorDate)}" class="flex-1" />
-                  <button type="button" aria-expanded="${m.showCalendar}" data-action="toggle-modal-calendar" class="${Kit.fieldButton}">
-                    ${Kit.icon("calendar", { size: 14 })}
-                    <span>${m.showCalendar ? "Hide" : "Pick"}</span>
-                  </button>
-                </div>
-                ${m.showCalendar ? renderMiniCalendar(m.anchorDate, "overrideAnchorDate") : ""}
-              </div>
+              ${dateField("anchorDate", "New balance anchor date")}
             </div>
           `;
 
@@ -687,7 +816,9 @@
           if (!m || m.type !== "cashflow") return "";
           const f = m.form;
           const isEdit = Boolean(m.editingId);
-          const targets = getReplenishableInstruments();
+          const targets = state.instruments.filter((i) => canReceive(i, f.direction));
+          const account = flowAccount(f);
+          const recurring = f.schedule === "recurring";
 
           const body = `
             <div class="space-y-4">
@@ -700,40 +831,40 @@
               </div>
 
               <div>
-                <label for="cf-title" class="field-label">Rule label</label>
+                <label for="cf-title" class="field-label">Rule label (optional)</label>
                 <input type="text" data-cf-field="title" id="cf-title" value="${Kit.escapeHtml(f.title)}" placeholder="e.g. Monthly savings transfer" />
               </div>
 
-              <div class="grid grid-cols-2 gap-3">
-                <div>
-                  <div class="field-label">Cadence</div>
-                  <div role="group" aria-label="Cadence" class="field-segments">
-                    <button type="button" data-action="cf-field-btn" data-field="frequency" data-value="monthly" aria-pressed="${f.frequency === "monthly"}" class="${Kit.segment(f.frequency === "monthly")}">Monthly</button>
-                    <button type="button" data-action="cf-field-btn" data-field="frequency" data-value="one_off" aria-pressed="${f.frequency === "one_off"}" class="${Kit.segment(f.frequency === "one_off")}">One-off</button>
-                  </div>
-                </div>
-                <div>
-                  <label for="cf-amountAbs" class="field-label">Amount (RUB)</label>
-                  <input type="number" data-cf-field="amountAbs" id="cf-amountAbs" value="${f.amountAbs}" />
-                </div>
-              </div>
-
+              ${accountField("cf", "targetInstrumentId", "Account", targets, f.direction === "inflow"
+                ? "No account allows contributions. Enable replenishment on an instrument."
+                : "No account allows partial withdrawals. Edit an instrument to enable them.")}
               <div>
-                ${Kit.renderSelect({
-                  form: "cf", field: "targetInstrumentId",
-                  label: "Target replenishable instrument", value: f.targetInstrumentId,
-                  options: targets.map((t) => ({
-                    id: t.id,
-                    label: `${t.name} (${t.ratePct.toFixed(1)}%)`,
-                  })),
-                })}
-                <p class="mt-1 text-xs text-muted-foreground">Only instruments with the Replenishable capability can receive cash-flow rules.</p>
+                <label for="cf-amountAbs" class="field-label">Amount${account ? ` (${account.currency})` : ""}</label>
+                <input type="number" step="0.01" data-cf-field="amountAbs" id="cf-amountAbs" value="${f.amountAbs}" />
+                ${fieldError("amountAbs")}
               </div>
-
               <div>
-                <label for="cf-date" class="field-label">${f.frequency === "monthly" ? "Start date" : "Execution date"}</label>
-                <input type="text" data-cf-field="date" id="cf-date" value="${Kit.escapeHtml(f.date)}" />
+                <div class="field-label">Schedule</div>
+                <div role="group" aria-label="Schedule" class="field-segments">
+                  <button type="button" data-action="cf-field-btn" data-field="schedule" data-value="one_off" aria-pressed="${!recurring}" class="${Kit.segment(!recurring)}">One-off</button>
+                  <button type="button" data-action="cf-field-btn" data-field="schedule" data-value="recurring" aria-pressed="${recurring}" class="${Kit.segment(recurring)}">Recurring</button>
+                </div>
               </div>
+              ${recurring ? `
+                ${Kit.renderSelect({ form: "cf", field: "frequency", label: "Frequency", value: f.frequency,
+                  options: frequencies.map((label) => ({ id: label.toLowerCase(), label })) })}
+                <div class="grid gap-3 sm:grid-cols-2">
+                  ${dateField("date", "Start date")}
+                  ${dateField("endDate", "End date (optional)")}
+                </div>
+                ${usesDay(f.frequency) ? `<div>
+                  <label for="cf-dayOfMonth" class="field-label">Day of month (optional)</label>
+                  <input type="number" id="cf-dayOfMonth" data-cf-field="dayOfMonth" value="${f.dayOfMonth}" placeholder="1-31" />
+                  ${fieldError("dayOfMonth")}
+                  <p class="mt-1 text-xs text-muted-foreground">Defaults to the start day. Shorter months use their last day.</p>
+                </div>` : ""}
+              ` : dateField("date", "Execution date")}
+              ${deleteButton("rule")}
             </div>
           `;
 
@@ -745,7 +876,7 @@
           return Kit.renderSheetModal({
             id: "cashflow-sheet-modal",
             title: isEdit ? "Edit Cash Flow Rule" : "Add Cash Flow Rule",
-            subtitle: "Simulated automatically on every projection tick",
+            subtitle: "Plan a contribution or withdrawal in your Working Draft.",
             body,
             footer,
             closeAction: "close-modal",
@@ -790,33 +921,31 @@
         const render = () => {
           const summary = computePortfolioSummary();
           const draftBlock =
-            state.isDraftDirty && !state.isEmptyState
+            state.isDraftDirty
               ? `<div class="mb-5">${Kit.renderWorkingDraftBar({ compact: false })}</div>`
               : "";
 
           const filtered = getFilteredInstruments();
-          const listHtml =
-            filtered.length > 0
-              ? `<div class="divide-y divide-border-subtle">${filtered.map(renderInstrumentCard).join("")}</div>`
-              : `<div class="rounded-2xl bg-card p-8 text-center text-xs text-muted-foreground">No instruments match the current filter or search query.</div>`;
+          const listHtml = filtered.length
+            ? `<div class="divide-y divide-border-subtle">${filtered.map(renderInstrumentCard).join("")}</div>`
+            : `<div class="rounded-2xl bg-card p-8 text-center text-sm text-muted-foreground">
+                No instruments match your search or filters.
+                <button type="button" data-action="clear-filters" class="${Kit.secondary} mt-3">Clear filters</button>
+              </div>`;
 
-          const bodyContent = state.isEmptyState
-            ? `
-              ${renderHeader(summary)}
-              ${renderEmptyState()}
-            `
-            : `
+          const bodyContent = `
               ${renderHeader(summary)}
               ${draftBlock}
               <div class="space-y-5 lg:space-y-6">
                 ${renderSummaryStrip(summary)}
+              ${state.instruments.length ? `
                 <div class="grid items-start gap-8 pt-2 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-12">
                   <div class="@container min-w-0">
                     ${renderFilterBar()}
                     ${listHtml}
                   </div>
                   ${renderCashFlowsSection()}
-                </div>
+                </div>` : `${renderEmptyState()}${state.cashFlows.length ? renderCashFlowsSection() : ""}`}
               </div>
             `;
 
@@ -831,6 +960,11 @@
             modal: renderModal(),
             toast: state.toast,
           });
+          for (const key of Object.keys(state.modal?.errors || {})) {
+            const field = root.querySelector(`[data-inst-field="${key}"], [data-cf-field="${key}"], [data-override-field="${key}"], #date-${key}`);
+            field?.setAttribute("aria-invalid", "true");
+            field?.setAttribute("aria-describedby", "error-" + key);
+          }
         };
 
         let toastTimer = null;
@@ -844,12 +978,177 @@
           }, 2200);
         };
 
-        Kit.bindModalDismiss(() => {
-          if (state.modal) {
-            state.modal = null;
-            render();
+        const defaults = (kind) => {
+          const savings = kind === "savings";
+          return {
+            kind, basis: "Daily balance", payout: savings ? "First day of month" : "Last day of month",
+            interestRoute: savings ? "Capitalize" : "Withdraw", maturityAction: "leave_idle",
+            replenishable: savings, partialWithdrawal: savings,
+          };
+        };
+
+        const openEditor = (type, form, editingId) => {
+          clearTimeout(toastTimer);
+          state.toast = null;
+          state.modal = { type, editingId, form, initial: JSON.stringify(form), errors: {}, notices: {} };
+          render();
+        };
+
+        const confirmAction = (title, detail, label, apply) => {
+          const dialog = openOverlay(title, "m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl");
+          dialog.innerHTML = `<div class="space-y-4">
+            <h2>${Kit.escapeHtml(title)}</h2>
+            <p class="text-sm text-muted-foreground wrap-anywhere">${Kit.escapeHtml(detail)}</p>
+            <div class="flex flex-wrap justify-end gap-2">
+              <button type="button" class="${Kit.secondary}" data-cancel>Cancel</button>
+              <button type="button" class="${Kit.destructive}" data-confirm>${label}</button>
+            </div>
+          </div>`;
+          dialog.querySelector("[data-cancel]").onclick = () => dialog.close();
+          dialog.querySelector("[data-confirm]").onclick = () => { dialog.close(); apply(); };
+          dialog.showModal();
+        };
+        const closeEditor = () => {
+          const m = state.modal;
+          if (!m) return;
+          const close = () => { state.modal = null; render(); };
+          if (JSON.stringify(m.form) === m.initial) return close();
+          confirmAction("Discard changes?", "Your edits to this form will be lost.", "Discard", close);
+        };
+        Kit.bindModalDismiss(closeEditor);
+
+        const finishEdit = (message) => {
+          state.isDraftDirty = true;
+          state.modal = null;
+          showToast(message);
+        };
+
+        const deleteItem = () => {
+          const { type, editingId } = state.modal;
+          const isRule = type === "cashflow";
+          const list = isRule ? state.cashFlows : state.instruments;
+          const item = list.find((i) => i.id === editingId);
+          const references = state.cashFlows.filter((cf) => cf.targetInstrumentId === editingId).length;
+          const routes = state.instruments.filter((i) => i.interestTargetId === editingId || i.maturityTargetId === editingId).length;
+          const warning = references || routes
+            ? ` ${references} cash flow rules and ${routes} linked instruments will remain. Review their recipients before saving.` : "";
+          confirmAction(isRule ? "Delete cash flow rule?" : "Delete instrument?",
+            `Remove ${item.name || item.title || "this rule"} from your Working Draft?${warning}`, "Delete", () => {
+              list.splice(list.indexOf(item), 1);
+              finishEdit(isRule ? "Rule removed from draft" : "Instrument removed from draft");
+            });
+        };
+
+        const updateField = (field, value) => {
+          const m = state.modal;
+          const f = m.form;
+          const previous = f[field];
+          f[field] = value;
+          delete m.errors[field];
+          delete m.notices[field];
+          if (field === "kind" && value !== previous) Object.assign(f, defaults(value));
+          if (field === "basis" && value === "Minimum monthly balance") f.payout = "First day of month";
+          if (field === "direction" && f.targetInstrumentId && !flowAccount(f)) {
+            f.targetInstrumentId = "";
+            m.notices.targetInstrumentId = "Previous account cleared because it does not support this direction.";
           }
-        });
+          if (field === "currency" || field === "kind") {
+            if (f.interestTargetId && !transferTargets(f).some((i) => i.id === f.interestTargetId)) {
+              f.interestTargetId = "";
+              m.notices.interestTargetId = "Previous recipient cleared because it is not compatible with the new selection.";
+            }
+          }
+          if (["currency", "kind", "maturityAction", "maturityIsoDate"].includes(field) &&
+              f.maturityTargetId && !maturityTargets(f).some((i) => i.id === f.maturityTargetId)) {
+            f.maturityTargetId = "";
+            m.notices.maturityTargetId = "Previous recipient cleared because it is not compatible with the new selection.";
+          }
+          if (field === "startDate") {
+            if (value > S.anchorDate) f.balanceAnchorDate = value;
+            else if (previous > S.anchorDate) f.balanceAnchorDate = S.anchorDate;
+            if (f.maturityIsoDate <= value) {
+              const next = new Date(value + "T00:00:00Z");
+              next.setUTCMonth(next.getUTCMonth() + 7, 0);
+              next.setUTCDate(Math.min(next.getUTCDate(), Number(value.slice(8))));
+              f.maturityIsoDate = next.toISOString().slice(0, 10);
+              m.notices.maturityIsoDate = "Adjusted to stay after the start date.";
+            }
+          }
+          render();
+        };
+
+        const validNumber = (value) => value !== "" && Number.isFinite(Number(value)) && Number(value) >= 0;
+        const validDay = (day) => Number.isInteger(Number(day)) && day >= 1 && day <= 31;
+        const minAnchorDate = (Number(S.anchorDate.slice(0, 4)) - 10) + S.anchorDate.slice(4);
+        const anchorError = (i, date) => {
+          if (date < i.startDate || date > S.anchorDate || date < minAnchorDate) return `Choose a date from ${i.startDate > minAnchorDate ? i.startDate : minAnchorDate} through ${S.anchorDate}.`;
+          if (i.kind === "deposit" && i.maturityIsoDate && date > i.maturityIsoDate) return "Choose a date on or before maturity.";
+        };
+        const validate = (m) => {
+          const f = m.form;
+          const errors = {};
+          if (m.type === "override") {
+            if (!validNumber(f.actualBalance)) errors.actualBalance = "Enter a balance of zero or more.";
+            const error = anchorError(instrument(m.editingId), f.anchorDate);
+            if (error) errors.anchorDate = error;
+          } else if (m.type === "cashflow") {
+            if (!flowAccount(f)) errors.targetInstrumentId = "Choose an eligible account.";
+            if (!(Number(f.amountAbs) > 0)) errors.amountAbs = "Enter an amount above zero.";
+            if (f.schedule === "recurring") {
+              if (f.endDate && f.endDate < f.date) errors.endDate = "End date cannot precede the start.";
+              if (usesDay(f.frequency) && f.dayOfMonth && !validDay(f.dayOfMonth)) errors.dayOfMonth = "Enter a whole day from 1 to 31.";
+            }
+          } else {
+            if (!validNumber(f.nativeBalance)) errors.nativeBalance = "Enter a balance of zero or more.";
+            if (!validNumber(f.ratePct) || f.ratePct > 1000) errors.ratePct = "Enter a rate from 0 to 1000%.";
+            const error = anchorError(f, f.balanceAnchorDate);
+            if (f.startDate <= S.anchorDate && error) errors.balanceAnchorDate = error;
+            if (f.payout === "Day of month" && !validDay(f.payoutDay)) errors.payoutDay = "Enter a whole day from 1 to 31.";
+            if (f.interestRoute === "Transfer" && !transferTargets(f).some((i) => i.id === f.interestTargetId))
+              errors.interestTargetId = "Choose an eligible recipient.";
+            if (errors.payoutDay || errors.interestTargetId) m.rulesExpanded = true;
+            if (f.kind === "deposit") {
+              if (f.maturityIsoDate <= f.startDate) errors.maturityIsoDate = "Maturity must follow the start date.";
+              if (f.maturityAction !== "leave_idle" && !maturityTargets(f).some((i) => i.id === f.maturityTargetId))
+                errors.maturityTargetId = "Choose a compatible recipient.";
+              if (f.maturityAction === "rollover" && f.rolloverAmount && !(Number(f.rolloverAmount) > 0))
+                errors.rolloverAmount = "Enter a positive amount or leave blank for the full principal.";
+            }
+          }
+          m.errors = errors;
+          if (!Object.keys(errors).length) return true;
+          render();
+          document.querySelector('[role="alert"]')?.scrollIntoView?.({ block: "nearest" });
+          return false;
+        };
+
+        const saveInstrument = (m) => {
+          const f = m.form;
+          const balance = Number(f.nativeBalance);
+          const savings = f.kind === "savings";
+          const record = {
+            ...f, name: f.name.trim() || (savings ? "Savings account" : "Term deposit"),
+            ratePct: Number(f.ratePct), nativeBalance: balance,
+            balanceRub: f.currency === "USD" ? balance * S.fxUsdToRub : balance,
+            balanceLabel: formatNativeBalance(f.currency, balance),
+            monthlyYieldRub: computeMonthlyYieldRub(f.currency, balance, Number(f.ratePct)),
+            capabilities: { replenishable: f.replenishable, partialWithdrawal: f.partialWithdrawal },
+            maturityIsoDate: savings ? null : f.maturityIsoDate,
+            basis: savings ? f.basis : "Daily balance",
+            maturityAction: savings ? "perpetual" : f.maturityAction,
+            maturityTargetId: savings || f.maturityAction === "leave_idle" ? null : f.maturityTargetId,
+            interestTargetId: f.interestRoute === "Transfer" ? f.interestTargetId : null,
+            icon: savings ? "piggyBank" : "landmark",
+          };
+          saveRecord(state.instruments, record);
+        };
+
+        const saveRecord = (list, record) => {
+          const current = list.find((item) => item.id === state.modal.editingId);
+          if (current) Object.assign(current, record, { draftStatus: current.draftStatus || "edited" });
+          else list.push({ ...record, id: `item-${Date.now()}`, draftStatus: "new" });
+          finishEdit("Working Draft updated");
+        };
 
         document.addEventListener("input", (event) => {
           const target = event.target;
@@ -858,27 +1157,24 @@
             render();
             return;
           }
-          if (state.modal && state.modal.type === "instrument") {
-            const field = target.getAttribute("data-inst-field");
-            if (field) {
-              state.modal.form[field] = target.value;
-            }
-          } else if (state.modal && state.modal.type === "override") {
-            const field = target.getAttribute("data-override-field");
-            if (field) {
-              state.modal[field] = target.value;
-              render();
-            }
-          } else if (state.modal && state.modal.type === "cashflow") {
-            const field = target.getAttribute("data-cf-field");
-            if (field) {
-              state.modal.form[field] = target.value;
-            }
+          if (!state.modal) return;
+          const field = target.dataset.instField || target.dataset.cfField || target.dataset.overrideField;
+          if (!field) return;
+          if (target.tagName === "SELECT") return updateField(field, target.value);
+          const { form, editingId, errors } = state.modal;
+          form[field] = target.value;
+          if (errors[field]) {
+            delete errors[field];
+            document.getElementById("error-" + field)?.remove();
+            target.removeAttribute("aria-invalid");
+            target.removeAttribute("aria-describedby");
           }
-        });
-
-        document.addEventListener("change", (event) => {
-          if (event.target.matches("select[data-inst-field]")) render();
+          if (field === "actualBalance") {
+            document.getElementById("reconciliation").innerHTML = renderReconciliation(instrument(editingId), form);
+          }
+          if (field === "rolloverAmount") {
+            document.getElementById("maturity-summary").textContent = maturityLabel(form) + " · " + form.maturityIsoDate;
+          }
         });
 
         document.addEventListener("click", (event) => {
@@ -893,295 +1189,102 @@
             render();
           } else if (action === "toggle-draft") {
             state.isDraftDirty = !state.isDraftDirty;
+            state.demoDraft = state.isDraftDirty;
             render();
           } else if (action === "toggle-empty") {
+            if (!state.isEmptyState) {
+              beforeEmpty = { instruments: state.instruments, cashFlows: state.cashFlows, isDraftDirty: state.isDraftDirty, baseline };
+              baseline = { instruments: [], cashFlows: [] };
+              Object.assign(state, clone(baseline), { isDraftDirty: false });
+            } else {
+              baseline = beforeEmpty.baseline;
+              state.instruments = beforeEmpty.instruments;
+              state.cashFlows = beforeEmpty.cashFlows;
+              state.isDraftDirty = beforeEmpty.isDraftDirty;
+            }
             state.isEmptyState = !state.isEmptyState;
-            state.modal = null;
+            state.filter = "all";
+            state.searchQuery = "";
             render();
           } else if (action === "revert-draft") {
-            state.instruments = clone(S.instruments);
-            state.plannedInstruments = clone(S.plannedInstruments);
-            state.cashFlows = clone(S.cashFlows);
-            state.isDraftDirty = false;
-            showToast("Reverted to saved baseline");
+            Object.assign(state, clone(baseline), { isDraftDirty: false, demoDraft: false });
+            showToast("Reverted to preview baseline");
           } else if (action === "save-draft") {
-            state.instruments.forEach((i) => {
-              i.draftStatus = null;
-            });
-            state.plannedInstruments.forEach((i) => {
-              i.draftStatus = null;
-            });
-            state.cashFlows.forEach((c) => {
-              c.draftStatus = null;
-            });
+            const { instruments, cashFlows } = state;
+            [...instruments, ...cashFlows].forEach((item) => { item.draftStatus = null; });
+            baseline = clone({ instruments, cashFlows });
             state.isDraftDirty = false;
-            showToast("Baseline saved");
+            state.demoDraft = false;
+            showToast("Baseline saved for this preview only");
+          } else if (action === "clear-filters") {
+            state.filter = "all";
+            state.searchQuery = "";
+            render();
           } else if (action === "set-filter") {
             state.filter = value;
             render();
           } else if (action === "close-modal") {
-            state.modal = null;
-            render();
-          } else if (action === "open-add-instrument") {
-            state.modal = {
-              type: "instrument",
-              editingId: null,
-              rulesExpanded: false,
-              showCalendar: false,
-              form: {
-                kind: "deposit",
-                name: "",
-                currency: "RUB",
-                nativeBalance: 500000,
-                ratePct: 12.0,
-                balanceAnchorDate: S.anchorDate,
-                startDate: S.anchorDate,
-                maturityIsoDate: "2027-10-01",
-                payoutScheduleLabel: "Monthly payout",
-                accrualBasisLabel: "ACT/365",
-                routingLabel: "Interest -> Bank E",
-                replenishable: false,
-                partialWithdrawal: false,
-              },
-            };
-            render();
-          } else if (action === "open-edit-instrument") {
-            const inst = getAllInstruments().find((i) => i.id === id);
-            if (!inst) return;
-            state.modal = {
-              type: "instrument",
-              editingId: inst.id,
-              rulesExpanded: false,
-              showCalendar: false,
-              form: {
-                kind: inst.kind,
-                name: inst.name,
-                currency: inst.currency,
-                nativeBalance: inst.nativeBalance,
-                ratePct: inst.ratePct,
-                balanceAnchorDate: inst.balanceAnchorDate,
-                startDate: inst.startDate,
-                maturityIsoDate: inst.maturityIsoDate || "",
-                payoutScheduleLabel: inst.payoutScheduleLabel,
-                accrualBasisLabel: inst.accrualBasisLabel,
-                routingLabel: inst.routingLabel,
-                replenishable: Boolean(
-                  inst.capabilities && inst.capabilities.replenishable,
-                ),
-                partialWithdrawal: Boolean(
-                  inst.capabilities && inst.capabilities.partialWithdrawal,
-                ),
-              },
-            };
-            render();
-          } else if (action === "inst-field-btn" && state.modal) {
-            const field = target.getAttribute("data-field");
-            state.modal.form[field] = value;
-            if (field === "kind" && value === "savings") {
-              state.modal.form.replenishable = true;
-              state.modal.form.partialWithdrawal = true;
-              state.modal.form.payoutScheduleLabel = "Monthly capitalization";
-              state.modal.form.routingLabel = "Self-compounding hub";
-            }
-            render();
-          } else if (action === "toggle-inst-bool" && state.modal) {
-            const field = target.getAttribute("data-field");
-            state.modal.form[field] = !state.modal.form[field];
-            render();
-          } else if (action === "toggle-rules-section" && state.modal) {
+            closeEditor();
+          } else if (action === "delete-item") {
+            deleteItem();
+          } else if (action === "open-calendar") {
+            openCalendar(target);
+          } else if (action === "clear-end") {
+            updateField("endDate", "");
+          } else if (action === "open-add-instrument" || action === "open-edit-instrument") {
+            const i = instrument(id);
+            openEditor("instrument", {
+              ...defaults("deposit"), name: "", currency: S.displayCurrency, nativeBalance: "", ratePct: "",
+              startDate: S.anchorDate, balanceAnchorDate: S.anchorDate,
+              ...i, ...i?.capabilities, maturityIsoDate: i?.maturityIsoDate || "2027-04-01",
+            }, id);
+          } else if (action === "inst-field-btn" || action === "cf-field-btn") {
+            updateField(target.dataset.field, value);
+          } else if (action === "toggle-inst-bool") {
+            updateField(target.dataset.field, !state.modal.form[target.dataset.field]);
+          } else if (action === "toggle-rules-section") {
             state.modal.rulesExpanded = !state.modal.rulesExpanded;
             render();
-          } else if (action === "toggle-modal-calendar" && state.modal) {
-            state.modal.showCalendar = !state.modal.showCalendar;
-            render();
-          } else if (action === "pick-calendar-date" && state.modal) {
-            const field = target.getAttribute("data-field");
-            const picked = target.getAttribute("data-date");
-            if (field === "overrideAnchorDate") {
-              state.modal.anchorDate = picked;
-            } else if (state.modal.form) {
-              state.modal.form[field] = picked;
-            }
-            state.modal.showCalendar = false;
-            render();
-          } else if (action === "save-instrument" && state.modal) {
-            const f = state.modal.form;
-            const bal = Math.max(0, Number(f.nativeBalance) || 0);
-            const rate = Math.max(0, Number(f.ratePct) || 0);
-            const balRub = f.currency === "USD" ? bal * S.fxUsdToRub : bal;
-            const payload = {
-              id: state.modal.editingId || `inst-${Date.now()}`,
-              code: (f.name || "NI").slice(0, 2).toUpperCase(),
-              name: f.name.trim() || "New Instrument",
-              kind: f.kind,
-              kindLabel:
-                f.kind === "savings"
-                  ? "Perpetual · Daily"
-                  : f.kind === "planned"
-                    ? "Planned Rollover"
-                    : "Term Deposit",
-              currency: f.currency,
-              nativeBalance: bal,
-              balanceRub: balRub,
-              balanceLabel: formatNativeBalance(f.currency, bal),
-              balanceAnchorDate: f.balanceAnchorDate || S.anchorDate,
-              startDate: f.startDate || S.anchorDate,
-              maturityIsoDate:
-                f.kind === "savings" ? null : f.maturityIsoDate || "2027-10-01",
-              maturityDate:
-                f.kind === "savings"
-                  ? "Perpetual"
-                  : f.maturityIsoDate || "2027-10-01",
-              ratePct: rate,
-              routingLabel: f.routingLabel,
-              payoutScheduleLabel: f.payoutScheduleLabel,
-              accrualBasisLabel: f.accrualBasisLabel,
-              capabilities: {
-                replenishable: f.replenishable,
-                partialWithdrawal: f.partialWithdrawal,
-              },
-              monthlyYieldRub: computeMonthlyYieldRub(f.currency, bal, rate),
-              draftStatus: state.modal.editingId ? "edited" : "new",
-              icon:
-                f.kind === "savings"
-                  ? "piggyBank"
-                  : f.kind === "planned"
-                    ? "refreshCw"
-                    : f.currency === "USD"
-                      ? "dollarSign"
-                      : "landmark",
-            };
-
-            if (state.modal.editingId) {
-              const idxA = state.instruments.findIndex(
-                (i) => i.id === state.modal.editingId,
-              );
-              const idxP = state.plannedInstruments.findIndex(
-                (i) => i.id === state.modal.editingId,
-              );
-              if (idxA >= 0) state.instruments[idxA] = payload;
-              else if (idxP >= 0) state.plannedInstruments[idxP] = payload;
-            } else if (payload.kind === "planned") {
-              state.plannedInstruments.push(payload);
-            } else {
-              state.instruments.push(payload);
-            }
-
-            state.isEmptyState = false;
-            state.isDraftDirty = true;
-            state.modal = null;
-            showToast(`${payload.name} saved to Working Draft`);
+          } else if (action === "save-instrument" && validate(state.modal)) {
+            saveInstrument(state.modal);
           } else if (action === "open-override") {
-            const inst = state.instruments.find((i) => i.id === id);
-            if (!inst) return;
-            state.modal = {
-              type: "override",
-              instrumentId: inst.id,
-              actualBalance:
-                inst.nativeBalance + (inst.currency === "USD" ? 120 : 12500),
-              anchorDate: inst.balanceAnchorDate,
-              showCalendar: false,
-            };
-            render();
-          } else if (action === "save-override" && state.modal) {
-            const inst = state.instruments.find(
-              (i) => i.id === state.modal.instrumentId,
-            );
-            if (inst) {
-              const nextBal = Math.max(
-                0,
-                Number(state.modal.actualBalance) || 0,
-              );
-              inst.nativeBalance = nextBal;
-              inst.balanceRub =
-                inst.currency === "USD" ? nextBal * S.fxUsdToRub : nextBal;
-              inst.balanceLabel = formatNativeBalance(inst.currency, nextBal);
-              inst.balanceAnchorDate = state.modal.anchorDate || S.anchorDate;
-              inst.monthlyYieldRub = computeMonthlyYieldRub(
-                inst.currency,
-                nextBal,
-                inst.ratePct,
-              );
-              inst.draftStatus = "edited";
-              state.isDraftDirty = true;
-            }
-            state.modal = null;
-            showToast("Balance override applied to Working Draft");
-          } else if (action === "open-add-cashflow") {
-            const targets = getReplenishableInstruments();
-            const firstTarget = targets[0] || state.instruments[0];
-            state.modal = {
-              type: "cashflow",
-              editingId: null,
-              form: {
-                direction: "inflow",
-                title: "",
-                frequency: "monthly",
-                amountAbs: 25000,
-                targetInstrumentId: firstTarget ? firstTarget.id : "bank-e",
-                date: S.anchorDate,
-              },
-            };
-            render();
-          } else if (action === "open-edit-cashflow") {
-            const cf = state.cashFlows.find((c) => c.id === id);
-            if (!cf) return;
-            state.modal = {
-              type: "cashflow",
-              editingId: cf.id,
-              form: {
-                direction: cf.direction,
-                title: cf.title,
-                frequency: cf.frequency,
-                amountAbs: Math.abs(cf.amountRub),
-                targetInstrumentId: cf.targetInstrumentId,
-                date: cf.date,
-              },
-            };
-            render();
-          } else if (action === "cf-field-btn" && state.modal) {
-            const field = target.getAttribute("data-field");
-            state.modal.form[field] = value;
-            render();
-          } else if (action === "save-cashflow" && state.modal) {
+            openEditor("override", { actualBalance: "", anchorDate: S.anchorDate }, id);
+          } else if (action === "save-override" && validate(state.modal)) {
+            const { editingId, form } = state.modal;
+            const i = instrument(editingId);
+            saveInstrument({ form: { ...i, ...i.capabilities, nativeBalance: form.actualBalance, balanceAnchorDate: form.anchorDate } });
+          } else if (action === "open-add-cashflow" || action === "open-edit-cashflow") {
+            const cf = state.cashFlows.find((item) => item.id === id);
+            const single = cf?.frequency === "one_off";
+            openEditor("cashflow", {
+              direction: cf?.direction || "inflow", title: cf?.title || "",
+              schedule: single ? "one_off" : "recurring", frequency: single ? "monthly" : cf?.frequency || "monthly",
+              amountAbs: cf ? Math.abs(cf.amount) : "", targetInstrumentId: cf?.targetInstrumentId || "",
+              date: cf?.date || S.anchorDate, endDate: cf?.endDate || "", dayOfMonth: cf?.dayOfMonth || "",
+            }, id);
+          } else if (action === "save-cashflow" && validate(state.modal)) {
             const f = state.modal.form;
-            const absAmt = Math.max(0, Number(f.amountAbs) || 0);
-            const signedAmt = f.direction === "outflow" ? -absAmt : absAmt;
-            const targetInst = state.instruments.find(
-              (i) => i.id === f.targetInstrumentId,
-            );
-            const payload = {
-              id: state.modal.editingId || `cf-${Date.now()}`,
-              title: f.title.trim() || "Cash Flow Rule",
-              frequency: f.frequency,
-              frequencyLabel:
-                f.frequency === "monthly" ? "Monthly" : `One-off · ${Kit.escapeHtml(f.date)}`,
-              date: f.date || S.anchorDate,
-              amountRub: signedAmt,
-              direction: f.direction,
-              targetInstrumentId: f.targetInstrumentId,
-              targetLabel: targetInst
-                ? targetInst.name
-                : "Bank E Savings Account",
-              draftStatus: state.modal.editingId ? "edited" : "new",
-            };
-
-            if (state.modal.editingId) {
-              const idx = state.cashFlows.findIndex(
-                (c) => c.id === state.modal.editingId,
-              );
-              if (idx >= 0) state.cashFlows[idx] = payload;
-            } else {
-              state.cashFlows.push(payload);
-            }
-
-            state.isDraftDirty = true;
-            state.modal = null;
-            showToast("Cash-flow rule updated in Working Draft");
+            const frequency = f.schedule === "recurring" ? f.frequency : "one_off";
+            saveRecord(state.cashFlows, {
+              title: f.title.trim(), direction: f.direction, targetInstrumentId: f.targetInstrumentId,
+              amount: Number(f.amountAbs) * (f.direction === "inflow" ? 1 : -1),
+              date: f.date, endDate: frequency === "one_off" ? "" : f.endDate,
+              frequency, frequencyLabel: frequencies.find((label) => label.toLowerCase() === frequency),
+              dayOfMonth: usesDay(frequency) ? f.dayOfMonth : "",
+            });
           }
         });
 
         render();
+        const entry = new URLSearchParams(location.search).get("action");
+        if (entry === "deposit" || entry === "cashflow") {
+          document.querySelector(entry === "deposit" ? '[data-action="open-add-instrument"]' : '[data-action="open-add-cashflow"]').click();
+        } else if (entry === "search") {
+          document.getElementById("portfolio-search-input").focus();
+        } else if (entry === "override") {
+          showToast("Choose Override on an active instrument");
+          document.querySelector('[data-action="open-override"]')?.focus();
+        }
       })();
     </script>
   </body>

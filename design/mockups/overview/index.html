@@ -181,7 +181,7 @@
             (m) => m.daysUntil <= maxDays,
           );
           const unrolledMaturities = S.maturities.filter(
-            (m) => m.status === "action_needed",
+            (m) => m.status === "action_needed" && m.daysUntil >= 0 && m.daysUntil <= 30,
           );
           const unrolledPrincipalRub = unrolledMaturities.reduce(
             (sum, m) => sum + m.principalRub,
@@ -223,12 +223,12 @@
           scenario: S,
           subtitle: state.isEmptyState ? "Simulator-first portfolio forecast" : `<span class="max-[360px]:sr-only">Forecast · </span>${computed.rangeLabel.replace(" - ", " – ").replace(/ (\d{4})/g, "\u00a0$1")}`,
           actions: `
-            <a href="../portfolio/index.html" class="${Kit.iconButton} bg-glass-control" aria-label="Search portfolio">
+            <a href="../portfolio/index.html?action=search" class="${Kit.iconButton} bg-glass-control" aria-label="Search portfolio">
               ${Kit.icon("search", { size: 19 })}
             </a>
             <a href="../maturities/index.html" class="relative ${Kit.iconButton} bg-glass-control" aria-label="Upcoming maturities">
               ${Kit.icon("bell", { size: 19 })}
-              ${!state.isEmptyState && computed.unrolledMaturities.length ? '<span class="absolute right-2.5 top-2 size-2 rounded-full bg-primary"></span>' : ""}
+              ${!state.isEmptyState && (S.idleCapitalRub > 0 || computed.unrolledMaturities.length) ? '<span class="absolute right-2.5 top-2 size-2 rounded-full bg-primary"></span>' : ""}
             </a>`,
         });
 
@@ -327,24 +327,24 @@
 
         const renderActions = () => {
           const actions = [
-            { id: "Add Deposit", iconName: "plus" },
-            { id: "Cash Flow", iconName: "arrowLeftRight" },
-            { id: "Override", iconName: "sliders" },
-            { id: "Rollover", iconName: "refreshCw" },
+            { id: "Add Deposit", iconName: "plus", href: "../portfolio/index.html?action=deposit" },
+            { id: "Cash Flow", iconName: "arrowLeftRight", href: "../portfolio/index.html?action=cashflow" },
+            { id: "Override", iconName: "sliders", href: "../portfolio/index.html?action=override" },
+            { id: "Rollover", iconName: "refreshCw", href: "../maturities/index.html" },
           ];
           return `
             <section aria-label="Quick actions">
               <h2 class="mb-3 hidden lg:block">Quick actions</h2>
               <div class="grid grid-cols-4 items-stretch gap-1 sm:gap-3 lg:grid-cols-1 lg:gap-1">
-                ${actions.map(({id, iconName}, index) => `
-                  <button type="button" data-action="hero-action" data-label="${id}"
+                ${actions.map(({id, iconName, href}, index) => `
+                  <a href="${href}"
                     class="group flex flex-col items-center justify-start gap-2 rounded-xl py-1 text-xs leading-tight font-medium max-[360px]:text-[11px] sm:text-sm lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 ${index === 0 ? 'lg:mb-1.5 lg:bg-primary lg:text-[15px] lg:font-bold lg:text-primary-foreground lg:hover:bg-ring' : 'lg:hover:bg-secondary'}">
                     <span class="grid size-11 place-items-center rounded-full lg:size-8 ${index === 0 ? 'bg-primary text-primary-foreground lg:bg-transparent' : 'bg-secondary text-foreground-secondary group-hover:text-ring'}">
                       ${Kit.icon(iconName, { size: 18 })}
                     </span>
                     ${id}
                     ${index > 0 ? Kit.icon("chevronRight", { size: 16, className: "ml-auto hidden text-subtle-foreground lg:block" }) : ""}
-                  </button>`).join("")}
+                  </a>`).join("")}
               </div>
             </section>`;
         };
@@ -1064,28 +1064,6 @@
           `;
         };
 
-        const renderMicroSparkline = (values, trendColor) => {
-          const w = 44;
-          const h = 18;
-          const min = Math.min(...values);
-          const max = Math.max(...values);
-          const span = Math.max(max - min, 1);
-          const points = values
-            .map((v, i) => {
-              const x = (i / (values.length - 1)) * (w - 2) + 1;
-              const y = h - 2 - ((v - min) / span) * (h - 4);
-              return `${x.toFixed(1)},${y.toFixed(1)}`;
-            })
-            .join(" ");
-          const stroke =
-            trendColor === "positive"
-              ? "var(--token-positive)"
-              : trendColor === "negative"
-                ? "var(--token-negative)"
-                : "var(--token-chart-nominal)";
-          return `<svg viewBox="0 0 ${w} ${h}" class="h-4.5 w-11 shrink-0" aria-hidden="true"><polyline fill="none" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" points="${points}" /></svg>`;
-        };
-
         const renderInstruments = () => {
           const filters = [
             { id: "all", label: "All" },
@@ -1126,8 +1104,8 @@
                     const showDraft = state.isDraftDirty && inst.draftStatus;
                     return `
                       <div class="py-3 first:pt-1 last:pb-1 ${showDraft ? "rounded-xl bg-warning-muted/40 px-2.5 my-1 border border-warning/25" : ""}">
-                        <div class="flex flex-wrap items-center justify-between gap-2.5">
-                          <div class="flex min-w-0 items-center gap-3">
+                        <div class="flex items-center justify-between gap-3">
+                          <div class="flex min-w-0 flex-1 items-center gap-3">
                             <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-secondary text-foreground-secondary">
                               ${Kit.icon(inst.icon, { size: 16 })}
                             </div>
@@ -1140,8 +1118,8 @@
                             </div>
                           </div>
 
-                          <div class="flex shrink-0 items-center gap-2.5">
-                            <span class="hidden md:max-lg:inline-flex xl:inline-flex">${renderMicroSparkline(inst.sparkline, inst.trendColor)}</span>
+                          <div class="flex shrink-0 items-center gap-2 sm:gap-3">
+                            <span class="max-[359px]:hidden">${Kit.renderMicroSparkline(inst)}</span>
                             <div class="text-right tabular-nums">
                               <div class="figure text-[15px] text-foreground">${inst.balanceLabel}</div>
                               <div class="figure text-xs text-positive">+${Kit.formatRub(inst.monthlyYieldRub)}/mo</div>
@@ -1381,10 +1359,10 @@
             render();
           } else if (action === "revert-draft") {
             state.isDraftDirty = false;
-            showToast("Reverted to saved baseline");
+            showToast("Draft preview cleared");
           } else if (action === "save-draft") {
             state.isDraftDirty = false;
-            showToast("Baseline saved");
+            showToast("Saved state preview only");
           } else if (action === "open-yield-modal") {
             state.yieldModalOpen = true;
             render();
@@ -1413,13 +1391,6 @@
           } else if (action === "set-filter") {
             state.instrumentFilter = value;
             render();
-          } else if (action === "hero-action") {
-            state.isDraftDirty = true;
-            showToast(
-              `${target.getAttribute("data-label")} opened (Working Draft active)`,
-            );
-          } else if (action === "quick-toast") {
-            showToast(target.getAttribute("data-label"));
           }
         });
 
