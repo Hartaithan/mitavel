@@ -17,6 +17,7 @@ import { createInitialInstrumentFormState } from "@/features/instrument-editor/u
 import { isInstrumentDraftDirty } from "@/features/instrument-editor/utils/instrument-form-equality";
 import { parseSavingsPayout } from "@/features/instrument-editor/utils/instrument-form-field-parsers";
 import {
+  buildTargetInstrumentOptions,
   formatInstrumentRulesSummary,
   getPayoutScheduleOptions,
   hasDependentFormError,
@@ -38,7 +39,6 @@ import {
 } from "@/features/instrument-editor/utils/instrument-form-transitions";
 import { validateInstrumentForm } from "@/features/instrument-editor/utils/instrument-form-validation";
 import { isPlannedFormDraft } from "@/features/instrument-editor/utils/instrument-predicates";
-import { buildInstrumentSelectOptions } from "@/features/portfolio/utils/instrument-labels";
 import * as engineValidation from "@/features/projection-engine/engine/validation";
 import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
 import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";
@@ -1323,22 +1323,22 @@ describe("instrument-form-helpers", () => {
       currency: "RUB",
     });
     expect(
-      buildInstrumentSelectOptions(enI18n, [savTarget, unnamedSavings]).items,
+      buildTargetInstrumentOptions(enI18n, [savTarget, unnamedSavings]).items,
     ).toEqual([
       { kind: "label", value: "sav-target", label: "Main Savings (RUB)" },
       {
         kind: "label",
         value: "sav-unnamed",
-        label: `${enI18n.t("portfolio.card.unnamed.savingsAccount")} (RUB)`,
+        label: "Unnamed Savings Account (RUB)",
       },
     ]);
     expect(
-      buildInstrumentSelectOptions(ruI18n, [unnamedSavings]).items,
+      buildTargetInstrumentOptions(ruI18n, [unnamedSavings]).items,
     ).toEqual([
       {
         kind: "label",
         value: "sav-unnamed",
-        label: `${ruI18n.t("portfolio.card.unnamed.savingsAccount")} (RUB)`,
+        label: "Накопительный счет без названия (RUB)",
       },
     ]);
   });

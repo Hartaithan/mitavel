@@ -19,11 +19,11 @@ import {
   INTEREST_ROUTING_OPTIONS,
 } from "@/features/instrument-editor/constants/instrument-form";
 import {
+  buildTargetInstrumentOptions,
   formatInstrumentRulesSummary,
   getPayoutScheduleOptions,
 } from "@/features/instrument-editor/utils/instrument-form-helpers";
 import { getCompatibleRoutingTargets } from "@/features/instrument-editor/utils/instrument-form-targets";
-import { buildInstrumentSelectOptions } from "@/features/portfolio/utils/instrument-labels";
 import { useInstruments } from "@/hooks/use-portfolio";
 import { useI18n, useT } from "@/i18n/hooks";
 import {
@@ -187,7 +187,7 @@ const RoutingTargetField: FC<FieldLayoutProps> = ({ className }) => {
   );
   const { setField } = useInstrumentFormActions();
 
-  const targetOptions = buildInstrumentSelectOptions(
+  const targetOptions = buildTargetInstrumentOptions(
     i18n,
     getCompatibleRoutingTargets({ instruments, currentId: id, currency }),
   );

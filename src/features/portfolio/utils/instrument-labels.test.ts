@@ -1,5 +1,4 @@
 import {
-  buildInstrumentSelectOptions,
   formatAccrualBasisLabel,
   formatInstrumentBadgeLabel,
   formatInstrumentDisplayName,
@@ -111,7 +110,7 @@ describe("instrument label formatters", () => {
     ]);
   });
 
-  it("formats select option labels and builds labeled select option collections", () => {
+  it("formats select option labels", () => {
     expect(formatInstrumentOptionLabel(enI18n, NAMED_DEPOSIT)).toBe(
       "Bank A Deposit (RUB)",
     );
@@ -121,37 +120,6 @@ describe("instrument label formatters", () => {
     expect(formatInstrumentOptionLabel(ruI18n, UNNAMED_SAVINGS)).toBe(
       "Накопительный счет без названия (USD)",
     );
-
-    const enOptions = buildInstrumentSelectOptions(enI18n, [
-      NAMED_DEPOSIT,
-      UNNAMED_SAVINGS,
-    ]);
-    expect(enOptions.items).toEqual([
-      {
-        kind: "label",
-        value: NAMED_DEPOSIT.id,
-        label: "Bank A Deposit (RUB)",
-      },
-      {
-        kind: "label",
-        value: UNNAMED_SAVINGS.id,
-        label: "Unnamed Savings Account (USD)",
-      },
-    ]);
-    expect(enOptions.getSelected(NAMED_DEPOSIT.id)).toEqual({
-      kind: "label",
-      value: NAMED_DEPOSIT.id,
-      label: "Bank A Deposit (RUB)",
-    });
-
-    const ruOptions = buildInstrumentSelectOptions(ruI18n, [UNNAMED_SAVINGS]);
-    expect(ruOptions.items).toEqual([
-      {
-        kind: "label",
-        value: UNNAMED_SAVINGS.id,
-        label: "Накопительный счет без названия (USD)",
-      },
-    ]);
   });
 
   it("formats badge labels across lifecycle statuses and instrument kinds", () => {

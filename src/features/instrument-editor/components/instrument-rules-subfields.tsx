@@ -14,11 +14,11 @@ import {
 } from "@/features/instrument-editor/components/instrument-form-store-context";
 import { MATURITY_ACTION_OPTIONS } from "@/features/instrument-editor/constants/instrument-form";
 import type { GetCompatibleMaturityTargetsParams } from "@/features/instrument-editor/models/instrument-form";
+import { buildTargetInstrumentOptions } from "@/features/instrument-editor/utils/instrument-form-helpers";
 import {
   getCompatibleMaturityTransferTargets,
   getCompatibleRolloverTargets,
 } from "@/features/instrument-editor/utils/instrument-form-targets";
-import { buildInstrumentSelectOptions } from "@/features/portfolio/utils/instrument-labels";
 import type { InstrumentId } from "@/features/projection-engine/models/instrument";
 import type { MaturityActionKind } from "@/features/projection-engine/models/maturity";
 import { useInstruments } from "@/hooks/use-portfolio";
@@ -46,13 +46,13 @@ const resolveMaturityTargetOptions = (
   params: GetCompatibleMaturityTargetsParams,
 ): SelectOptionCollection<InstrumentId> => {
   if (actionKind === "rollover") {
-    return buildInstrumentSelectOptions(
+    return buildTargetInstrumentOptions(
       i18n,
       getCompatibleRolloverTargets(params),
     );
   }
   if (actionKind === "transfer") {
-    return buildInstrumentSelectOptions(
+    return buildTargetInstrumentOptions(
       i18n,
       getCompatibleMaturityTransferTargets(params),
     );

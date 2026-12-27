@@ -13,12 +13,13 @@ import { FormSegmentedField } from "@/features/form/components/form-segmented-fi
 import { FormSelectField } from "@/features/form/components/form-select-field";
 import { FormTextField } from "@/features/form/components/form-text-field";
 import { getFormErrorKey } from "@/features/form/utils/form-error";
+import { createSelectOptions } from "@/features/form/utils/select-options";
 import type { CashFlowTargetIssueKind } from "@/features/portfolio/models/portfolio";
 import {
   evaluateCashFlowTarget,
   getEligibleCashFlowTargets,
 } from "@/features/portfolio/utils/cash-flow-targets";
-import { buildInstrumentSelectOptions } from "@/features/portfolio/utils/instrument-labels";
+import { formatInstrumentOptionLabel } from "@/features/portfolio/utils/instrument-labels";
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type { CashFlowDirection } from "@/features/projection-engine/models/cash-flow";
 import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";
@@ -200,7 +201,12 @@ const TargetInstrumentField: FC = () => {
     direction,
     calculationAnchorDate,
   });
-  const targetOptions = buildInstrumentSelectOptions(i18n, eligibleTargets);
+  const targetOptions = createSelectOptions(
+    eligibleTargets.map((item) => ({
+      value: item.id,
+      label: formatInstrumentOptionLabel(i18n, item),
+    })),
+  );
 
   const selectedInstrument = useSelectedTargetInstrument();
   const existingTargetIssue = resolveExistingTargetIssue({

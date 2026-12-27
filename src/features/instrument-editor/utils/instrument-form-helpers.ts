@@ -1,5 +1,6 @@
 import type { SelectOptionCollection } from "@/features/form/models/select";
 import { parsePositiveIntInput } from "@/features/form/utils/decimal-input";
+import { createSelectOptions } from "@/features/form/utils/select-options";
 import {
   LAYER_TWO_FIELD_NAMES,
   MAX_PAYOUT_DAY_OF_MONTH,
@@ -15,10 +16,12 @@ import { getMinAllowedBalanceAnchorDate } from "@/features/portfolio/utils/instr
 import {
   formatAccrualBasisLabel,
   formatInstrumentDisplayName,
+  formatInstrumentOptionLabel,
   formatPayoutScheduleLabel,
 } from "@/features/portfolio/utils/instrument-labels";
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type {
+  InstrumentId,
   InstrumentKind,
   PayoutSchedule,
   ProjectionInstrument,
@@ -47,6 +50,17 @@ export const getPayoutScheduleOptions = (
   kind === "term_deposit"
     ? TERM_DEPOSIT_PAYOUT_OPTIONS
     : SAVINGS_PAYOUT_OPTIONS;
+
+export const buildTargetInstrumentOptions = (
+  i18n: I18n,
+  instruments: readonly ProjectionInstrument[],
+): SelectOptionCollection<InstrumentId> =>
+  createSelectOptions(
+    instruments.map((item) => ({
+      value: item.id,
+      label: formatInstrumentOptionLabel(i18n, item),
+    })),
+  );
 
 const getPayoutSummaryLabel = (
   i18n: I18n,

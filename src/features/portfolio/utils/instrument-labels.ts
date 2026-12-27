@@ -1,6 +1,4 @@
 import type { ReadModelLifecycleStatus } from "@/database/models/read-model-types";
-import type { SelectOptionCollection } from "@/features/form/models/select";
-import { createSelectOptions } from "@/features/form/utils/select-options";
 import type {
   InstrumentId,
   PayoutSchedule,
@@ -25,17 +23,6 @@ export const formatInstrumentOptionLabel = (
   instrument: ProjectionInstrument,
 ): string =>
   `${formatInstrumentDisplayName(i18n, instrument)} (${instrument.currency})`;
-
-export const buildInstrumentSelectOptions = (
-  i18n: I18n,
-  instruments: readonly ProjectionInstrument[],
-): SelectOptionCollection<InstrumentId> =>
-  createSelectOptions(
-    instruments.map((item) => ({
-      value: item.id,
-      label: formatInstrumentOptionLabel(i18n, item),
-    })),
-  );
 
 export const formatInstrumentBadgeLabel = (
   i18n: I18n,
