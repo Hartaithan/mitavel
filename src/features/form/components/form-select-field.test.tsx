@@ -124,7 +124,7 @@ describe("FormSelectField", () => {
     expect(onValueChange).toHaveBeenCalledWith("eur");
   });
 
-  it("renders and selects from a static keyed StaticSelectOptionCollection", async () => {
+  it("renders and selects from a static keyed SelectOptionCollection", async () => {
     const enT = getI18n("en").t;
     const onValueChange = jest.fn();
 

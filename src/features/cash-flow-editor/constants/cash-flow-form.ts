@@ -1,5 +1,5 @@
 import type { CashFlowScheduleKind } from "@/features/cash-flow-editor/models/cash-flow-form";
-import type { StaticSelectOptionCollection } from "@/features/form/models/select";
+import type { SelectOptionCollection } from "@/features/form/models/select";
 import { createStaticSelectOptions } from "@/features/form/utils/select-options";
 import { CADENCE_LABEL_KEYS } from "@/features/portfolio/constants/cash-flow";
 import type { CashFlowTargetIssueKind } from "@/features/portfolio/models/portfolio";
@@ -23,13 +23,13 @@ const SCHEDULE_KIND_OPTION_KEYS: Readonly<
   one_off: "cashFlows.scheduleKind.oneOff",
 };
 
-export const DIRECTION_OPTIONS: StaticSelectOptionCollection<CashFlowDirection> =
+export const DIRECTION_OPTIONS: SelectOptionCollection<CashFlowDirection> =
   createStaticSelectOptions(DIRECTION_OPTION_KEYS);
 
-export const SCHEDULE_KIND_OPTIONS: StaticSelectOptionCollection<CashFlowScheduleKind> =
+export const SCHEDULE_KIND_OPTIONS: SelectOptionCollection<CashFlowScheduleKind> =
   createStaticSelectOptions(SCHEDULE_KIND_OPTION_KEYS);
 
-export const CADENCE_OPTIONS: StaticSelectOptionCollection<CashFlowCadence> =
+export const CADENCE_OPTIONS: SelectOptionCollection<CashFlowCadence> =
   createStaticSelectOptions(CADENCE_LABEL_KEYS);
 
 export const NO_COMPATIBLE_TARGETS_KEYS: Readonly<

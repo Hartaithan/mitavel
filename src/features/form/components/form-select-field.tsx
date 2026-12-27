@@ -1,14 +1,12 @@
 import { FormErrorMessage } from "@/features/form/components/form-error-message";
 import type { FormError } from "@/features/form/models/form";
-import type {
-  FormSelectOptionCollection,
-  FormSelectOptionItem,
-} from "@/features/form/models/select";
+import type { SelectOptionCollection } from "@/features/form/models/select";
 import {
   FORM_LABEL_CLASS,
   getFormControlClassName,
 } from "@/features/form/utils/field-styles";
-import { useT } from "@/i18n/hooks";
+import { resolveSelectOptionLabel } from "@/features/form/utils/select-options";
+import { useI18n } from "@/i18n/hooks";
 import {
   FormField,
   FormFieldControl,
@@ -31,7 +29,7 @@ import type { ReactNode } from "react";
 interface FormSelectFieldProps<TValue extends string> {
   readonly label: string;
   readonly value: TValue | "";
-  readonly options: FormSelectOptionCollection<TValue>;
+  readonly options: SelectOptionCollection<TValue>;
   readonly placeholder: string;
   readonly onValueChange: (value: TValue) => void;
   readonly error?: FormError;
@@ -55,17 +53,18 @@ export const FormSelectField = <TValue extends string>({
   triggerClassName,
   className,
 }: FormSelectFieldProps<TValue>): ReactNode => {
-  const t = useT();
+  const i18n = useI18n();
+  const { t } = i18n;
   const hasError = error !== undefined;
-
-  const getOptionLabel = (item: FormSelectOptionItem<TValue>): string =>
-    item.kind === "key" ? t(item.labelKey) : item.label;
 
   // re-resolve trigger label on locale switch while preserving the selected value
   const resolveSelectedOption = (): Option => {
     const selected = options.getSelected(value);
     if (selected === undefined) return undefined;
-    return { value: selected.value, label: getOptionLabel(selected) };
+    return {
+      value: selected.value,
+      label: resolveSelectOptionLabel(i18n, selected),
+    };
   };
 
   const handleValueChange = (option: Option): void => {
@@ -104,7 +103,7 @@ export const FormSelectField = <TValue extends string>({
             <SelectItem
               key={item.value}
               value={item.value}
-              label={getOptionLabel(item)}
+              label={resolveSelectOptionLabel(i18n, item)}
             />
           ))}
         </SelectContent>

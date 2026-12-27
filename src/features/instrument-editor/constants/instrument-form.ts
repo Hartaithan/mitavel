@@ -1,8 +1,5 @@
 import { CURRENCY_CODES } from "@/constants/currencies";
-import type {
-  SelectOptionCollection,
-  StaticSelectOptionCollection,
-} from "@/features/form/models/select";
+import type { SelectOptionCollection } from "@/features/form/models/select";
 import {
   createSelectOptions,
   createStaticSelectOptions,
@@ -176,7 +173,7 @@ const INSTRUMENT_KIND_OPTION_KEYS = {
   savings_account: "portfolio.form.kind.savings",
 } as const satisfies Readonly<Record<InstrumentKind, StaticTranslationKey>>;
 
-export const INSTRUMENT_KIND_OPTIONS: StaticSelectOptionCollection<InstrumentKind> =
+export const INSTRUMENT_KIND_OPTIONS: SelectOptionCollection<InstrumentKind> =
   createStaticSelectOptions(INSTRUMENT_KIND_OPTION_KEYS);
 
 const SAVINGS_PAYOUT_OPTION_KEYS = {
@@ -194,7 +191,7 @@ const PAYOUT_SCHEDULE_OPTION_KEYS = {
   Record<PayoutSchedule["kind"], StaticTranslationKey>
 >;
 
-export const TERM_DEPOSIT_PAYOUT_OPTIONS: StaticSelectOptionCollection<
+export const TERM_DEPOSIT_PAYOUT_OPTIONS: SelectOptionCollection<
   PayoutSchedule["kind"]
 > = createStaticSelectOptions(PAYOUT_SCHEDULE_OPTION_KEYS);
 
@@ -205,7 +202,7 @@ const ACCRUAL_BASIS_OPTION_KEYS = {
   Record<SavingsAccrualBasis, StaticTranslationKey>
 >;
 
-export const ACCRUAL_BASIS_OPTIONS: StaticSelectOptionCollection<SavingsAccrualBasis> =
+export const ACCRUAL_BASIS_OPTIONS: SelectOptionCollection<SavingsAccrualBasis> =
   createStaticSelectOptions(ACCRUAL_BASIS_OPTION_KEYS);
 
 const INTEREST_ROUTING_OPTION_KEYS = {
@@ -216,7 +213,7 @@ const INTEREST_ROUTING_OPTION_KEYS = {
   Record<InterestRouting["kind"], StaticTranslationKey>
 >;
 
-export const INTEREST_ROUTING_OPTIONS: StaticSelectOptionCollection<
+export const INTEREST_ROUTING_OPTIONS: SelectOptionCollection<
   InterestRouting["kind"]
 > = createStaticSelectOptions(INTEREST_ROUTING_OPTION_KEYS);
 
@@ -226,10 +223,10 @@ const MATURITY_ACTION_OPTION_KEYS = {
   rollover: "portfolio.form.rules.maturityOptions.rollover",
 } as const satisfies Readonly<Record<MaturityActionKind, StaticTranslationKey>>;
 
-export const MATURITY_ACTION_OPTIONS: StaticSelectOptionCollection<MaturityActionKind> =
+export const MATURITY_ACTION_OPTIONS: SelectOptionCollection<MaturityActionKind> =
   createStaticSelectOptions(MATURITY_ACTION_OPTION_KEYS);
 
-export const SAVINGS_PAYOUT_OPTIONS: StaticSelectOptionCollection<
+export const SAVINGS_PAYOUT_OPTIONS: SelectOptionCollection<
   PayoutSchedule["kind"]
 > = createStaticSelectOptions(SAVINGS_PAYOUT_OPTION_KEYS);
 

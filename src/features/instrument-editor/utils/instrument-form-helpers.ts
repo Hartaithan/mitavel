@@ -1,4 +1,4 @@
-import type { StaticSelectOptionCollection } from "@/features/form/models/select";
+import type { SelectOptionCollection } from "@/features/form/models/select";
 import { parsePositiveIntInput } from "@/features/form/utils/decimal-input";
 import {
   LAYER_TWO_FIELD_NAMES,
@@ -43,7 +43,7 @@ export const hasDependentFormError = (
 
 export const getPayoutScheduleOptions = (
   kind: InstrumentKind,
-): StaticSelectOptionCollection<PayoutSchedule["kind"]> =>
+): SelectOptionCollection<PayoutSchedule["kind"]> =>
   kind === "term_deposit"
     ? TERM_DEPOSIT_PAYOUT_OPTIONS
     : SAVINGS_PAYOUT_OPTIONS;

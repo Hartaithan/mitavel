@@ -1,11 +1,9 @@
 import { FormErrorMessage } from "@/features/form/components/form-error-message";
 import type { FormError } from "@/features/form/models/form";
-import type {
-  FormSelectOptionCollection,
-  FormSelectOptionItem,
-} from "@/features/form/models/select";
+import type { SelectOptionCollection } from "@/features/form/models/select";
 import { FORM_LABEL_CLASS } from "@/features/form/utils/field-styles";
-import { useT } from "@/i18n/hooks";
+import { resolveSelectOptionLabel } from "@/features/form/utils/select-options";
+import { useI18n } from "@/i18n/hooks";
 import {
   FormField,
   FormFieldControl,
@@ -39,7 +37,7 @@ const FieldHeader: FC<FieldHeaderProps> = ({ label, headerRight }) => {
 interface FormSegmentedFieldProps<TValue extends string> {
   readonly label: string;
   readonly value: TValue;
-  readonly options: FormSelectOptionCollection<TValue>;
+  readonly options: SelectOptionCollection<TValue>;
   readonly onValueChange: (value: TValue) => void;
   readonly headerRight?: ReactNode;
   readonly error?: FormError;
@@ -61,11 +59,8 @@ export const FormSegmentedField = <TValue extends string>({
   itemClassName,
   className,
 }: FormSegmentedFieldProps<TValue>): ReactNode => {
-  const t = useT();
+  const i18n = useI18n();
   const hasError = error !== undefined;
-
-  const getOptionLabel = (item: FormSelectOptionItem<TValue>): string =>
-    item.kind === "key" ? t(item.labelKey) : item.label;
 
   const handleValueChange = (nextValue: string): void => {
     const matched = options.getSelected(nextValue);
@@ -89,7 +84,7 @@ export const FormSegmentedField = <TValue extends string>({
               disabled={disabled}
               className={itemClassName}
             >
-              <Text>{getOptionLabel(item)}</Text>
+              <Text>{resolveSelectOptionLabel(i18n, item)}</Text>
             </SegmentedControlItem>
           ))}
         </SegmentedControl>

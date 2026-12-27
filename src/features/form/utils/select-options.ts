@@ -1,18 +1,16 @@
 import type {
-  KeyedOptionItem,
-  OptionCollection,
+  KeyedSelectOption,
+  LabeledSelectOption,
+  SelectOption,
   SelectOptionCollection,
-  SelectOptionInput,
-  SelectOptionItem,
-  StaticSelectOptionCollection,
-  StaticSelectOptionItem,
 } from "@/features/form/models/select";
+import type { I18n } from "@/i18n/models/i18n";
 import type { StaticTranslationKey } from "@/i18n/models/translation";
 
-const createOptionCollection = <TItem extends KeyedOptionItem>(
-  items: readonly TItem[],
-): OptionCollection<TItem> => {
-  const byValue = new Map<string, TItem>();
+const createOptionCollection = <TValue extends string>(
+  items: readonly SelectOption<TValue>[],
+): SelectOptionCollection<TValue> => {
+  const byValue = new Map<string, SelectOption<TValue>>();
   for (const item of items) {
     // reject duplicate values so items, getSelected, and React keys stay aligned
     if (byValue.has(item.value)) {
@@ -26,10 +24,15 @@ const createOptionCollection = <TItem extends KeyedOptionItem>(
   };
 };
 
+interface LabeledOptionInput<TValue extends string> {
+  readonly value: TValue;
+  readonly label: string;
+}
+
 export const createSelectOptions = <TValue extends string>(
-  items: readonly SelectOptionInput<TValue>[],
+  items: readonly LabeledOptionInput<TValue>[],
 ): SelectOptionCollection<TValue> => {
-  const labeled: readonly SelectOptionItem<TValue>[] = items.map((item) => ({
+  const labeled: readonly LabeledSelectOption<TValue>[] = items.map((item) => ({
     kind: "label",
     value: item.value,
     label: item.label,
@@ -41,11 +44,11 @@ export const createSelectOptions = <TValue extends string>(
 export const createStaticSelectOptions = <TValue extends string>(
   keyMap: Readonly<Record<TValue, StaticTranslationKey>>,
   values?: readonly TValue[],
-): StaticSelectOptionCollection<TValue> => {
+): SelectOptionCollection<TValue> => {
   // Object.keys widens to string[] even for a strongly typed Record
   const orderedValues: readonly TValue[] =
     values ?? (Object.keys(keyMap) as TValue[]);
-  const items: readonly StaticSelectOptionItem<TValue>[] = orderedValues.map(
+  const items: readonly KeyedSelectOption<TValue>[] = orderedValues.map(
     (value) => ({
       kind: "key",
       value,
@@ -54,3 +57,8 @@ export const createStaticSelectOptions = <TValue extends string>(
   );
   return createOptionCollection(items);
 };
+
+export const resolveSelectOptionLabel = <TValue extends string>(
+  i18n: I18n,
+  option: SelectOption<TValue>,
+): string => (option.kind === "key" ? i18n.t(option.labelKey) : option.label);
