@@ -1,0 +1,38 @@
+# Tasks
+
+Each checkbox is one commit-sized step. For every step run `npm run check` and the relevant safe unit tests with `npm test -- --runInBand <pattern>`. Include both locales when changing copy. Compare against the corresponding regions in [design.md](./design.md). Its roadmap handoff is future scope. Keep the three placeholder bodies and omit all preview tooling.
+
+## 1. Typography and shared controls
+
+- [ ] 1.1 Bundle Space Grotesk Bold in `package.json` and `package-lock.json`, register it with Inter in `src/hooks/use-app-fonts.ts`, expose the figure family in `src/global.css` and update the font availability note in `design/DESIGN.md`. Extend `tests/theme-tokens.test.ts` and font hook tests to verify native face names, Web fallbacks, dark token parity and splash release after success or failure.
+- [ ] 1.2 Align shared field surfaces, labels, numeric entry, switch rows, error and focus states in `src/features/form/utils/field-styles.ts`, `src/features/form/components/` and the corresponding `src/ui/` field wrappers. Test localized decimal edits, large text, labels, disabled and invalid states with the form and keyboard accessory suites.
+- [ ] 1.3 Align filter chips and segmented choices in `src/ui/` and `src/features/form/components/form-segmented-field.tsx`. Test non-empty selection, pressed semantics, direction cues, Web wrapping, native scrolling, touch targets and reduced motion with the filter and segmented field suites.
+- [ ] 1.4 Align shared sheet surfaces, close control, header descriptions and fixed actions in `src/ui/sheet-modal*`, dialog and confirmation components. Extend sheet and dialog tests for compact/desktop resizing, stable session inputs, nested dismissal, scroll retention and Web focus return.
+- [ ] 1.5 Align select and calendar triggers, picker surfaces and selected states in `src/ui/select*`, `src/ui/calendar*` and their form consumers. Run select, calendar date field and scroll area tests. Verify opening either picker preserves the editor position and dismisses only the top layer.
+- [ ] 1.6 Apply the shared status treatment to badge, banner, empty state and toast components in `src/ui/`. Verify localized labels and icons, non-color status cues, reduced motion and accessible actions with component tests, retaining existing portal placement.
+
+## 2. Application shell
+
+- [ ] 2.1 Move the ambient backdrop to the shared tab shell and revise `src/features/app-shell/components/{responsive-tabs-shell,ambient-glow,screen-container}.tsx` for the workspace, gutters and standalone recovery background. Verify the breakpoint, viewport layout and app shell route suites, including safe insets and one decorative canvas.
+- [ ] 2.2 Move live context from `sidebar.tsx` to the destination header in `src/features/app-shell/components/` and update `src/i18n/`. Test anchor, quote direction and display changes on empty and populated destinations, both desktop header arrangements, compact omission and unknown-route recovery.
+- [ ] 2.3 Implement the branded transparent rail, floating dock, bottom fade and matching clearance in `src/features/app-shell/components/` and `constants/layout.ts`. Extend layout and route tests for four selected-state triggers, retained tab state, keyboard access, enlarged Russian labels and final-action visibility through a resize.
+
+## 3. Portfolio summary and ledger
+
+- [ ] 3.1 Expose `activeCapitalShare` on `PortfolioSummaryPerCurrencyRate` in `src/database/models/repository.ts` and compute it in `src/database/queries/read-model-mappers.ts`. Update typed fixtures and add pure mapper tests for zero, single, mixed, non-unit FX and unrounded values, including the 50/50 to 60/40 scenario. Run mocked read-model hook tests and verify no extra query or schema change.
+- [ ] 3.2 Replace summary cards with the responsive summary and SVG allocation in `src/features/portfolio/components/{summary-section,portfolio-summary-strip}.tsx` and their presentation helpers. Test localized percentages, segment/label consistency, native amounts per currency after FX and display changes, idle status, single and zero holdings, and accessible text independent of the graphic.
+- [ ] 3.3 Update `src/features/portfolio/components/screen.tsx`, `portfolio-header-actions.tsx` and header formatting for counts, compact Add, wide actions and responsive ledger/rules columns. Verify with screen tests that resizing preserves search, active filter and open editor, and that rules remain reachable when all instruments are removed.
+- [ ] 3.4 Restyle `instrument-filter-bar.tsx`, `instruments-section.tsx` and `instrument-card*.tsx` in `src/features/portfolio/components/` as the responsive ledger. Extend instrument card and list tests for literal search, flat Active / Planned / Matured ordering with status badges, full counts, clear filters, localized metadata, FX, long names, maturity today, matured and planned action eligibility, and an edit that removes the last match.
+- [ ] 3.5 Restyle `cash-flows-section.tsx` and `cash-flow-row.tsx` in `src/features/portfolio/components/`. Test stable rule order, separate Schedule and Account lines, target warnings, signed native units, both add entry points, empty and ineligible targets, and editing an orphaned rule with an empty or filtered ledger.
+- [ ] 3.6 Update `empty-states.tsx`, summary and list query consumers in `src/features/portfolio/components/` for pending, retained data, error, recovery and empty states. Add mocked query transition tests proving no false zeros, stale currency relabeling or false no-matches, with the full zero summary above Add for empty portfolios and no draft mutation on failure.
+
+## 4. Portfolio editor sessions
+
+- [ ] 4.1 Apply the primary instrument layout, localized draft actions and deletion confirmation in `src/features/instrument-editor/components/`. Run instrument form store and dialog tests for create, edit, kind conversion, Planned badge and locked date explanation, edit-only deletion below the fields, guarded cancel and referenced deletion.
+- [ ] 4.2 Separate accrual and payout groups inside Payouts & Rules, retain capability switches and give term deposits their own At maturity section with a summary and conditional fields in `src/features/instrument-editor/components/`. Verify payout day, minimum balance pairing, interest routes, maturity actions, invalid targets and dependent errors with the instrument form suites.
+- [ ] 4.3 Implement the reconciliation layout in `src/features/balance-override/components/`. Extend override preview tests for signed positive, zero and negative differences, warnings above the comparison for partial data and suppressed differences for unavailable calculations, invalid input and cancellation. Verify only the draft balance and anchor change on submit.
+- [ ] 4.4 Apply the rule editor and confirmation treatment in `src/features/cash-flow-editor/components/`. Run cash-flow form, schedule and dialog tests for both directions, name/currency/rate above the native amount, separate schedule kind and frequency, all cadences, edit-only deletion below the fields, target clearing, conditional dates, orphan deletion and guarded dismissal.
+
+## 5. Cross-platform acceptance
+
+- [ ] 5.1 Compare the integrated shell and Portfolio flows with `design/mockups/shared/` and `design/mockups/portfolio/index.html` on Web, iOS and Android using anonymized data. Record observed results and any unavailable checks in the change handoff. Cover the width matrix in `design.md`, both locales and display currencies, text scaling, coarse pointer, contrast, keyboard and screen reader access, reduced motion, nested overlays, refresh and dirty form transitions. Verify no preview controls or simulated actions on any route.
