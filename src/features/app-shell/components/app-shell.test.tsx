@@ -32,10 +32,13 @@ let mockSafeAreaInsets = {
 let mockActiveTab = "portfolio";
 let mockSlotRenderer: () => ReactNode = () => null;
 
-jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({
-  __esModule: true,
-  default: () => mockWindowDimensions,
-}));
+jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () =>
+  jest
+    .requireActual<typeof import("@/../tests/mocks/window-dimensions")>(
+      "@/../tests/mocks/window-dimensions",
+    )
+    .createWindowDimensionsMock(() => mockWindowDimensions),
+);
 
 jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => mockSafeAreaInsets,
@@ -68,33 +71,13 @@ jest.mock("lucide-react-native", () => ({
   Wallet: () => null,
 }));
 
-jest.mock("react-native-svg", () => {
-  const actualReact = jest.requireActual<typeof import("react")>("react");
-  const { View: MockView } =
-    jest.requireActual<typeof import("react-native")>("react-native");
-
-  const createSvgMock = (name: string) => {
-    const MockSvgNode = (props: Record<string, unknown>) =>
-      actualReact.createElement(MockView, {
-        ...props,
-        testID: (props.testID as string | undefined) ?? `svg-${name}`,
-      });
-    MockSvgNode.displayName = name;
-    return MockSvgNode;
-  };
-
-  return {
-    __esModule: true,
-    default: createSvgMock("Svg"),
-    Svg: createSvgMock("Svg"),
-    Defs: createSvgMock("Defs"),
-    LinearGradient: createSvgMock("LinearGradient"),
-    RadialGradient: createSvgMock("RadialGradient"),
-    Rect: createSvgMock("Rect"),
-    Stop: createSvgMock("Stop"),
-    Path: createSvgMock("Path"),
-  };
-});
+jest.mock("react-native-svg", () =>
+  jest
+    .requireActual<typeof import("@/../tests/mocks/react-native-svg")>(
+      "@/../tests/mocks/react-native-svg",
+    )
+    .createReactNativeSvgMock(),
+);
 
 jest.mock("expo-router", () => ({
   Link: ({ children }: { readonly children?: ReactNode }) => children,

@@ -1,10 +1,28 @@
+import { createWindowSize } from "@/../tests/mocks/window-dimensions";
 import type { PortfolioSummaryReadModel } from "@/database/models/repository";
 import { PortfolioSummaryStrip } from "@/features/portfolio/components/portfolio-summary-strip";
 import type { PortfolioLifecycleCounts } from "@/features/portfolio/models/portfolio";
 import { computeAllocationDashArray } from "@/features/portfolio/utils/portfolio-summary";
 import { useSettingsStore } from "@/store/settings";
 import { act, render, screen } from "@testing-library/react-native";
-import * as reactNative from "react-native";
+
+let mockWindowDimensions = createWindowSize();
+
+jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () =>
+  jest
+    .requireActual<typeof import("@/../tests/mocks/window-dimensions")>(
+      "@/../tests/mocks/window-dimensions",
+    )
+    .createWindowDimensionsMock(() => mockWindowDimensions),
+);
+
+jest.mock("react-native-svg", () =>
+  jest
+    .requireActual<typeof import("@/../tests/mocks/react-native-svg")>(
+      "@/../tests/mocks/react-native-svg",
+    )
+    .createReactNativeSvgMock(),
+);
 
 jest.mock("@rn-primitives/slot", () =>
   jest
@@ -117,11 +135,15 @@ describe("PortfolioSummaryStrip", () => {
     );
 
     expect(screen.getByTestId("allocation-block")).toBeTruthy();
-    const ring = screen.getByTestId("allocation-ring");
+    const ring = screen.getByTestId("allocation-ring", {
+      includeHiddenElements: true,
+    });
     expect(ring.props.accessibilityElementsHidden).toBe(true);
     expect(ring.props.importantForAccessibility).toBe("no-hide-descendants");
 
-    const arc = screen.getByTestId("allocation-ring-primary-arc");
+    const arc = screen.getByTestId("allocation-ring-primary-arc", {
+      includeHiddenElements: true,
+    });
     expect(arc.props.strokeDasharray).toBe(computeAllocationDashArray(0.5));
 
     expect(screen.getByText("180,000 RUB")).toBeTruthy();
@@ -148,14 +170,18 @@ describe("PortfolioSummaryStrip", () => {
       />,
     );
 
-    const arc = screen.getByTestId("allocation-ring-primary-arc");
+    const arc = screen.getByTestId("allocation-ring-primary-arc", {
+      includeHiddenElements: true,
+    });
     expect(arc.props.strokeDasharray).toBe(computeAllocationDashArray(0.4));
-    expect(screen.getByTestId("allocation-dot-USD").props.className).toContain(
-      "bg-primary",
-    );
-    expect(screen.getByTestId("allocation-dot-RUB").props.className).toContain(
-      "bg-chart-bar-muted-start",
-    );
+    expect(
+      screen.getByTestId("allocation-dot-USD", { includeHiddenElements: true })
+        .props.className,
+    ).toContain("bg-primary");
+    expect(
+      screen.getByTestId("allocation-dot-RUB", { includeHiddenElements: true })
+        .props.className,
+    ).toContain("bg-chart-bar-muted-start");
 
     expect(screen.getByText("$1,000")).toBeTruthy();
     expect(screen.getByText("₽90,000")).toBeTruthy();
@@ -172,7 +198,9 @@ describe("PortfolioSummaryStrip", () => {
       />,
     );
 
-    const arc = screen.getByTestId("allocation-ring-primary-arc");
+    const arc = screen.getByTestId("allocation-ring-primary-arc", {
+      includeHiddenElements: true,
+    });
     expect(arc.props.strokeDasharray).toBe(computeAllocationDashArray(1));
     expect(screen.getByText("100.0%")).toBeTruthy();
     expect(screen.queryByText("USD")).toBeNull();
@@ -193,13 +221,7 @@ describe("PortfolioSummaryStrip", () => {
   });
 
   it("uses mockup mobile copper glow geometry below desktop and desktop spec at 1024+", async () => {
-    const dimsSpy = jest.spyOn(reactNative, "useWindowDimensions");
-    dimsSpy.mockReturnValue({
-      width: 390,
-      height: 844,
-      scale: 3,
-      fontScale: 1,
-    });
+    mockWindowDimensions = createWindowSize({ width: 390 });
 
     const { rerender } = await render(
       <PortfolioSummaryStrip
@@ -214,11 +236,10 @@ describe("PortfolioSummaryStrip", () => {
     expect(mobileSvg.props.viewBox).toBe("0 0 100 156");
     expect(mobileSvg.props.preserveAspectRatio).toBe("none");
 
-    dimsSpy.mockReturnValue({
+    mockWindowDimensions = createWindowSize({
       width: 1280,
       height: 800,
       scale: 2,
-      fontScale: 1,
     });
     await rerender(
       <PortfolioSummaryStrip
@@ -232,7 +253,5 @@ describe("PortfolioSummaryStrip", () => {
     });
     expect(desktopSvg.props.viewBox).toBe("0 0 100 76");
     expect(desktopSvg.props.preserveAspectRatio).toBe("none");
-
-    dimsSpy.mockRestore();
   });
 });

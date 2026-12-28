@@ -2,6 +2,7 @@ import {
   createSavingsAccount,
   createTermDeposit,
 } from "@/../tests/fixtures/instruments";
+import { createWindowSize } from "@/../tests/mocks/window-dimensions";
 import type {
   FilterCountsReadModel,
   PortfolioFilterKey,
@@ -17,8 +18,13 @@ import type { ProjectionInstrument } from "@/features/projection-engine/models/i
 import type { ReadModelStatus } from "@/features/read-model/models/status";
 import { usePortfolioStore } from "@/store/portfolio";
 import { useSettingsStore } from "@/store/settings";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import * as ReactNative from "react-native";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react-native";
 
 jest.mock("@rn-primitives/slot", () =>
   jest
@@ -319,29 +325,24 @@ const setReadyPopulatedQueries = (): void => {
   });
 };
 
-describe("PortfolioScreen", () => {
-  let dimensionsSpy: jest.SpyInstance;
-  let currentWidth = 390;
+let mockWindowDimensions = createWindowSize({ scale: 2 });
 
+jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () =>
+  jest
+    .requireActual<typeof import("@/../tests/mocks/window-dimensions")>(
+      "@/../tests/mocks/window-dimensions",
+    )
+    .createWindowDimensionsMock(() => mockWindowDimensions),
+);
+
+describe("PortfolioScreen", () => {
   beforeEach(() => {
-    currentWidth = 390;
+    mockWindowDimensions = createWindowSize({ scale: 2 });
     lastModalState = { kind: "closed" };
     mockReadModelState.filterInstruments = undefined;
     mockReadModelState.lastInstrumentsParams = undefined;
-    dimensionsSpy = jest
-      .spyOn(ReactNative, "useWindowDimensions")
-      .mockImplementation(() => ({
-        width: currentWidth,
-        height: 844,
-        scale: 2,
-        fontScale: 1,
-      }));
     useSettingsStore.getState().setLocale("en");
     useSettingsStore.getState().setDisplayCurrency("RUB");
-  });
-
-  afterEach(() => {
-    dimensionsSpy.mockRestore();
   });
 
   it("adapts header actions at 640px and preserves search, filter and open editor across resizes", async () => {
@@ -356,19 +357,23 @@ describe("PortfolioScreen", () => {
     expect(screen.queryByText("Add Instrument")).toBeNull();
 
     // apply filter and search, and open an editor session
-    fireEvent.press(screen.getByText("Deposits (3)"));
-    fireEvent.changeText(
+    await fireEvent.press(screen.getByText("Deposits (3)"));
+    await fireEvent.changeText(
       screen.getByTestId("portfolio-search-input"),
       "Bank A",
     );
-    fireEvent.press(screen.getByText("Edit"));
+    await fireEvent.press(
+      within(
+        screen.getByTestId(`instrument-row-${ACTIVE_DEPOSIT.id}`),
+      ).getByText("Edit"),
+    );
     expect(lastModalState).toEqual({
       kind: "edit",
       instrumentId: ACTIVE_DEPOSIT.id,
     });
 
     // resize across 640 and 1024 desktop threshold
-    currentWidth = 1280;
+    mockWindowDimensions = createWindowSize({ width: 1280, scale: 2 });
     await rerender(<PortfolioScreen />);
 
     // wide header (>= 640): both full labels visible
@@ -404,7 +409,7 @@ describe("PortfolioScreen", () => {
     ]);
 
     // filter down to a single matching instrument
-    fireEvent.changeText(
+    await fireEvent.changeText(
       screen.getByTestId("portfolio-search-input"),
       "Bank A Deposit",
     );
@@ -426,7 +431,7 @@ describe("PortfolioScreen", () => {
 
     // clearing filters restores both filter and search
     setReadyPopulatedQueries();
-    fireEvent.press(screen.getByText("Clear filters"));
+    await fireEvent.press(screen.getByText("Clear filters"));
     expect(screen.getByTestId("portfolio-search-input").props.value).toBe("");
     expect(mockReadModelState.lastInstrumentsParams).toEqual({
       filter: "all",

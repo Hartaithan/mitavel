@@ -150,10 +150,10 @@ describe("CashFlowsSection", () => {
     expect(screen.getByText(/Missing target/)).toBeTruthy();
     expect(screen.getByText(/Not replenishable/)).toBeTruthy();
 
-    fireEvent.press(screen.getByLabelText("Add Cash Flow"));
+    await fireEvent.press(screen.getByLabelText("Add Cash Flow"));
     expect(onAddCashFlow).toHaveBeenCalledTimes(1);
 
-    fireEvent.press(screen.getByLabelText("Edit Orphaned transfer"));
+    await fireEvent.press(screen.getByLabelText("Edit Orphaned transfer"));
     expect(onEditCashFlow).toHaveBeenCalledWith(RULE_ORPHANED);
   });
 
@@ -204,7 +204,7 @@ describe("CashFlowsSection", () => {
     expect(screen.getByText("Cash Flow Rules (1)")).toBeTruthy();
     expect(screen.getByText(/Missing target/)).toBeTruthy();
 
-    fireEvent.press(screen.getByLabelText("Edit Orphaned transfer"));
+    await fireEvent.press(screen.getByLabelText("Edit Orphaned transfer"));
     expect(onEditCashFlow).toHaveBeenCalledWith(RULE_ORPHANED);
   });
 });
