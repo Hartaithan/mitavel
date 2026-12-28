@@ -1,4 +1,8 @@
 import { FormErrorMessage } from "@/features/form/components/form-error-message";
+import {
+  FormDeleteButton,
+  FormSheetFooter,
+} from "@/features/form/components/form-sheet-actions";
 import { getFormErrorKey } from "@/features/form/utils/form-error";
 import {
   DeleteInstrumentDialog,
@@ -11,6 +15,7 @@ import {
 } from "@/features/instrument-editor/components/instrument-form-store-context";
 import { InstrumentPrimaryFields } from "@/features/instrument-editor/components/instrument-primary-fields";
 import { InstrumentRulesSection } from "@/features/instrument-editor/components/instrument-rules-section";
+import { InstrumentMaturitySection } from "@/features/instrument-editor/components/instrument-rules-subfields";
 import { createInstrumentFormStore } from "@/features/instrument-editor/store/instrument-form-store";
 import { createInitialInstrumentFormState } from "@/features/instrument-editor/utils/instrument-form";
 import { hasDependentFormError } from "@/features/instrument-editor/utils/instrument-form-helpers";
@@ -32,22 +37,16 @@ import {
   BannerIcon,
   BannerTitle,
 } from "@/ui/banner";
-import { Button } from "@/ui/button";
-import { Icon } from "@/ui/icon";
 import {
   SheetModal,
   SheetModalBody,
   SheetModalClose,
   SheetModalContent,
   SheetModalDescription,
-  SheetModalFooter,
   SheetModalHeader,
   SheetModalTitle,
 } from "@/ui/sheet-modal";
-import { Text } from "@/ui/text";
 import { toast } from "@/ui/toast";
-import { cn } from "@/utils/styles";
-import { Trash2 } from "lucide-react-native";
 import { useState, type FC } from "react";
 import { View } from "react-native";
 
@@ -78,6 +77,21 @@ const FormErrorsBanner: FC = () => {
   );
 };
 
+const DeleteInstrumentAction: FC = () => {
+  const t = useT();
+  const isEdit = useInstrumentFormSelector((state) => state.isEdit);
+  const { setActiveDialog } = useInstrumentFormActions();
+
+  if (!isEdit) return null;
+
+  return (
+    <FormDeleteButton
+      label={t("portfolio.delete.button")}
+      onPress={() => setActiveDialog("delete")}
+    />
+  );
+};
+
 interface InstrumentFormFooterProps {
   readonly onSubmit: () => void;
 }
@@ -85,47 +99,19 @@ interface InstrumentFormFooterProps {
 const InstrumentFormFooter: FC<InstrumentFormFooterProps> = ({ onSubmit }) => {
   const t = useT();
   const isEdit = useInstrumentFormSelector((state) => state.isEdit);
-  const { requestClose, setActiveDialog } = useInstrumentFormActions();
+  const { requestClose } = useInstrumentFormActions();
 
   const submitLabel = isEdit
     ? t("portfolio.form.saveSubmit")
     : t("portfolio.form.createSubmit");
-  const buttonClass =
-    "min-h-11 flex-1 rounded-xl md:h-9 md:min-h-0 md:flex-none";
 
   return (
-    <SheetModalFooter
-      className={cn(
-        "flex-col items-stretch gap-2.5 md:items-center md:gap-2",
-        isEdit
-          ? "md:flex-row-reverse md:justify-between"
-          : "md:flex-row md:justify-end",
-      )}
-    >
-      <View className="flex-row items-center gap-2.5">
-        <Button
-          variant="secondary"
-          onPress={requestClose}
-          className={cn("border border-border", buttonClass)}
-        >
-          <Text>{t("common.cancel")}</Text>
-        </Button>
-        <Button onPress={onSubmit} className={buttonClass}>
-          <Text>{submitLabel}</Text>
-        </Button>
-      </View>
-
-      {isEdit && (
-        <Button
-          variant="destructive"
-          onPress={() => setActiveDialog("delete")}
-          className="min-h-11 rounded-xl md:h-9 md:min-h-0"
-        >
-          <Icon as={Trash2} className="size-4 text-white" />
-          <Text>{t("portfolio.delete.button")}</Text>
-        </Button>
-      )}
-    </SheetModalFooter>
+    <FormSheetFooter
+      cancelLabel={t("common.cancel")}
+      submitLabel={submitLabel}
+      onCancel={requestClose}
+      onSubmit={onSubmit}
+    />
   );
 };
 
@@ -251,6 +237,8 @@ const InstrumentFormSession: FC<InstrumentFormSessionProps> = ({
             <FormErrorsBanner />
             <InstrumentPrimaryFields />
             <InstrumentRulesSection />
+            <InstrumentMaturitySection />
+            <DeleteInstrumentAction />
           </SheetModalBody>
           <InstrumentFormFooter onSubmit={handleSubmit} />
           <DiscardChangesDialog />

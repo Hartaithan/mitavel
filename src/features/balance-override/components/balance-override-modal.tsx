@@ -10,6 +10,7 @@ import {
   validateBalanceOverride,
 } from "@/features/balance-override/utils/override-balance";
 import { FormDateField } from "@/features/form/components/form-date-field";
+import { FormSheetFooter } from "@/features/form/components/form-sheet-actions";
 import { FormTextField } from "@/features/form/components/form-text-field";
 import { formatInstrumentDisplayName } from "@/features/portfolio/utils/instrument-labels";
 import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";
@@ -21,20 +22,16 @@ import {
 } from "@/hooks/use-portfolio";
 import { useI18n } from "@/i18n/hooks";
 import type { PortfolioSnapshot } from "@/store/models/portfolio";
-import { Button } from "@/ui/button";
 import {
   SheetModal,
   SheetModalBody,
   SheetModalClose,
   SheetModalContent,
   SheetModalDescription,
-  SheetModalFooter,
   SheetModalHeader,
   SheetModalTitle,
 } from "@/ui/sheet-modal";
-import { Text } from "@/ui/text";
 import { toast } from "@/ui/toast";
-import { cn } from "@/utils/styles";
 import { useState, type FC } from "react";
 import { View } from "react-native";
 
@@ -107,8 +104,6 @@ const BalanceOverrideBody: FC<BalanceOverrideBodyProps> = ({
       maximumFractionDigits: 2,
     }),
   });
-  const footerButtonClass =
-    "min-h-11 flex-1 rounded-xl md:h-9 md:min-h-0 md:flex-none";
 
   const clearFieldError = (field: keyof BalanceOverrideFieldErrors): void => {
     if (fieldErrors[field] !== undefined) {
@@ -197,7 +192,6 @@ const BalanceOverrideBody: FC<BalanceOverrideBodyProps> = ({
           numeric
           keyboardType="decimal-pad"
           inputMode="decimal"
-          inputClassName="font-sans-bold text-sm"
         />
 
         <FormDateField
@@ -210,22 +204,12 @@ const BalanceOverrideBody: FC<BalanceOverrideBodyProps> = ({
         />
       </SheetModalBody>
 
-      <SheetModalFooter>
-        <Button
-          variant="secondary"
-          onPress={onClose}
-          className={cn("border border-border", footerButtonClass)}
-        >
-          <Text>{t("common.cancel")}</Text>
-        </Button>
-        <Button
-          variant="default"
-          onPress={handleSubmit}
-          className={footerButtonClass}
-        >
-          <Text>{t("portfolio.override.submit")}</Text>
-        </Button>
-      </SheetModalFooter>
+      <FormSheetFooter
+        cancelLabel={t("common.cancel")}
+        submitLabel={t("portfolio.override.submit")}
+        onCancel={onClose}
+        onSubmit={handleSubmit}
+      />
     </>
   );
 };

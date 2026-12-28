@@ -1,9 +1,17 @@
-import type { SimulatedBalanceResult } from "@/features/balance-override/models/override-balance";
+import {
+  OverrideActualRow,
+  OverrideCalculatedRow,
+  OverrideDifferenceRow,
+} from "@/features/balance-override/components/override-preview-rows";
+import type {
+  OverrideDeltaPreview,
+  SimulatedBalanceResult,
+} from "@/features/balance-override/models/override-balance";
 import { resolveOverrideDeltaPreview } from "@/features/balance-override/utils/override-balance";
+import { parseDecimalInput } from "@/features/form/utils/decimal-input";
 import { formatInstrumentDisplayName } from "@/features/portfolio/utils/instrument-labels";
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";
-import { isValidCalendarDate } from "@/features/projection-engine/utils/calendar-date";
 import { useI18n } from "@/i18n/hooks";
 import type { I18n } from "@/i18n/models/i18n";
 import type { CurrencyCode } from "@/models/currency";
@@ -13,29 +21,86 @@ import {
   BannerDescription,
   BannerIcon,
 } from "@/ui/banner";
-import { InsetWell } from "@/ui/inset-well";
-import { Text } from "@/ui/text";
-import { cn } from "@/utils/styles";
+import { normalizeZero } from "@/utils/number";
 import type { FC } from "react";
 import { View } from "react-native";
-
-const getDeltaColorClass = (delta: number): string => {
-  if (delta > 0) return "text-positive";
-  if (delta < 0) return "text-negative";
-  return "text-muted-foreground";
-};
 
 const formatExcludedSourcesList = (
   i18n: I18n,
   excludedSources: readonly ProjectionInstrument[],
-): string =>
-  Array.from(
-    new Set(
-      excludedSources.map((source) =>
-        formatInstrumentDisplayName(i18n, source),
-      ),
-    ),
-  ).join(", ");
+): string => {
+  const seen = new Set<string>();
+  const labels: string[] = [];
+  for (const source of excludedSources) {
+    const label = formatInstrumentDisplayName(i18n, source);
+    if (seen.has(label)) continue;
+    seen.add(label);
+    labels.push(label);
+  }
+  return labels.join(", ");
+};
+
+const resolveWarningText = (
+  i18n: I18n,
+  simulatedResult: SimulatedBalanceResult,
+  currentBalanceAnchorDate: CalendarDate,
+): string | undefined => {
+  const { t, formatters } = i18n;
+  if (simulatedResult.kind === "unavailable_before_anchor") {
+    return t("portfolio.override.preAnchorNotice", {
+      date: formatters.formatCalendarDate(currentBalanceAnchorDate),
+    });
+  }
+  if (simulatedResult.kind === "approximate") {
+    return t("portfolio.override.approximateWarning", {
+      sources: formatExcludedSourcesList(i18n, simulatedResult.excludedSources),
+    });
+  }
+  return undefined;
+};
+
+const resolveActualBalance = (
+  simulatedResult: SimulatedBalanceResult,
+  deltaPreview: OverrideDeltaPreview | null,
+  actualBalanceInput: string,
+): number | null => {
+  if (simulatedResult.kind !== "unavailable_before_anchor") {
+    return deltaPreview?.actualBalance ?? null;
+  }
+  const parsed = parseDecimalInput(actualBalanceInput);
+  if (!parsed.ok || parsed.value < 0) return null;
+  return normalizeZero(parsed.value);
+};
+
+interface OverrideWarningBannerProps {
+  readonly simulatedResult: SimulatedBalanceResult;
+  readonly currentBalanceAnchorDate: CalendarDate;
+}
+
+const OverrideWarningBanner: FC<OverrideWarningBannerProps> = ({
+  simulatedResult,
+  currentBalanceAnchorDate,
+}) => {
+  const i18n = useI18n();
+  const warningText = resolveWarningText(
+    i18n,
+    simulatedResult,
+    currentBalanceAnchorDate,
+  );
+
+  if (warningText === undefined) return null;
+
+  return (
+    <Banner variant="warning">
+      <BannerIcon />
+      <BannerContent>
+        <BannerDescription className="text-foreground-secondary">
+          {warningText}
+        </BannerDescription>
+      </BannerContent>
+    </Banner>
+  );
+};
 
 interface OverridePreviewSectionProps {
   readonly simulatedResult: SimulatedBalanceResult;
@@ -52,92 +117,38 @@ export const OverridePreviewSection: FC<OverridePreviewSectionProps> = ({
   currency,
   actualBalanceInput,
 }) => {
-  const i18n = useI18n();
-  const { t, formatters } = i18n;
-
-  if (simulatedResult.kind === "unavailable_before_anchor") {
-    return (
-      <Banner variant="info">
-        <BannerIcon />
-        <BannerContent>
-          <BannerDescription className="text-foreground-secondary">
-            {t("portfolio.override.preAnchorNotice", {
-              date: formatters.formatCalendarDate(currentBalanceAnchorDate),
-            })}
-          </BannerDescription>
-        </BannerContent>
-      </Banner>
-    );
-  }
-
+  const isAvailable = simulatedResult.kind !== "unavailable_before_anchor";
   const deltaPreview = resolveOverrideDeltaPreview(
     simulatedResult,
     actualBalanceInput,
   );
-  const formattedAnchorDate = isValidCalendarDate(anchorDate)
-    ? formatters.formatCalendarDate(anchorDate)
-    : anchorDate;
+  const actualBalance = resolveActualBalance(
+    simulatedResult,
+    deltaPreview,
+    actualBalanceInput,
+  );
 
   return (
     <View className="gap-3">
-      <InsetWell className="gap-2.5">
-        <View className="flex-row items-center justify-between gap-3">
-          <Text className="min-w-0 flex-1 text-xs text-muted-foreground">
-            {t("portfolio.override.calculatedOn", {
-              date: formattedAnchorDate,
-            })}
-          </Text>
-          <Text className="shrink-0 font-sans-semibold text-xs text-foreground-secondary tabular-nums">
-            {formatters.formatCurrency(simulatedResult.balance, currency)}
-          </Text>
-        </View>
-        {deltaPreview !== null && (
-          <>
-            <View className="flex-row items-center justify-between gap-3">
-              <Text className="min-w-0 flex-1 text-xs text-muted-foreground">
-                {t("portfolio.override.actualPreviewLabel")}
-              </Text>
-              <Text className="shrink-0 font-sans-bold text-xs text-foreground tabular-nums">
-                {formatters.formatCurrency(
-                  deltaPreview.actualBalance,
-                  currency,
-                )}
-              </Text>
-            </View>
-            <View className="flex-row items-center justify-between gap-3 border-t border-border/60 pt-2.5">
-              <Text className="min-w-0 flex-1 font-sans-semibold text-xs text-foreground">
-                {t("portfolio.override.deltaLabel")}
-              </Text>
-              <Text
-                className={cn(
-                  "shrink-0 font-sans-bold text-sm tabular-nums",
-                  getDeltaColorClass(deltaPreview.delta),
-                )}
-              >
-                {formatters.formatCurrency(deltaPreview.delta, currency, {
-                  signed: true,
-                })}
-              </Text>
-            </View>
-          </>
-        )}
-      </InsetWell>
+      <OverrideWarningBanner
+        simulatedResult={simulatedResult}
+        currentBalanceAnchorDate={currentBalanceAnchorDate}
+      />
 
-      {simulatedResult.kind === "approximate" && (
-        <Banner variant="warning">
-          <BannerIcon />
-          <BannerContent>
-            <BannerDescription className="text-foreground-secondary">
-              {t("portfolio.override.approximateWarning", {
-                sources: formatExcludedSourcesList(
-                  i18n,
-                  simulatedResult.excludedSources,
-                ),
-              })}
-            </BannerDescription>
-          </BannerContent>
-        </Banner>
-      )}
+      <View className="gap-3 border-b border-border-subtle pb-4">
+        <OverrideCalculatedRow
+          simulatedResult={simulatedResult}
+          anchorDate={anchorDate}
+          currency={currency}
+        />
+        <OverrideActualRow actualBalance={actualBalance} currency={currency} />
+        {isAvailable && (
+          <OverrideDifferenceRow
+            deltaPreview={deltaPreview}
+            currency={currency}
+          />
+        )}
+      </View>
     </View>
   );
 };

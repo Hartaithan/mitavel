@@ -10,6 +10,7 @@ import {
 import type {
   InstrumentFormError,
   InstrumentFormFieldErrors,
+  MaturitySummaryDraftSlice,
   RulesSummaryDraftSlice,
 } from "@/features/instrument-editor/models/instrument-form";
 import { getMinAllowedBalanceAnchorDate } from "@/features/portfolio/utils/instrument-field-validation";
@@ -117,6 +118,46 @@ export const formatInstrumentRulesSummary = (
       : i18n.t("portfolio.form.rules.fixedPrincipal"),
   );
   return parts.join(" · ");
+};
+
+const getMaturityActionSummaryLabel = (
+  i18n: I18n,
+  draft: MaturitySummaryDraftSlice,
+  instruments: readonly ProjectionInstrument[],
+): string => {
+  if (draft.maturityActionKind === "withdraw") {
+    return i18n.t("portfolio.form.rules.maturitySummaryWithdraw");
+  }
+  const target = instruments.find(
+    (item) => item.id === draft.maturityTargetInstrumentId,
+  );
+  if (draft.maturityActionKind === "transfer") {
+    if (target !== undefined) {
+      return i18n.t("portfolio.form.rules.maturitySummaryTransfer", {
+        target: formatInstrumentDisplayName(i18n, target),
+      });
+    }
+    return i18n.t("portfolio.form.rules.maturitySummaryTransferPending");
+  }
+  if (target !== undefined) {
+    return i18n.t("portfolio.form.rules.maturitySummaryRollover", {
+      target: formatInstrumentDisplayName(i18n, target),
+    });
+  }
+  return i18n.t("portfolio.form.rules.maturitySummaryRolloverPending");
+};
+
+export const formatInstrumentMaturitySummary = (
+  i18n: I18n,
+  draft: MaturitySummaryDraftSlice,
+  instruments: readonly ProjectionInstrument[],
+): string => {
+  const action = getMaturityActionSummaryLabel(i18n, draft, instruments);
+  if (!isValidCalendarDate(draft.maturityDate)) return action;
+  return i18n.t("portfolio.form.rules.maturitySummaryWithDate", {
+    action,
+    date: i18n.formatters.formatCalendarDate(draft.maturityDate),
+  });
 };
 
 export const resolveAnchorMinDate = (

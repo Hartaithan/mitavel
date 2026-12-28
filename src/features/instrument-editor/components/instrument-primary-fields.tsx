@@ -18,10 +18,12 @@ import {
   resolveMaturityMinDate,
 } from "@/features/instrument-editor/utils/instrument-form-helpers";
 import { isDateAfter } from "@/features/portfolio/utils/instrument-predicates";
+import { isValidCalendarDate } from "@/features/projection-engine/utils/calendar-date";
 import { useCalculationAnchorDate } from "@/hooks/use-portfolio";
-import { useT } from "@/i18n/hooks";
+import { useI18n, useT } from "@/i18n/hooks";
 import { Badge } from "@/ui/badge";
 import { Text } from "@/ui/text";
+import { cn } from "@/utils/styles";
 import type { FC } from "react";
 import { View } from "react-native";
 
@@ -39,7 +41,7 @@ const PlannedDraftBadge: FC = () => {
   const t = useT();
   return (
     <Badge variant="primary">
-      <Text className="font-sans-semibold text-[10px]">
+      <Text className="font-sans-semibold text-xs">
         {t("portfolio.card.badges.planned")}
       </Text>
     </Badge>
@@ -96,8 +98,6 @@ const CurrencyField: FC<FieldLayoutProps> = ({ className }) => {
       options={CURRENCY_OPTIONS}
       onValueChange={(nextCurrency) => setField("currency", nextCurrency)}
       error={error}
-      controlClassName="h-11 md:h-10"
-      itemClassName="h-full min-h-0 px-2 py-0"
       className={className}
     />
   );
@@ -125,7 +125,6 @@ const BalanceField: FC<FieldLayoutProps> = ({ className }) => {
       numeric
       keyboardType="decimal-pad"
       inputMode="decimal"
-      inputClassName="font-sans-semibold"
       className={className}
     />
   );
@@ -151,13 +150,12 @@ const AnnualRateField: FC<FieldLayoutProps> = ({ className }) => {
       numeric
       keyboardType="decimal-pad"
       inputMode="decimal"
-      inputClassName="font-sans-semibold"
       className={className}
     />
   );
 };
 
-const StartDateField: FC = () => {
+const StartDateField: FC<FieldLayoutProps> = ({ className }) => {
   const t = useT();
   const { changeStartDate } = useInstrumentFormActions();
   const startDate = useInstrumentFormSelector((state) => state.draft.startDate);
@@ -171,11 +169,12 @@ const StartDateField: FC = () => {
       value={startDate}
       onChange={changeStartDate}
       error={error}
+      className={className}
     />
   );
 };
 
-const MaturityDateField: FC = () => {
+const MaturityDateField: FC<FieldLayoutProps> = ({ className }) => {
   const t = useT();
   const { setField } = useInstrumentFormActions();
   const startDate = useInstrumentFormSelector((state) => state.draft.startDate);
@@ -193,27 +192,33 @@ const MaturityDateField: FC = () => {
       onChange={(date) => setField("maturityDate", date)}
       minDate={resolveMaturityMinDate(startDate)}
       error={error}
+      className={className}
     />
   );
 };
 
-const MaturityOrPerpetualSection: FC = () => {
+const MaturityOrPerpetualSection: FC<FieldLayoutProps> = ({ className }) => {
   const t = useT();
   const kind = useInstrumentFormSelector((state) => state.draft.kind);
 
-  if (kind === "term_deposit") return <MaturityDateField />;
+  if (kind === "term_deposit") {
+    return <MaturityDateField className={className} />;
+  }
 
   return (
-    <View className="rounded-xl border border-border/60 bg-surface-inset/70 px-3 py-2.5">
-      <Text className="text-xs leading-4 text-muted-foreground">
-        {t("portfolio.form.savingsPerpetualNote")}
-      </Text>
-    </View>
+    <Text
+      className={cn(
+        "text-xs leading-4.5 text-muted-foreground md:self-end md:pb-2.5",
+        className,
+      )}
+    >
+      {t("portfolio.form.savingsPerpetualNote")}
+    </Text>
   );
 };
 
 const BalanceAnchorDateField: FC = () => {
-  const t = useT();
+  const { t, formatters } = useI18n();
   const isPlanned = useIsPlannedDraft();
   const { setField } = useInstrumentFormActions();
   const calculationAnchorDate = useCalculationAnchorDate();
@@ -229,8 +234,11 @@ const BalanceAnchorDateField: FC = () => {
     ? undefined
     : resolveAnchorMinDate(startDate, calculationAnchorDate);
   const maxDate = isPlanned ? undefined : calculationAnchorDate;
+  const formattedStartDate = isValidCalendarDate(startDate)
+    ? formatters.formatCalendarDate(startDate)
+    : startDate;
   const description = isPlanned
-    ? t("portfolio.form.plannedAnchorHint")
+    ? t("portfolio.form.plannedAnchorHint", { date: formattedStartDate })
     : undefined;
 
   return (
@@ -258,8 +266,10 @@ export const InstrumentPrimaryFields: FC = () => (
       <BalanceField className="min-w-0 flex-1" />
       <AnnualRateField className="min-w-0 flex-1" />
     </View>
+    <View className={FORM_ROW_CLASS}>
+      <StartDateField className={FORM_COLUMN_CLASS} />
+      <MaturityOrPerpetualSection className={FORM_COLUMN_CLASS} />
+    </View>
     <BalanceAnchorDateField />
-    <StartDateField />
-    <MaturityOrPerpetualSection />
   </View>
 );

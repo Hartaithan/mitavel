@@ -61,6 +61,11 @@ export type RulesSummaryDraftSlice = Pick<
   | "replenishable"
 >;
 
+export type MaturitySummaryDraftSlice = Pick<
+  InstrumentFormDraft,
+  "maturityDate" | "maturityActionKind" | "maturityTargetInstrumentId"
+>;
+
 export type InstrumentFieldAppliesTo = "all" | InstrumentKind;
 
 export type InstrumentFieldLayer = 1 | 2;

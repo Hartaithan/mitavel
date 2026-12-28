@@ -384,4 +384,35 @@ describe("CashFlowFormModal", () => {
     );
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it("identifies target instrument by name, currency, and rate above native amount and hides delete in create mode", async () => {
+    const bankSavings = createSavingsAccount({
+      id: "sav-rate",
+      name: "Bank E",
+      currency: "RUB",
+      annualRate: 0.122,
+      capabilities: { replenishable: true, partialWithdrawalAllowed: true },
+    });
+    mockWorkingDraft = {
+      ...mockWorkingDraft,
+      instruments: [bankSavings],
+    };
+
+    await render(<CashFlowFormModal open onClose={jest.fn()} />);
+
+    expect(screen.queryByText("Delete Rule")).toBeNull();
+    expect(screen.getByText("Bank E (RUB) · 12.2%")).toBeTruthy();
+
+    await fireEvent.press(screen.getByText("Bank E (RUB) · 12.2%"));
+    expect(screen.getByText("Amount (RUB)")).toBeTruthy();
+
+    // switch between recurring and one-off schedules
+    expect(screen.getByText("Frequency")).toBeTruthy();
+    expect(screen.getByText("Start date")).toBeTruthy();
+    expect(screen.getByText("End date (optional)")).toBeTruthy();
+
+    await fireEvent.press(screen.getByText("One-off"));
+    expect(screen.queryByText("Frequency")).toBeNull();
+    expect(screen.getByText("Execution date")).toBeTruthy();
+  });
 });

@@ -10,6 +10,10 @@ import {
 } from "@/features/cash-flow-editor/components/cash-flow-form-store-context";
 import { createCashFlowFormStore } from "@/features/cash-flow-editor/store/cash-flow-form-store";
 import { createInitialCashFlowFormState } from "@/features/cash-flow-editor/utils/cash-flow-form";
+import {
+  FormDeleteButton,
+  FormSheetFooter,
+} from "@/features/form/components/form-sheet-actions";
 import { formatCashFlowDisplayName } from "@/features/portfolio/utils/cash-flow-display";
 import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
 import {
@@ -20,76 +24,54 @@ import {
 import { useI18n, useT } from "@/i18n/hooks";
 import type { I18n } from "@/i18n/models/i18n";
 import { getCurrentI18n } from "@/i18n/runtime";
-import { Button } from "@/ui/button";
-import { Icon } from "@/ui/icon";
 import {
   SheetModal,
   SheetModalBody,
   SheetModalClose,
   SheetModalContent,
   SheetModalDescription,
-  SheetModalFooter,
   SheetModalHeader,
   SheetModalTitle,
 } from "@/ui/sheet-modal";
-import { Text } from "@/ui/text";
 import { toast } from "@/ui/toast";
-import { cn } from "@/utils/styles";
-import { Trash2 } from "lucide-react-native";
 import { useState, type FC } from "react";
 import { View } from "react-native";
+
+const DeleteCashFlowAction: FC = () => {
+  const t = useT();
+  const isEdit = useCashFlowFormStore((state) => state.isEdit);
+  const { setActiveDialog } = useCashFlowFormActions();
+
+  if (!isEdit) return null;
+
+  return (
+    <FormDeleteButton
+      label={t("cashFlows.delete.button")}
+      onPress={() => setActiveDialog("delete")}
+    />
+  );
+};
 
 interface CashFlowFormFooterProps {
   readonly onSubmit: () => void;
 }
 
-const resolveFooterLayoutClass = (isEdit: boolean): string => {
-  if (isEdit) return "md:flex-row-reverse md:justify-between";
-  return "md:flex-row md:justify-end";
-};
-
 const CashFlowFormFooter: FC<CashFlowFormFooterProps> = ({ onSubmit }) => {
   const t = useT();
   const isEdit = useCashFlowFormStore((state) => state.isEdit);
-  const { requestClose, setActiveDialog } = useCashFlowFormActions();
+  const { requestClose } = useCashFlowFormActions();
 
   const submitLabel = t(
     isEdit ? "cashFlows.form.saveSubmit" : "cashFlows.form.createSubmit",
   );
-  const buttonClass =
-    "min-h-11 flex-1 rounded-xl md:h-9 md:min-h-0 md:flex-none";
 
   return (
-    <SheetModalFooter
-      className={cn(
-        "flex-col items-stretch gap-2.5 md:items-center md:gap-2",
-        resolveFooterLayoutClass(isEdit),
-      )}
-    >
-      <View className="flex-row items-center gap-2.5">
-        <Button
-          variant="secondary"
-          onPress={requestClose}
-          className={cn("border border-border", buttonClass)}
-        >
-          <Text>{t("common.cancel")}</Text>
-        </Button>
-        <Button onPress={onSubmit} className={buttonClass}>
-          <Text>{submitLabel}</Text>
-        </Button>
-      </View>
-
-      {isEdit && (
-        <Button
-          variant="destructive"
-          onPress={() => setActiveDialog("delete")}
-          className="min-h-11 rounded-xl md:h-9 md:min-h-0"
-        >
-          <Icon as={Trash2} className="size-4 text-white" />
-          <Text>{t("cashFlows.delete.button")}</Text>
-        </Button>
-      )}
-    </SheetModalFooter>
+    <FormSheetFooter
+      cancelLabel={t("common.cancel")}
+      submitLabel={submitLabel}
+      onCancel={requestClose}
+      onSubmit={onSubmit}
+    />
   );
 };
 
@@ -209,6 +191,7 @@ const CashFlowFormSession: FC<CashFlowFormSessionProps> = ({
           <CashFlowFormHeader rule={rule} />
           <SheetModalBody contentContainerClassName="gap-4">
             <CashFlowFormFields />
+            <DeleteCashFlowAction />
           </SheetModalBody>
           <CashFlowFormFooter onSubmit={handleSubmit} />
           <DiscardChangesDialog />

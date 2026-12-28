@@ -19,7 +19,7 @@ import {
   evaluateCashFlowTarget,
   getEligibleCashFlowTargets,
 } from "@/features/portfolio/utils/cash-flow-targets";
-import { formatInstrumentOptionLabel } from "@/features/portfolio/utils/instrument-labels";
+import { formatInstrumentOptionLabelWithRate } from "@/features/portfolio/utils/instrument-labels";
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type { CashFlowDirection } from "@/features/projection-engine/models/cash-flow";
 import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";
@@ -35,8 +35,16 @@ import {
   BannerDescription,
   BannerIcon,
 } from "@/ui/banner";
+import type { SegmentedControlTone } from "@/ui/segmented-control";
 import type { FC } from "react";
 import { View } from "react-native";
+
+const DIRECTION_ITEM_TONES: Readonly<
+  Record<CashFlowDirection, SegmentedControlTone>
+> = {
+  contribution: "positive",
+  withdrawal: "negative",
+};
 
 const useSelectedTargetInstrument = (): ProjectionInstrument | undefined => {
   const instruments = useInstruments();
@@ -76,6 +84,7 @@ const DirectionField: FC = () => {
       label={t("cashFlows.form.directionLabel")}
       value={direction}
       options={DIRECTION_OPTIONS}
+      itemTones={DIRECTION_ITEM_TONES}
       onValueChange={(nextDirection) =>
         changeDirection(nextDirection, instruments)
       }
@@ -205,7 +214,7 @@ const TargetInstrumentField: FC = () => {
   const targetOptions = createSelectOptions(
     eligibleTargets.map((item) => ({
       value: item.id,
-      label: formatInstrumentOptionLabel(i18n, item),
+      label: formatInstrumentOptionLabelWithRate(i18n, item),
     })),
   );
 
@@ -272,7 +281,6 @@ const AmountField: FC = () => {
       numeric
       keyboardType="decimal-pad"
       inputMode="decimal"
-      inputClassName="font-sans-semibold"
     />
   );
 };

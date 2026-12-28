@@ -11,12 +11,22 @@ import { FormDateField } from "@/features/form/components/form-date-field";
 import { FormSegmentedField } from "@/features/form/components/form-segmented-field";
 import { FormSelectField } from "@/features/form/components/form-select-field";
 import { FormTextField } from "@/features/form/components/form-text-field";
+import {
+  FORM_COLUMN_CLASS,
+  FORM_ROW_CLASS,
+  FORM_SECONDARY_BUTTON_CLASS,
+} from "@/features/form/utils/field-styles";
 import { isValidCalendarDate } from "@/features/projection-engine/utils/calendar-date";
 import { useT } from "@/i18n/hooks";
 import { Button } from "@/ui/button";
 import { Text } from "@/ui/text";
+import { cn } from "@/utils/styles";
 import type { FC } from "react";
 import { View } from "react-native";
+
+interface FieldLayoutProps {
+  readonly className?: string;
+}
 
 const ScheduleKindField: FC = () => {
   const t = useT();
@@ -69,7 +79,7 @@ const CadenceField: FC = () => {
   );
 };
 
-const StartDateField: FC = () => {
+const StartDateField: FC<FieldLayoutProps> = ({ className }) => {
   const t = useT();
   const startDate = useCashFlowFormStore((state) => state.draft.startDate);
   const error = useCashFlowFormStore((state) => state.fieldErrors.startDate);
@@ -81,11 +91,12 @@ const StartDateField: FC = () => {
       value={startDate}
       onChange={(nextDate) => setField("startDate", nextDate)}
       error={error}
+      className={className}
     />
   );
 };
 
-const EndDateField: FC = () => {
+const EndDateField: FC<FieldLayoutProps> = ({ className }) => {
   const t = useT();
   const startDate = useCashFlowFormStore((state) => state.draft.startDate);
   const endDate = useCashFlowFormStore((state) => state.draft.endDate);
@@ -96,7 +107,7 @@ const EndDateField: FC = () => {
   const hasEndDate = endDate.trim().length > 0;
 
   return (
-    <View className="flex-row items-start gap-2">
+    <View className={cn("flex-row items-start gap-2", className)}>
       <FormDateField
         label={t("cashFlows.form.endDateLabel")}
         value={endDate}
@@ -110,7 +121,10 @@ const EndDateField: FC = () => {
           variant="secondary"
           onPress={clearEndDate}
           accessibilityLabel={t("cashFlows.form.clearEndDate")}
-          className="mt-5.5 min-h-11 min-w-11 shrink-0 rounded-xl border border-border px-3 md:h-10"
+          className={cn(
+            FORM_SECONDARY_BUTTON_CLASS,
+            "mt-6 min-w-11 shrink-0 px-3",
+          )}
         >
           <Text>{t("cashFlows.form.clearEndDate")}</Text>
         </Button>
@@ -156,8 +170,10 @@ export const CashFlowScheduleFields: FC = () => {
       {scheduleKind === "recurring" && (
         <View className="gap-4">
           <CadenceField />
-          <StartDateField />
-          <EndDateField />
+          <View className={FORM_ROW_CLASS}>
+            <StartDateField className={FORM_COLUMN_CLASS} />
+            <EndDateField className={FORM_COLUMN_CLASS} />
+          </View>
           <DayOfMonthField />
         </View>
       )}

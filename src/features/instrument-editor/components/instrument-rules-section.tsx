@@ -1,19 +1,12 @@
+import { FormErrorMessage } from "@/features/form/components/form-error-message";
 import { FormSelectField } from "@/features/form/components/form-select-field";
 import { FormTextField } from "@/features/form/components/form-text-field";
-import {
-  FORM_CARD_SURFACE_CLASS,
-  FORM_COLUMN_CLASS,
-  FORM_ROW_CLASS,
-} from "@/features/form/utils/field-styles";
 import {
   useInstrumentFormActions,
   useInstrumentFormSelector,
   useInstrumentFormShallowSelector,
 } from "@/features/instrument-editor/components/instrument-form-store-context";
-import {
-  CapabilitySwitchesSection,
-  MaturityRulesFields,
-} from "@/features/instrument-editor/components/instrument-rules-subfields";
+import { CapabilitySwitchesSection } from "@/features/instrument-editor/components/instrument-rules-subfields";
 import {
   ACCRUAL_BASIS_OPTIONS,
   INTEREST_ROUTING_OPTIONS,
@@ -33,14 +26,9 @@ import {
 } from "@/ui/collapsible";
 import { Icon } from "@/ui/icon";
 import { Text } from "@/ui/text";
-import { cn } from "@/utils/styles";
 import { ChevronDown, ChevronUp } from "lucide-react-native";
 import type { FC } from "react";
 import { View } from "react-native";
-
-interface FieldLayoutProps {
-  readonly className?: string;
-}
 
 const RulesSummaryText: FC = () => {
   const i18n = useI18n();
@@ -56,16 +44,13 @@ const RulesSummaryText: FC = () => {
   }));
 
   return (
-    <Text
-      numberOfLines={1}
-      className="mt-0.5 text-[11px] text-muted-foreground"
-    >
+    <Text className="mt-0.5 text-xs leading-4 text-muted-foreground">
       {formatInstrumentRulesSummary(i18n, summarySlice, instruments)}
     </Text>
   );
 };
 
-const AccrualBasisField: FC<FieldLayoutProps> = ({ className }) => {
+const AccrualBasisField: FC = () => {
   const t = useT();
   const accrualBasis = useInstrumentFormSelector(
     (state) => state.draft.accrualBasis,
@@ -75,11 +60,6 @@ const AccrualBasisField: FC<FieldLayoutProps> = ({ className }) => {
   );
   const { changeAccrualBasis } = useInstrumentFormActions();
 
-  const description =
-    accrualBasis === "min_monthly_balance"
-      ? t("portfolio.form.rules.minMonthlyBalanceNote")
-      : undefined;
-
   return (
     <FormSelectField
       label={t("portfolio.form.rules.accrualBasisLabel")}
@@ -87,15 +67,38 @@ const AccrualBasisField: FC<FieldLayoutProps> = ({ className }) => {
       options={ACCRUAL_BASIS_OPTIONS}
       placeholder={t("portfolio.form.rules.accrualBasisLabel")}
       onValueChange={changeAccrualBasis}
-      description={description}
       error={error}
-      triggerClassName={FORM_CARD_SURFACE_CLASS}
-      className={className}
     />
   );
 };
 
-const PayoutScheduleField: FC<FieldLayoutProps> = ({ className }) => {
+const AccrualRulesContent: FC = () => {
+  const t = useT();
+  const kind = useInstrumentFormSelector((state) => state.draft.kind);
+
+  if (kind === "savings_account") return <AccrualBasisField />;
+
+  return (
+    <Text className="text-sm leading-5 text-muted-foreground">
+      {t("portfolio.form.rules.depositAccrualNote")}
+    </Text>
+  );
+};
+
+const AccrualRulesGroup: FC = () => {
+  const t = useT();
+
+  return (
+    <View className="gap-2">
+      <Text className="font-sans-semibold text-sm leading-5 text-foreground">
+        {t("portfolio.form.rules.accrualSectionTitle")}
+      </Text>
+      <AccrualRulesContent />
+    </View>
+  );
+};
+
+const PayoutScheduleField: FC = () => {
   const t = useT();
   const kind = useInstrumentFormSelector((state) => state.draft.kind);
   const accrualBasis = useInstrumentFormSelector(
@@ -112,6 +115,26 @@ const PayoutScheduleField: FC<FieldLayoutProps> = ({ className }) => {
   const isMinMonthlyBalance =
     kind === "savings_account" && accrualBasis === "min_monthly_balance";
 
+  if (isMinMonthlyBalance) {
+    if (error === undefined) {
+      return (
+        <Text className="text-sm leading-5 text-muted-foreground">
+          {t("portfolio.form.rules.minMonthlyBalanceNote")}
+        </Text>
+      );
+    }
+    return (
+      <View className="gap-1.5">
+        <Text className="text-sm leading-5 text-muted-foreground">
+          {t("portfolio.form.rules.minMonthlyBalanceNote")}
+        </Text>
+        <Text className="text-xs text-negative">
+          <FormErrorMessage error={error} />
+        </Text>
+      </View>
+    );
+  }
+
   return (
     <FormSelectField
       label={t("portfolio.form.rules.payoutScheduleLabel")}
@@ -119,10 +142,7 @@ const PayoutScheduleField: FC<FieldLayoutProps> = ({ className }) => {
       options={getPayoutScheduleOptions(kind)}
       placeholder={t("portfolio.form.rules.payoutScheduleLabel")}
       onValueChange={(nextKind) => setField("payoutScheduleKind", nextKind)}
-      disabled={isMinMonthlyBalance}
       error={error}
-      triggerClassName={FORM_CARD_SURFACE_CLASS}
-      className={className}
     />
   );
 };
@@ -145,12 +165,11 @@ const PayoutDayField: FC = () => {
       numeric
       keyboardType="number-pad"
       inputMode="numeric"
-      inputClassName={cn(FORM_CARD_SURFACE_CLASS, "font-sans-semibold")}
     />
   );
 };
 
-const InterestRoutingField: FC<FieldLayoutProps> = ({ className }) => {
+const InterestRoutingField: FC = () => {
   const t = useT();
   const interestRoutingKind = useInstrumentFormSelector(
     (state) => state.draft.interestRoutingKind,
@@ -168,13 +187,11 @@ const InterestRoutingField: FC<FieldLayoutProps> = ({ className }) => {
       placeholder={t("portfolio.form.rules.interestRoutingLabel")}
       onValueChange={(nextKind) => setField("interestRoutingKind", nextKind)}
       error={error}
-      triggerClassName={FORM_CARD_SURFACE_CLASS}
-      className={className}
     />
   );
 };
 
-const RoutingTargetField: FC<FieldLayoutProps> = ({ className }) => {
+const RoutingTargetField: FC = () => {
   const i18n = useI18n();
   const { t } = i18n;
   const instruments = useInstruments();
@@ -209,9 +226,29 @@ const RoutingTargetField: FC<FieldLayoutProps> = ({ className }) => {
       disabled={targetOptions.items.length === 0}
       description={emptyDescription}
       error={error}
-      triggerClassName={FORM_CARD_SURFACE_CLASS}
-      className={className}
     />
+  );
+};
+
+const PayoutRulesGroup: FC = () => {
+  const t = useT();
+  const payoutScheduleKind = useInstrumentFormSelector(
+    (state) => state.draft.payoutScheduleKind,
+  );
+  const interestRoutingKind = useInstrumentFormSelector(
+    (state) => state.draft.interestRoutingKind,
+  );
+
+  return (
+    <View className="gap-3">
+      <Text className="font-sans-semibold text-sm leading-5 text-foreground">
+        {t("portfolio.form.rules.payoutSectionTitle")}
+      </Text>
+      <PayoutScheduleField />
+      {payoutScheduleKind === "day_of_month" && <PayoutDayField />}
+      <InterestRoutingField />
+      {interestRoutingKind === "transfer" && <RoutingTargetField />}
+    </View>
   );
 };
 
@@ -220,24 +257,13 @@ export const InstrumentRulesSection: FC = () => {
   const rulesExpanded = useInstrumentFormSelector(
     (state) => state.rulesExpanded,
   );
-  const kind = useInstrumentFormSelector((state) => state.draft.kind);
-  const payoutScheduleKind = useInstrumentFormSelector(
-    (state) => state.draft.payoutScheduleKind,
-  );
-  const interestRoutingKind = useInstrumentFormSelector(
-    (state) => state.draft.interestRoutingKind,
-  );
   const { setRulesExpanded } = useInstrumentFormActions();
 
   return (
-    <Collapsible
-      open={rulesExpanded}
-      onOpenChange={setRulesExpanded}
-      className="overflow-hidden rounded-2xl border border-border bg-surface-inset/70"
-    >
-      <CollapsibleTrigger className="min-h-11 flex-row items-center justify-between gap-3 px-3.5 py-3 active:bg-white/5 web:cursor-pointer web:hover:bg-white/5">
+    <Collapsible open={rulesExpanded} onOpenChange={setRulesExpanded}>
+      <CollapsibleTrigger className="min-h-11 flex-row items-center justify-between gap-3 rounded-xl border border-input bg-secondary/55 px-3 py-2.5 active:bg-secondary/75 lg:min-h-10 web:cursor-pointer web:transition-colors web:hover:border-subtle-foreground web:focus-visible:border-ring web:focus-visible:ring-2 web:focus-visible:ring-ring/40 web:focus-visible:outline-none web:motion-reduce:transition-none">
         <View className="min-w-0 flex-1">
-          <Text className="font-sans-semibold text-xs text-foreground">
+          <Text className="font-sans-semibold text-sm leading-5 text-foreground">
             {t("portfolio.form.rules.title")}
           </Text>
           <RulesSummaryText />
@@ -248,21 +274,9 @@ export const InstrumentRulesSection: FC = () => {
         />
       </CollapsibleTrigger>
 
-      <CollapsibleContent className="gap-3.5 border-t border-border/70 px-3.5 py-3.5">
-        <View className={FORM_ROW_CLASS}>
-          <PayoutScheduleField className={FORM_COLUMN_CLASS} />
-          {kind === "savings_account" && (
-            <AccrualBasisField className={FORM_COLUMN_CLASS} />
-          )}
-        </View>
-        {payoutScheduleKind === "day_of_month" && <PayoutDayField />}
-        <View className={FORM_ROW_CLASS}>
-          <InterestRoutingField className={FORM_COLUMN_CLASS} />
-          {interestRoutingKind === "transfer" && (
-            <RoutingTargetField className={FORM_COLUMN_CLASS} />
-          )}
-        </View>
-        {kind === "term_deposit" && <MaturityRulesFields />}
+      <CollapsibleContent className="gap-4 pt-4">
+        <AccrualRulesGroup />
+        <PayoutRulesGroup />
         <CapabilitySwitchesSection />
       </CollapsibleContent>
     </Collapsible>

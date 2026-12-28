@@ -2,19 +2,19 @@ import { FormSelectField } from "@/features/form/components/form-select-field";
 import { FormSwitchField } from "@/features/form/components/form-switch-field";
 import { FormTextField } from "@/features/form/components/form-text-field";
 import type { SelectOptionCollection } from "@/features/form/models/select";
-import {
-  FORM_CARD_SURFACE_CLASS,
-  FORM_COLUMN_CLASS,
-  FORM_ROW_CLASS,
-} from "@/features/form/utils/field-styles";
+import { FORM_COLUMN_CLASS } from "@/features/form/utils/field-styles";
 import { createSelectOptions } from "@/features/form/utils/select-options";
 import {
   useInstrumentFormActions,
   useInstrumentFormSelector,
+  useInstrumentFormShallowSelector,
 } from "@/features/instrument-editor/components/instrument-form-store-context";
 import { MATURITY_ACTION_OPTIONS } from "@/features/instrument-editor/constants/instrument-form";
 import type { GetCompatibleMaturityTargetsParams } from "@/features/instrument-editor/models/instrument-form";
-import { buildTargetInstrumentOptions } from "@/features/instrument-editor/utils/instrument-form-helpers";
+import {
+  buildTargetInstrumentOptions,
+  formatInstrumentMaturitySummary,
+} from "@/features/instrument-editor/utils/instrument-form-helpers";
 import {
   getCompatibleMaturityTransferTargets,
   getCompatibleRolloverTargets,
@@ -24,18 +24,13 @@ import type { MaturityActionKind } from "@/features/projection-engine/models/mat
 import { useInstruments } from "@/hooks/use-portfolio";
 import { useI18n, useT } from "@/i18n/hooks";
 import type { I18n } from "@/i18n/models/i18n";
-import { cn } from "@/utils/styles";
+import { Text } from "@/ui/text";
 import type { FC } from "react";
 import { View } from "react-native";
 
 interface FieldLayoutProps {
   readonly className?: string;
 }
-
-const SWITCH_FIELD_CLASS = cn(
-  "min-h-11 justify-center rounded-xl border border-border px-3.5 py-2",
-  FORM_CARD_SURFACE_CLASS,
-);
 
 const EMPTY_TARGET_OPTIONS: SelectOptionCollection<InstrumentId> =
   createSelectOptions([]);
@@ -73,7 +68,29 @@ const getEmptyMaturityTargetsHint = (
   return t("portfolio.form.rules.noCompatibleTransferTargets");
 };
 
-const MaturityActionField: FC<FieldLayoutProps> = ({ className }) => {
+const MaturitySummaryHeader: FC = () => {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const instruments = useInstruments();
+  const summarySlice = useInstrumentFormShallowSelector((state) => ({
+    maturityDate: state.draft.maturityDate,
+    maturityActionKind: state.draft.maturityActionKind,
+    maturityTargetInstrumentId: state.draft.maturityTargetInstrumentId,
+  }));
+
+  return (
+    <View className="gap-1">
+      <Text className="font-sans-semibold text-sm leading-5 text-foreground">
+        {t("portfolio.form.rules.maturitySectionTitle")}
+      </Text>
+      <Text className="text-xs leading-4 text-muted-foreground tabular-nums">
+        {formatInstrumentMaturitySummary(i18n, summarySlice, instruments)}
+      </Text>
+    </View>
+  );
+};
+
+const MaturityActionField: FC = () => {
   const t = useT();
   const maturityActionKind = useInstrumentFormSelector(
     (state) => state.draft.maturityActionKind,
@@ -91,13 +108,11 @@ const MaturityActionField: FC<FieldLayoutProps> = ({ className }) => {
       placeholder={t("portfolio.form.rules.maturityActionLabel")}
       onValueChange={(nextAction) => setField("maturityActionKind", nextAction)}
       error={error}
-      triggerClassName={FORM_CARD_SURFACE_CLASS}
-      className={className}
     />
   );
 };
 
-const MaturityTargetField: FC<FieldLayoutProps> = ({ className }) => {
+const MaturityTargetField: FC = () => {
   const i18n = useI18n();
   const { t } = i18n;
   const instruments = useInstruments();
@@ -128,10 +143,14 @@ const MaturityTargetField: FC<FieldLayoutProps> = ({ className }) => {
     actionKind,
     targetOptions.items.length,
   );
+  const label =
+    actionKind === "rollover"
+      ? t("portfolio.form.rules.maturityRolloverTargetLabel")
+      : t("portfolio.form.rules.maturityTargetLabel");
 
   return (
     <FormSelectField
-      label={t("portfolio.form.rules.maturityTargetLabel")}
+      label={label}
       value={targetId}
       options={targetOptions}
       placeholder={t("portfolio.form.rules.maturityTargetPlaceholder")}
@@ -141,14 +160,13 @@ const MaturityTargetField: FC<FieldLayoutProps> = ({ className }) => {
       disabled={targetOptions.items.length === 0}
       description={emptyHint}
       error={error}
-      triggerClassName={FORM_CARD_SURFACE_CLASS}
-      className={className}
     />
   );
 };
 
 const RolloverAmountField: FC = () => {
   const t = useT();
+  const currency = useInstrumentFormSelector((state) => state.draft.currency);
   const rolloverAmount = useInstrumentFormSelector(
     (state) => state.draft.rolloverAmount,
   );
@@ -159,7 +177,7 @@ const RolloverAmountField: FC = () => {
 
   return (
     <FormTextField
-      label={t("portfolio.form.rules.rolloverAmountLabel")}
+      label={t("portfolio.form.rules.rolloverAmountLabel", { currency })}
       value={rolloverAmount}
       onChangeText={(text) => setField("rolloverAmount", text)}
       placeholder={t("portfolio.form.rules.rolloverAmountPlaceholder")}
@@ -167,24 +185,23 @@ const RolloverAmountField: FC = () => {
       numeric
       keyboardType="decimal-pad"
       inputMode="decimal"
-      inputClassName={cn(FORM_CARD_SURFACE_CLASS, "font-sans-semibold")}
     />
   );
 };
 
-export const MaturityRulesFields: FC = () => {
+export const InstrumentMaturitySection: FC = () => {
+  const kind = useInstrumentFormSelector((state) => state.draft.kind);
   const actionKind = useInstrumentFormSelector(
     (state) => state.draft.maturityActionKind,
   );
 
+  if (kind !== "term_deposit") return null;
+
   return (
-    <View className="gap-3">
-      <View className={FORM_ROW_CLASS}>
-        <MaturityActionField className={FORM_COLUMN_CLASS} />
-        {actionKind !== "withdraw" && (
-          <MaturityTargetField className={FORM_COLUMN_CLASS} />
-        )}
-      </View>
+    <View className="gap-3 border-t border-border-subtle pt-4">
+      <MaturitySummaryHeader />
+      <MaturityActionField />
+      {actionKind !== "withdraw" && <MaturityTargetField />}
       {actionKind === "rollover" && <RolloverAmountField />}
     </View>
   );
@@ -206,7 +223,7 @@ const ReplenishableSwitchField: FC<FieldLayoutProps> = ({ className }) => {
       checked={replenishable}
       onCheckedChange={(checked) => setField("replenishable", checked)}
       error={error}
-      className={cn(SWITCH_FIELD_CLASS, className)}
+      className={className}
     />
   );
 };
@@ -229,13 +246,13 @@ const PartialWithdrawalSwitchField: FC<FieldLayoutProps> = ({ className }) => {
         setField("partialWithdrawalAllowed", checked)
       }
       error={error}
-      className={cn(SWITCH_FIELD_CLASS, className)}
+      className={className}
     />
   );
 };
 
 export const CapabilitySwitchesSection: FC = () => (
-  <View className="gap-2.5 pt-1 md:flex-row">
+  <View className="gap-3 md:flex-row">
     <ReplenishableSwitchField className={FORM_COLUMN_CLASS} />
     <PartialWithdrawalSwitchField className={FORM_COLUMN_CLASS} />
   </View>
