@@ -13,9 +13,9 @@ Each checkbox is one commit-sized step. For every step run `npm run check` and t
 
 ## 2. Application shell
 
-- [ ] 2.1 Move the ambient backdrop to the shared tab shell and revise `src/features/app-shell/components/{responsive-tabs-shell,ambient-glow,screen-container}.tsx` for the workspace, gutters and standalone recovery background. Verify the breakpoint, viewport layout and app shell route suites, including safe insets and one decorative canvas.
-- [ ] 2.2 Move live context from `sidebar.tsx` to the destination header in `src/features/app-shell/components/` and update `src/i18n/`. Test anchor, quote direction and display changes on empty and populated destinations, both desktop header arrangements, compact omission and unknown-route recovery.
-- [ ] 2.3 Implement the branded transparent rail, floating dock, bottom fade and matching clearance in `src/features/app-shell/components/` and `constants/layout.ts`. Extend layout and route tests for four selected-state triggers, retained tab state, keyboard access, enlarged Russian labels and final-action visibility through a resize.
+- [x] 2.1 Move the ambient backdrop to the shared tab shell and revise `src/features/app-shell/components/{responsive-tabs-shell,ambient-glow,screen-container}.tsx` for the workspace, gutters and standalone recovery background. Verify the breakpoint, viewport layout and app shell route suites, including safe insets and one decorative canvas.
+- [x] 2.2 Move live context from `sidebar.tsx` to the destination header in `src/features/app-shell/components/` and update `src/i18n/`. Test anchor, quote direction and display changes on empty and populated destinations, both desktop header arrangements, compact omission and unknown-route recovery.
+- [x] 2.3 Implement the branded transparent rail, floating dock, bottom fade and matching clearance in `src/features/app-shell/components/` and `constants/layout.ts`. Extend layout and route tests for four selected-state triggers, retained tab state, keyboard access, enlarged Russian labels and final-action visibility through a resize.
 
 ## 3. Portfolio summary and ledger
 

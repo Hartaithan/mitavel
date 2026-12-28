@@ -63,8 +63,11 @@ export const en = {
   },
   shell: {
     brandSubtitle: "Portfolio Planner",
+    forecastFromLabel: "Forecast from",
     displayCurrencyLabel: "Display",
     manualFxLabel: "Manual FX",
+    primaryNavigationLabel: "Primary navigation",
+    sidebarNavigationLabel: "Sidebar navigation",
     placeholders: {
       overview: "Portfolio overview and projections will appear here.",
       portfolio:

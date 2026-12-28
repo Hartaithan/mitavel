@@ -90,6 +90,7 @@
   /* responsive breakpoints */
   --breakpoint-md: 768px;
   --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
 
   /* inter and figure per-weight font tokens */
   --font-sans: "Inter_400Regular";

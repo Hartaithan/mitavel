@@ -71,8 +71,11 @@ export const ru = {
   },
   shell: {
     brandSubtitle: "Планировщик портфеля",
+    forecastFromLabel: "Прогноз с",
     displayCurrencyLabel: "Валюта",
     manualFxLabel: "Курс FX",
+    primaryNavigationLabel: "Основная навигация",
+    sidebarNavigationLabel: "Боковая навигация",
     placeholders: {
       overview: "Обзор портфеля и прогнозы появятся здесь.",
       portfolio:

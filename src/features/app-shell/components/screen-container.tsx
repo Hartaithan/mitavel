@@ -1,18 +1,32 @@
 import { AmbientGlow } from "@/features/app-shell/components/ambient-glow";
-import { getBottomNavClearance } from "@/features/app-shell/constants/layout";
-import { useViewportLayout } from "@/hooks/use-viewport-layout";
+import { HeaderForecastContext } from "@/features/app-shell/components/header-forecast-context";
+import { getScreenContentPadding } from "@/features/app-shell/constants/layout";
+import type {
+  HeaderForecastContextVariant,
+  ScreenPadding,
+} from "@/features/app-shell/models/layout";
+import { getViewportLayout } from "@/hooks/use-viewport-layout";
 import { Text } from "@/ui/text";
 import { cn } from "@/utils/styles";
 import { type FC, type ReactNode } from "react";
-import { ScrollView, View } from "react-native";
+import { ScrollView, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+const resolveHeaderContextVariant = (
+  showHeaderContext: boolean,
+  isDesktop: boolean,
+  isWideDesktop: boolean,
+): HeaderForecastContextVariant | null => {
+  if (!showHeaderContext || !isDesktop) return null;
+  return isWideDesktop ? "inline" : "stacked";
+};
 
 interface ScreenContentProps {
   readonly title?: string;
   readonly subtitle?: string;
   readonly headerRight?: ReactNode;
   readonly banner?: ReactNode;
-  readonly horizontalPaddingClass: string;
+  readonly headerContextVariant: HeaderForecastContextVariant | null;
   readonly contentClassName?: string;
   readonly children: ReactNode;
 }
@@ -22,53 +36,98 @@ const ScreenContent: FC<ScreenContentProps> = ({
   subtitle,
   headerRight,
   banner,
-  horizontalPaddingClass,
+  headerContextVariant,
   contentClassName,
   children,
 }) => {
-  const hasHeader = Boolean(title || subtitle || headerRight);
+  const hasHeader = Boolean(
+    title || subtitle || headerRight || headerContextVariant,
+  );
   return (
     <View
+      testID="screen-workspace"
       className={cn(
-        "mx-auto w-full max-w-300 grow",
-        horizontalPaddingClass,
+        "mx-auto w-full max-w-360 grow px-4 lg:px-8 xl:px-10 sm:px-7",
         contentClassName,
       )}
     >
       {hasHeader && (
-        <View className="mb-4 flex-row items-start justify-between gap-3">
+        <View className="mb-6 flex-row flex-wrap items-center justify-between gap-3 lg:mb-8">
           <View className="min-w-0 flex-1">
             {title && (
               <Text
                 role="heading"
                 aria-level="1"
-                className="font-sans-bold text-2xl leading-7.5 tracking-tight text-foreground"
+                className="font-sans-semibold text-2xl leading-7.5 tracking-[-0.04em] text-foreground"
               >
                 {title}
               </Text>
             )}
             {subtitle && (
-              <Text className="mt-1 text-xs text-muted-foreground">
+              <Text className="mt-1 text-xs text-muted-foreground sm:text-[13px]">
                 {subtitle}
               </Text>
             )}
           </View>
-          {headerRight && <View className="shrink-0">{headerRight}</View>}
+          {headerContextVariant === "inline" && (
+            <HeaderForecastContext
+              variant="inline"
+              hasActions={Boolean(headerRight)}
+            />
+          )}
+          {headerRight && (
+            <View className="shrink-0 flex-row flex-wrap items-center gap-2">
+              {headerRight}
+            </View>
+          )}
+          {headerContextVariant === "stacked" && (
+            <HeaderForecastContext variant="stacked" />
+          )}
         </View>
       )}
-      {banner && <View className="mb-4">{banner}</View>}
+      {banner && <View className="mb-6">{banner}</View>}
       {children}
     </View>
   );
 };
 
-export interface ScreenContainerProps {
+interface ScreenBodyProps {
+  readonly scrollable: boolean;
+  readonly padding: ScreenPadding;
+  readonly children: ReactNode;
+}
+
+const ScreenBody: FC<ScreenBodyProps> = ({ scrollable, padding, children }) => {
+  if (!scrollable) {
+    return (
+      <View testID="screen-static-body" className="flex-1" style={padding}>
+        {children}
+      </View>
+    );
+  }
+
+  return (
+    <ScrollView
+      testID="screen-scroll-view"
+      className="min-h-0 flex-1 web:scroll-pt-4 web:scroll-pb-28 lg:web:scroll-pb-16"
+      contentContainerStyle={{ ...padding, flexGrow: 1 }}
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+    >
+      {children}
+    </ScrollView>
+  );
+};
+
+interface ScreenContainerProps {
   readonly title?: string;
   readonly subtitle?: string;
   readonly headerRight?: ReactNode;
   readonly banner?: ReactNode;
   readonly scrollable?: boolean;
+  readonly standalone?: boolean;
   readonly showAmbientGlow?: boolean;
+  readonly showHeaderContext?: boolean;
   readonly children: ReactNode;
   readonly className?: string;
   readonly contentClassName?: string;
@@ -80,58 +139,52 @@ const ScreenContainer: FC<ScreenContainerProps> = ({
   headerRight,
   banner,
   scrollable = true,
-  showAmbientGlow = true,
+  standalone = false,
+  showAmbientGlow = standalone,
+  showHeaderContext = !standalone,
   children,
   className,
   contentClassName,
 }) => {
   const insets = useSafeAreaInsets();
-  const { isDesktop } = useViewportLayout();
+  const { width, fontScale } = useWindowDimensions();
+  const { isDesktop, isWideDesktop } = getViewportLayout(width);
 
-  const paddingTop = isDesktop ? 28 : insets.top + 16;
-  const paddingBottom = isDesktop ? 32 : getBottomNavClearance(insets.bottom);
-  const horizontalPaddingClass = isDesktop ? "px-6 lg:px-7" : "px-4";
+  const headerContextVariant = resolveHeaderContextVariant(
+    showHeaderContext,
+    isDesktop,
+    isWideDesktop,
+  );
+  const padding = getScreenContentPadding({
+    isDesktop,
+    standalone,
+    topInset: insets.top,
+    bottomInset: insets.bottom,
+    fontScale,
+  });
 
   return (
     <View
+      testID="screen-container"
       className={cn(
-        "relative min-h-0 flex-1 overflow-hidden bg-background",
+        "relative min-h-0 flex-1 overflow-hidden",
+        standalone ? "bg-background" : "bg-transparent",
         className,
       )}
     >
-      {showAmbientGlow ? <AmbientGlow /> : null}
-      {scrollable ? (
-        <ScrollView
-          className="min-h-0 flex-1"
-          contentContainerStyle={{ paddingTop, paddingBottom, flexGrow: 1 }}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
+      {showAmbientGlow && <AmbientGlow />}
+      <ScreenBody scrollable={scrollable} padding={padding}>
+        <ScreenContent
+          title={title}
+          subtitle={subtitle}
+          headerRight={headerRight}
+          banner={banner}
+          headerContextVariant={headerContextVariant}
+          contentClassName={contentClassName}
         >
-          <ScreenContent
-            title={title}
-            subtitle={subtitle}
-            headerRight={headerRight}
-            banner={banner}
-            horizontalPaddingClass={horizontalPaddingClass}
-            contentClassName={contentClassName}
-          >
-            {children}
-          </ScreenContent>
-        </ScrollView>
-      ) : (
-        <View className="flex-1" style={{ paddingTop, paddingBottom }}>
-          <ScreenContent
-            title={title}
-            subtitle={subtitle}
-            headerRight={headerRight}
-            banner={banner}
-            horizontalPaddingClass={horizontalPaddingClass}
-            contentClassName={contentClassName}
-          >
-            {children}
-          </ScreenContent>
-        </View>
-      )}
+          {children}
+        </ScreenContent>
+      </ScreenBody>
     </View>
   );
 };

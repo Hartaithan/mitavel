@@ -3,8 +3,9 @@ import {
   type AppNavIconName,
   type AppNavItem,
 } from "@/features/app-shell/constants/navigation";
-import { useThemeColor } from "@/hooks/use-theme-color";
 import { useT } from "@/i18n/hooks";
+import type { TranslationKey } from "@/i18n/models/translation";
+import { Icon } from "@/ui/icon";
 import { Text } from "@/ui/text";
 import { cn } from "@/utils/styles";
 import { TabTrigger, type TabTriggerSlotProps } from "expo-router/ui";
@@ -18,14 +19,13 @@ import {
 import { type FC } from "react";
 import { Pressable, View } from "react-native";
 
-export type NavItemsVariant = "bottom" | "sidebar";
+type NavItemsVariant = "bottom" | "sidebar";
+type NavLabelKey = Extract<
+  TranslationKey,
+  "shell.primaryNavigationLabel" | "shell.sidebarNavigationLabel"
+>;
 
-const ICON_VARIABLES = [
-  "--color-foreground",
-  "--color-muted-foreground",
-] as const;
-
-const NAV_ICONS: Record<AppNavIconName, LucideIcon> = {
+const NAV_ICONS: Readonly<Record<AppNavIconName, LucideIcon>> = {
   "layout-grid": LayoutGrid,
   wallet: Wallet,
   "calendar-clock": CalendarClock,
@@ -33,42 +33,39 @@ const NAV_ICONS: Record<AppNavIconName, LucideIcon> = {
 };
 
 interface VariantStyleConfig {
+  readonly navLabelKey: NavLabelKey;
   readonly baseClass: string;
   readonly activeClass: string;
   readonly inactiveClass: string;
   readonly iconSize: number;
   readonly activeTextClass: string;
   readonly inactiveTextClass: string;
-  readonly adjustsFontSizeToFit: boolean;
-  readonly showLeftAccent: boolean;
 }
 
-const VARIANT_CONFIG: Record<NavItemsVariant, VariantStyleConfig> = {
+const VARIANT_CONFIG: Readonly<Record<NavItemsVariant, VariantStyleConfig>> = {
   bottom: {
+    navLabelKey: "shell.primaryNavigationLabel",
     baseClass:
-      "min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1.5 py-1.5",
-    activeClass: "bg-glass-control",
-    inactiveClass: "web:hover:bg-glass-control/50",
-    iconSize: 19,
+      "min-h-13 min-w-11 flex-1 flex-col items-center justify-center gap-1 rounded-[22px] px-1 py-1.5",
+    activeClass: "bg-hero-action",
+    inactiveClass: "active:bg-secondary web:hover:bg-secondary",
+    iconSize: 20,
     activeTextClass:
-      "font-sans-medium text-[10px] leading-none text-foreground",
+      "text-center font-sans-medium text-[11px] leading-tight text-ring",
     inactiveTextClass:
-      "font-sans-medium text-[10px] leading-none text-muted-foreground",
-    adjustsFontSizeToFit: true,
-    showLeftAccent: false,
+      "text-center font-sans-medium text-[11px] leading-tight text-muted-foreground",
   },
   sidebar: {
+    navLabelKey: "shell.sidebarNavigationLabel",
     baseClass:
-      "relative h-11 w-full flex-row items-center gap-3 rounded-xl px-3",
-    activeClass: "bg-secondary",
-    inactiveClass: "web:hover:bg-secondary/50",
-    iconSize: 18,
+      "min-h-15 w-full flex-col items-center justify-center gap-1.5 rounded-2xl px-1 py-2",
+    activeClass: "bg-hero-action",
+    inactiveClass: "active:bg-secondary web:hover:bg-secondary",
+    iconSize: 20,
     activeTextClass:
-      "min-w-0 flex-1 font-sans-semibold text-[13px] text-foreground",
+      "text-center font-sans-medium text-xs leading-tight text-ring",
     inactiveTextClass:
-      "min-w-0 flex-1 font-sans-medium text-[13px] text-muted-foreground",
-    adjustsFontSizeToFit: false,
-    showLeftAccent: true,
+      "text-center font-sans-medium text-xs leading-tight text-muted-foreground",
   },
 };
 
@@ -76,57 +73,45 @@ interface NavItemButtonProps extends TabTriggerSlotProps {
   readonly variant: NavItemsVariant;
   readonly item: AppNavItem;
   readonly label: string;
-  readonly activeColor?: string;
-  readonly inactiveColor?: string;
 }
 
 const NavItemButton: FC<NavItemButtonProps> = ({
   variant,
   item,
   label,
-  activeColor,
-  inactiveColor,
   isFocused = false,
   ref: _ref,
   style: _tabTriggerStyle,
   href: _href,
   ...pressableProps
 }) => {
-  const Icon = NAV_ICONS[item.icon];
+  const IconComponent = NAV_ICONS[item.icon];
   const config = VARIANT_CONFIG[variant];
-  const stateClass = isFocused ? config.activeClass : config.inactiveClass;
-  const labelClass = isFocused
-    ? config.activeTextClass
-    : config.inactiveTextClass;
 
   return (
     <Pressable
       {...pressableProps}
+      testID={`nav-item-${variant}-${item.id}`}
       accessibilityRole="tab"
       accessibilityState={{ selected: isFocused }}
       accessibilityLabel={label}
       className={cn(
         config.baseClass,
-        "web:cursor-pointer web:transition-colors web:outline-none web:focus-visible:ring-2 web:focus-visible:ring-ring",
-        stateClass,
+        "web:cursor-pointer web:transition-colors web:outline-none web:focus-visible:ring-2 web:focus-visible:ring-ring web:motion-reduce:transition-none",
+        isFocused ? config.activeClass : config.inactiveClass,
       )}
     >
-      {config.showLeftAccent && isFocused ? (
-        <View
-          pointerEvents="none"
-          className="absolute top-2.5 bottom-2.5 left-0 w-0.75 rounded-r-full bg-primary"
-        />
-      ) : null}
       <Icon
+        as={IconComponent}
         size={config.iconSize}
-        strokeWidth={isFocused ? 1.85 : 1.5}
-        color={isFocused ? activeColor : inactiveColor}
+        strokeWidth={isFocused ? 2 : 1.65}
+        className={isFocused ? "text-ring" : "text-muted-foreground"}
       />
       <Text
-        numberOfLines={1}
-        adjustsFontSizeToFit={config.adjustsFontSizeToFit}
-        minimumFontScale={config.adjustsFontSizeToFit ? 0.85 : undefined}
-        className={labelClass}
+        numberOfLines={2}
+        className={
+          isFocused ? config.activeTextClass : config.inactiveTextClass
+        }
       >
         {label}
       </Text>
@@ -134,25 +119,27 @@ const NavItemButton: FC<NavItemButtonProps> = ({
   );
 };
 
-export interface NavItemsProps {
+interface NavItemsProps {
   readonly variant: NavItemsVariant;
   readonly className?: string;
 }
 
 const NavItems: FC<NavItemsProps> = ({ variant, className }) => {
   const t = useT();
-  const [activeColor, inactiveColor] = useThemeColor(ICON_VARIABLES);
+  const { navLabelKey } = VARIANT_CONFIG[variant];
 
   return (
-    <View accessibilityRole="tablist" className={className}>
+    <View
+      accessibilityRole="tablist"
+      accessibilityLabel={t(navLabelKey)}
+      className={className}
+    >
       {APP_NAV_ITEMS.map((item) => (
         <TabTrigger key={item.id} name={item.id} asChild>
           <NavItemButton
             variant={variant}
             item={item}
             label={t(item.labelKey)}
-            activeColor={activeColor}
-            inactiveColor={inactiveColor}
           />
         </TabTrigger>
       ))}

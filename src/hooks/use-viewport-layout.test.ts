@@ -8,6 +8,7 @@ describe("getViewportLayout", () => {
       isMobile: true,
       isTablet: false,
       isDesktop: false,
+      isWideDesktop: false,
     });
   });
 
@@ -18,16 +19,29 @@ describe("getViewportLayout", () => {
       isMobile: false,
       isTablet: true,
       isDesktop: false,
+      isWideDesktop: false,
     });
   });
 
-  it.each([1024, 1440])("classifies width %i as desktop", (width) => {
+  it.each([1024, 1279])("classifies width %i as standard desktop", (width) => {
     expect(getViewportLayout(width)).toEqual({
       width,
       tier: "desktop",
       isMobile: false,
       isTablet: false,
       isDesktop: true,
+      isWideDesktop: false,
+    });
+  });
+
+  it.each([1280, 1440])("classifies width %i as wide desktop", (width) => {
+    expect(getViewportLayout(width)).toEqual({
+      width,
+      tier: "wide-desktop",
+      isMobile: false,
+      isTablet: false,
+      isDesktop: true,
+      isWideDesktop: true,
     });
   });
 });

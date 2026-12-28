@@ -9,7 +9,7 @@ import { View } from "react-native";
 const NotFoundScreen: FC = () => {
   const t = useT();
   return (
-    <ScreenContainer contentClassName="items-center justify-center">
+    <ScreenContainer standalone contentClassName="items-center justify-center">
       <View className="w-full max-w-sm items-center gap-3">
         <Text className="font-sans-bold text-4xl tracking-tight text-foreground tabular-nums">
           404

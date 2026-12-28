@@ -1,8 +1,12 @@
 import { useWindowDimensions } from "react-native";
 
-import { DESKTOP_BREAKPOINT, TABLET_BREAKPOINT } from "@/constants/breakpoints";
+import {
+  DESKTOP_BREAKPOINT,
+  TABLET_BREAKPOINT,
+  WIDE_DESKTOP_BREAKPOINT,
+} from "@/constants/breakpoints";
 
-export type ViewportTier = "mobile" | "tablet" | "desktop";
+export type ViewportTier = "mobile" | "tablet" | "desktop" | "wide-desktop";
 
 export interface ViewportLayout {
   readonly width: number;
@@ -10,9 +14,11 @@ export interface ViewportLayout {
   readonly isMobile: boolean;
   readonly isTablet: boolean;
   readonly isDesktop: boolean;
+  readonly isWideDesktop: boolean;
 }
 
 const getViewportTier = (width: number): ViewportTier => {
+  if (width >= WIDE_DESKTOP_BREAKPOINT) return "wide-desktop";
   if (width >= DESKTOP_BREAKPOINT) return "desktop";
   if (width >= TABLET_BREAKPOINT) return "tablet";
   return "mobile";
@@ -20,12 +26,14 @@ const getViewportTier = (width: number): ViewportTier => {
 
 export const getViewportLayout = (width: number): ViewportLayout => {
   const tier = getViewportTier(width);
+  const isWideDesktop = tier === "wide-desktop";
   return {
     width,
     tier,
     isMobile: tier === "mobile",
     isTablet: tier === "tablet",
-    isDesktop: tier === "desktop",
+    isDesktop: tier === "desktop" || isWideDesktop,
+    isWideDesktop,
   };
 };
 

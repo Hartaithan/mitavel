@@ -1,4 +1,8 @@
-import { DESKTOP_BREAKPOINT, TABLET_BREAKPOINT } from "@/constants/breakpoints";
+import {
+  DESKTOP_BREAKPOINT,
+  TABLET_BREAKPOINT,
+  WIDE_DESKTOP_BREAKPOINT,
+} from "@/constants/breakpoints";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -28,5 +32,6 @@ describe("breakpoints SSOT", () => {
 
     expect(readBreakpointPx(themeBlock, "md")).toBe(TABLET_BREAKPOINT);
     expect(readBreakpointPx(themeBlock, "lg")).toBe(DESKTOP_BREAKPOINT);
+    expect(readBreakpointPx(themeBlock, "xl")).toBe(WIDE_DESKTOP_BREAKPOINT);
   });
 });

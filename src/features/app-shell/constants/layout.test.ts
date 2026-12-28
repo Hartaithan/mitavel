@@ -1,26 +1,58 @@
 import {
+  BOTTOM_FADE_BASE_HEIGHT,
   BOTTOM_NAV_BOTTOM_OFFSET,
-  BOTTOM_NAV_CONTENT_GAP,
-  BOTTOM_NAV_HEIGHT,
   getBottomNavClearance,
-  SIDEBAR_WIDTH,
-  WORKSPACE_MAX_WIDTH,
+  getScreenContentPadding,
 } from "@/features/app-shell/constants/layout";
 
 describe("app-shell layout constants", () => {
-  it("defines expected shell layout dimensions", () => {
-    expect(SIDEBAR_WIDTH).toBe(228);
-    expect(BOTTOM_NAV_HEIGHT).toBe(60);
-    expect(BOTTOM_NAV_BOTTOM_OFFSET).toBe(12);
-    expect(BOTTOM_NAV_CONTENT_GAP).toBe(28);
-    expect(WORKSPACE_MAX_WIDTH).toBe(1200);
+  it("defines active bottom navigation layout metrics", () => {
+    expect(BOTTOM_NAV_BOTTOM_OFFSET).toBe(10);
+    expect(BOTTOM_FADE_BASE_HEIGHT).toBe(94);
   });
 
-  it("computes bottom navigation clearance with minimum bottom offset", () => {
-    expect(getBottomNavClearance(-4)).toBe(100);
-    expect(getBottomNavClearance(0)).toBe(100);
-    expect(getBottomNavClearance(8)).toBe(100);
-    expect(getBottomNavClearance(12)).toBe(100);
-    expect(getBottomNavClearance(34)).toBe(122);
+  it("computes bottom navigation clearance from dock, offset, gap, and safe inset", () => {
+    expect(getBottomNavClearance(-4)).toBe(104);
+    expect(getBottomNavClearance(0)).toBe(104);
+    expect(getBottomNavClearance(8)).toBe(112);
+    expect(getBottomNavClearance(34)).toBe(138);
+  });
+
+  it("expands bottom navigation clearance for enlarged font scales", () => {
+    expect(getBottomNavClearance(0, 1)).toBe(104);
+    expect(getBottomNavClearance(0, 1.5)).toBe(112);
+    expect(getBottomNavClearance(34, 2)).toBe(154);
+  });
+
+  it("computes screen content padding for desktop, compact, and standalone layouts", () => {
+    expect(
+      getScreenContentPadding({
+        isDesktop: true,
+        standalone: false,
+        topInset: 47,
+        bottomInset: 34,
+        fontScale: 1.5,
+      }),
+    ).toEqual({ paddingTop: 28, paddingBottom: 64 });
+
+    expect(
+      getScreenContentPadding({
+        isDesktop: false,
+        standalone: false,
+        topInset: 47,
+        bottomInset: 34,
+        fontScale: 1.5,
+      }),
+    ).toEqual({ paddingTop: 65, paddingBottom: 146 });
+
+    expect(
+      getScreenContentPadding({
+        isDesktop: false,
+        standalone: true,
+        topInset: 20,
+        bottomInset: 16,
+        fontScale: 1,
+      }),
+    ).toEqual({ paddingTop: 38, paddingBottom: 40 });
   });
 });
