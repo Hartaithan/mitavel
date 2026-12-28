@@ -1,19 +1,7 @@
-import {
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-  Inter_700Bold,
-  useFonts,
-} from "@expo-google-fonts/inter";
+import { APP_FONTS } from "@/constants/fonts";
+import { useFonts } from "expo-font";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useRef } from "react";
-
-const APP_FONTS = {
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-  Inter_700Bold,
-};
 
 const useAppFonts = (): boolean => {
   const [fontsLoaded, fontError] = useFonts(APP_FONTS);

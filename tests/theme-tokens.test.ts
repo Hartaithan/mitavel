@@ -1,4 +1,5 @@
 /// <reference types="node" />
+import { APP_FONT_TOKENS } from "@/constants/fonts";
 import { existsSync, readFileSync } from "fs";
 import path from "path";
 import { cwd } from "process";
@@ -25,6 +26,19 @@ const extractTokenNames = (block: string): string[] => {
 const extractReferencedTokens = (css: string): string[] => {
   const matches = css.matchAll(/var\(--token-([a-z0-9-]+)\)/g);
   return Array.from(matches, (match) => match[1]);
+};
+
+const extractFontVars = (block: string): string[] => {
+  const matches = block.matchAll(/(--font-[a-z0-9-]+)\s*:/g);
+  return Array.from(matches, (match) => match[1]);
+};
+
+const buildWebFontPattern = (
+  cssVar: string,
+  faces: readonly string[],
+): RegExp => {
+  const quotedFaces = faces.map((face) => `["']${face}["']`).join("\\s*,\\s*");
+  return new RegExp(`${cssVar}\\s*:\\s*${quotedFaces}[^;]*sans-serif\\s*;`);
 };
 
 const TOKEN_NAMESPACE_PREFIX: Readonly<Record<string, string>> = {
@@ -98,40 +112,30 @@ describe("design/tokens.css and src/global.css single-source token invariants", 
     expect(themeStaticBlock).not.toMatch(/\b(?:rgba?|hsla?|oklch)\s*\(/i);
   });
 
-  it("declares per-weight Inter font-family tokens in @theme static and web-only fallbacks", () => {
+  it("maps every font in APP_FONT_TOKENS between @theme static and web-only fallbacks with full parity", () => {
     const themeStaticBlock = extractThemeStaticBlock(globalCss);
-
-    expect(themeStaticBlock).toMatch(
-      /--font-sans\s*:\s*["']Inter_400Regular["']\s*;/,
-    );
-    expect(themeStaticBlock).toMatch(
-      /--font-sans-medium\s*:\s*["']Inter_500Medium["']\s*;/,
-    );
-    expect(themeStaticBlock).toMatch(
-      /--font-sans-semibold\s*:\s*["']Inter_600SemiBold["']\s*;/,
-    );
-    expect(themeStaticBlock).toMatch(
-      /--font-sans-bold\s*:\s*["']Inter_700Bold["']\s*;/,
-    );
-
     const webVariantMatch = globalCss.match(
       /:root\s*\{\s*@variant\s+web\s*\{([\s\S]*?)\}\s*\}/,
     );
     const webBlock = webVariantMatch?.[1] ?? "";
     expect(webBlock.length).toBeGreaterThan(0);
 
-    expect(webBlock).toMatch(
-      /--font-sans\s*:\s*["']Inter_400Regular["'][^;]*sans-serif\s*;/,
-    );
-    expect(webBlock).toMatch(
-      /--font-sans-medium\s*:\s*["']Inter_500Medium["'][^;]*sans-serif\s*;/,
-    );
-    expect(webBlock).toMatch(
-      /--font-sans-semibold\s*:\s*["']Inter_600SemiBold["'][^;]*sans-serif\s*;/,
-    );
-    expect(webBlock).toMatch(
-      /--font-sans-bold\s*:\s*["']Inter_700Bold["'][^;]*sans-serif\s*;/,
-    );
+    const expectedCssVars = APP_FONT_TOKENS.map((token) => token.cssVar);
+    expect(extractFontVars(themeStaticBlock)).toEqual(expectedCssVars);
+    expect(extractFontVars(webBlock)).toEqual(expectedCssVars);
+
+    APP_FONT_TOKENS.forEach((token) => {
+      const nativePattern = new RegExp(
+        `${token.cssVar}\\s*:\\s*["']${token.face}["']\\s*;`,
+      );
+      expect(themeStaticBlock).toMatch(nativePattern);
+
+      const webPattern = buildWebFontPattern(token.cssVar, [
+        token.face,
+        ...token.webFallbackFaces,
+      ]);
+      expect(webBlock).toMatch(webPattern);
+    });
   });
 
   it("does not duplicate theme colors in src/constants/theme.ts", () => {

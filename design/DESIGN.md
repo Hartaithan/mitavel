@@ -56,16 +56,17 @@ The foreground on the canvas is 18.70âˆ¶1, the muted label on the card is 8.91âˆ
 
 Use **Space Grotesk Bold (700)** for balances, prominent rates, chart readouts, ledger amounts and numeric inputs. Use **Inter** for headings, actions, dates, scales and supporting copy. The HTML references load both families from Google Fonts. The `.figure` class pairs Space Grotesk with an Inter fallback.
 
-Expo currently bundles Inter through `@expo-google-fonts/inter`. Matching the HTML figures on native requires registering the Space Grotesk bold face in the app. Use its explicit face name on Android. The existing Inter mappings in `src/global.css` are:
+Expo bundles Inter through `@expo-google-fonts/inter` and Space Grotesk Bold through `@expo-google-fonts/space-grotesk`, declared in a single registry (`src/constants/fonts.ts`) and loaded in `src/hooks/use-app-fonts.ts`. Use explicit face names on Android. The font mappings in `src/global.css` are:
 
-| CSS Token              | Font Face           | Weight | Usage                                       |
-| :--------------------- | :------------------ | :----- | :------------------------------------------ |
-| `--font-sans`          | `Inter_400Regular`  | `400`  | Body copy, descriptions, secondary metadata |
-| `--font-sans-medium`   | `Inter_500Medium`   | `500`  | Labels, pill text, nav items, delta lines   |
-| `--font-sans-semibold` | `Inter_600SemiBold` | `600`  | Section titles, card headers and buttons    |
-| `--font-sans-bold`     | `Inter_700Bold`     | `700`  | Strong text and numeric fallback            |
+| CSS Token              | Font Face              | Weight | Usage                                                            |
+| :--------------------- | :--------------------- | :----- | :--------------------------------------------------------------- |
+| `--font-sans`          | `Inter_400Regular`     | `400`  | Body copy, descriptions, secondary metadata                      |
+| `--font-sans-medium`   | `Inter_500Medium`      | `500`  | Labels, pill text, nav items, delta lines                        |
+| `--font-sans-semibold` | `Inter_600SemiBold`    | `600`  | Section titles, card headers and buttons                         |
+| `--font-sans-bold`     | `Inter_700Bold`        | `700`  | Strong text and numeric fallback                                 |
+| `--font-figure`        | `SpaceGrotesk_700Bold` | `700`  | Balances, prominent rates, readouts, ledger figures, num. inputs |
 
-`src/global.css` keeps single font face names inside `@theme static` for Native (`iOS`/`Android`) and appends a web-only `:root { @variant web { ... } }` fallback stack (`ui-sans-serif, system-ui, sans-serif`) for browsers.
+`src/global.css` keeps single font face names inside `@theme static` for Native (`iOS`/`Android`) and appends a web-only `:root { @variant web { ... } }` fallback stack (`ui-sans-serif, system-ui, sans-serif` for Inter tokens, and `"Inter_700Bold", ui-sans-serif, system-ui, sans-serif` for `--font-figure`) for browsers.
 
 ### Type scale
 

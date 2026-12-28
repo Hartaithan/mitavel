@@ -91,11 +91,12 @@
   --breakpoint-md: 768px;
   --breakpoint-lg: 1024px;
 
-  /* inter per-weight font tokens */
+  /* inter and figure per-weight font tokens */
   --font-sans: "Inter_400Regular";
   --font-sans-medium: "Inter_500Medium";
   --font-sans-semibold: "Inter_600SemiBold";
   --font-sans-bold: "Inter_700Bold";
+  --font-figure: "SpaceGrotesk_700Bold";
 }
 
 /* web-only fallback stack and dark browser chrome */
@@ -109,6 +110,9 @@
     --font-sans-semibold:
       "Inter_600SemiBold", ui-sans-serif, system-ui, sans-serif;
     --font-sans-bold: "Inter_700Bold", ui-sans-serif, system-ui, sans-serif;
+    --font-figure:
+      "SpaceGrotesk_700Bold", "Inter_700Bold", ui-sans-serif, system-ui,
+      sans-serif;
   }
 }
 
