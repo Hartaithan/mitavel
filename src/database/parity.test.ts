@@ -70,26 +70,50 @@ interface ExpectedMonthlyYieldInput {
   readonly converter: CurrencyConverter;
 }
 
+interface ExpectedCurrencySummaryEntry {
+  readonly currency: CurrencyCode;
+  readonly weightedRate: number;
+  readonly totalBalanceNative: number;
+  readonly convertedActive: number;
+}
+
 // preserve display-currency-first ordering defined by summary queries
 const computeExpectedPerCurrencyRates = (
   projection: PortfolioProjectionResult,
 ): readonly PortfolioSummaryPerCurrencyRate[] => {
+  const converter = createCurrencyConverter(projection.fxRates);
   const orderedCurrencies = [
     projection.displayCurrency,
     ...CURRENCY_CODES.filter((code) => code !== projection.displayCurrency),
   ];
   const { byCurrency } = projection.openingSnapshot.metrics;
-  const rates: PortfolioSummaryPerCurrencyRate[] = [];
+  const entries: ExpectedCurrencySummaryEntry[] = [];
+  let totalConvertedActive = 0;
   for (const currency of orderedCurrencies) {
     const metrics = byCurrency[currency];
     if (metrics === undefined || metrics.activeBalance <= 0) continue;
-    rates.push({
+    const convertedActive = converter.convert(
+      metrics.activeBalance,
+      currency,
+      projection.displayCurrency,
+      { round: false },
+    );
+    if (convertedActive <= 0) continue;
+    totalConvertedActive += convertedActive;
+    entries.push({
       currency,
       weightedRate: metrics.weightedAverageRate,
       totalBalanceNative: metrics.activeBalance,
+      convertedActive,
     });
   }
-  return rates;
+  if (totalConvertedActive <= 0) return [];
+  return entries.map((entry) => ({
+    currency: entry.currency,
+    weightedRate: entry.weightedRate,
+    totalBalanceNative: entry.totalBalanceNative,
+    activeCapitalShare: entry.convertedActive / totalConvertedActive,
+  }));
 };
 
 // evaluate trend direction strictly across active months

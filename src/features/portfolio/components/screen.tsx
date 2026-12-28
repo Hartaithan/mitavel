@@ -18,6 +18,7 @@ import {
 } from "@/hooks/use-portfolio";
 import { useI18n } from "@/i18n/hooks";
 import { indexById } from "@/utils/collection";
+import { cn } from "@/utils/styles";
 import { useState, type FC } from "react";
 import { View } from "react-native";
 
@@ -77,23 +78,36 @@ export const PortfolioScreen: FC = () => {
               isEmpty={isEmpty}
               lifecycleCounts={lifecycleCounts}
             />
-            <InstrumentsSection
-              isEmpty={isEmpty}
-              instrumentsById={instrumentsById}
-              onAddInstrument={handleOpenCreate}
-              onEdit={handleOpenEdit}
-              onOverride={handleOpenOverride}
-            />
-            {showCashFlowsSection && (
-              <CashFlowsSection
-                instruments={instruments}
+            <View
+              testID="portfolio-content-columns"
+              className={cn(
+                "flex-col gap-8 pt-2",
+                !isEmpty && "lg:flex-row lg:items-start xl:gap-12",
+              )}
+            >
+              <InstrumentsSection
+                isEmpty={isEmpty}
                 instrumentsById={instrumentsById}
-                cashFlowRules={cashFlowRules}
-                calculationAnchorDate={calculationAnchorDate}
-                onAddCashFlow={handleOpenCreateCashFlow}
-                onEditCashFlow={handleOpenEditCashFlow}
+                className={cn("min-w-0", !isEmpty && "lg:flex-1")}
+                onAddInstrument={handleOpenCreate}
+                onEdit={handleOpenEdit}
+                onOverride={handleOpenOverride}
               />
-            )}
+              {showCashFlowsSection && (
+                <CashFlowsSection
+                  instruments={instruments}
+                  instrumentsById={instrumentsById}
+                  cashFlowRules={cashFlowRules}
+                  calculationAnchorDate={calculationAnchorDate}
+                  className={cn(
+                    "w-full",
+                    !isEmpty && "lg:w-75 lg:shrink-0 xl:w-85",
+                  )}
+                  onAddCashFlow={handleOpenCreateCashFlow}
+                  onEditCashFlow={handleOpenEditCashFlow}
+                />
+              )}
+            </View>
           </View>
         )}
       </ScreenContainer>

@@ -1,10 +1,23 @@
 import { getViewportLayout } from "@/hooks/use-viewport-layout";
 
 describe("getViewportLayout", () => {
-  it.each([0, 390, 767])("classifies width %i as mobile", (width) => {
+  it.each([0, 390, 639])("classifies width %i as compact mobile", (width) => {
     expect(getViewportLayout(width)).toEqual({
       width,
       tier: "mobile",
+      isCompact: true,
+      isMobile: true,
+      isTablet: false,
+      isDesktop: false,
+      isWideDesktop: false,
+    });
+  });
+
+  it.each([640, 767])("classifies width %i as wide mobile", (width) => {
+    expect(getViewportLayout(width)).toEqual({
+      width,
+      tier: "mobile",
+      isCompact: false,
       isMobile: true,
       isTablet: false,
       isDesktop: false,
@@ -16,6 +29,7 @@ describe("getViewportLayout", () => {
     expect(getViewportLayout(width)).toEqual({
       width,
       tier: "tablet",
+      isCompact: false,
       isMobile: false,
       isTablet: true,
       isDesktop: false,
@@ -27,6 +41,7 @@ describe("getViewportLayout", () => {
     expect(getViewportLayout(width)).toEqual({
       width,
       tier: "desktop",
+      isCompact: false,
       isMobile: false,
       isTablet: false,
       isDesktop: true,
@@ -38,6 +53,7 @@ describe("getViewportLayout", () => {
     expect(getViewportLayout(width)).toEqual({
       width,
       tier: "wide-desktop",
+      isCompact: false,
       isMobile: false,
       isTablet: false,
       isDesktop: true,

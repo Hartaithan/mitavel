@@ -1,5 +1,6 @@
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { cn } from "@/utils/styles";
+import { toSvgId } from "@/utils/svg";
 import { type FC, useId } from "react";
 import { View } from "react-native";
 import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
@@ -22,7 +23,7 @@ const AmbientGlow: FC<AmbientGlowProps> = ({ className }) => {
     return null;
   }
 
-  const gradientId = `ambient-glow-${rawId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const gradientId = toSvgId("ambient-glow", rawId);
 
   return (
     <View

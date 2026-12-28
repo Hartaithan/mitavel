@@ -5,7 +5,6 @@ import { Icon } from "@/ui/icon";
 import { Text } from "@/ui/text";
 import { ArrowLeftRight, Plus } from "lucide-react-native";
 import type { FC } from "react";
-import { View } from "react-native";
 
 interface AddCashFlowHeaderButtonProps {
   readonly onPress: () => void;
@@ -19,7 +18,7 @@ const AddCashFlowHeaderButton: FC<AddCashFlowHeaderButtonProps> = ({
   return (
     <Button
       variant="secondary"
-      className="h-9 rounded-xl border border-border px-3"
+      className="min-h-11 rounded-xl border border-border px-3.5 lg:h-9 lg:min-h-9"
       onPress={onPress}
       accessibilityLabel={t("portfolio.header.addCashFlow")}
     >
@@ -30,22 +29,20 @@ const AddCashFlowHeaderButton: FC<AddCashFlowHeaderButtonProps> = ({
 };
 
 interface AddInstrumentButtonProps {
-  readonly isMobile: boolean;
+  readonly compact: boolean;
   readonly onPress: () => void;
 }
 
 const AddInstrumentButton: FC<AddInstrumentButtonProps> = ({
-  isMobile,
+  compact,
   onPress,
 }) => {
   const t = useT();
-  const label = isMobile
-    ? t("common.add")
-    : t("portfolio.header.addInstrument");
+  const label = compact ? t("common.add") : t("portfolio.header.addInstrument");
 
   return (
     <Button
-      className="h-10 rounded-xl px-3.5 sm:h-9"
+      className="min-h-11 rounded-xl px-3.5 lg:h-9 lg:min-h-9"
       onPress={onPress}
       accessibilityLabel={t("portfolio.header.addInstrument")}
     >
@@ -64,16 +61,12 @@ export const PortfolioHeaderActions: FC<PortfolioHeaderActionsProps> = ({
   onAddInstrument,
   onAddCashFlow,
 }) => {
-  const { isMobile } = useViewportLayout();
-
-  if (isMobile) {
-    return <AddInstrumentButton isMobile onPress={onAddInstrument} />;
-  }
+  const { isCompact } = useViewportLayout();
 
   return (
-    <View className="flex-row items-center gap-2">
-      <AddCashFlowHeaderButton onPress={onAddCashFlow} />
-      <AddInstrumentButton isMobile={false} onPress={onAddInstrument} />
-    </View>
+    <>
+      {!isCompact && <AddCashFlowHeaderButton onPress={onAddCashFlow} />}
+      <AddInstrumentButton compact={isCompact} onPress={onAddInstrument} />
+    </>
   );
 };

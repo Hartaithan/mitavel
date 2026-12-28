@@ -1,6 +1,7 @@
 import { useWindowDimensions } from "react-native";
 
 import {
+  COMPACT_BREAKPOINT,
   DESKTOP_BREAKPOINT,
   TABLET_BREAKPOINT,
   WIDE_DESKTOP_BREAKPOINT,
@@ -11,6 +12,7 @@ export type ViewportTier = "mobile" | "tablet" | "desktop" | "wide-desktop";
 export interface ViewportLayout {
   readonly width: number;
   readonly tier: ViewportTier;
+  readonly isCompact: boolean;
   readonly isMobile: boolean;
   readonly isTablet: boolean;
   readonly isDesktop: boolean;
@@ -30,6 +32,7 @@ export const getViewportLayout = (width: number): ViewportLayout => {
   return {
     width,
     tier,
+    isCompact: width < COMPACT_BREAKPOINT,
     isMobile: tier === "mobile",
     isTablet: tier === "tablet",
     isDesktop: tier === "desktop" || isWideDesktop,

@@ -2,6 +2,7 @@ import type {
   FilterCountsReadModel,
   PortfolioFilterKey,
 } from "@/database/models/repository";
+import { getFormControlClassName } from "@/features/form/utils/field-styles";
 import { useT } from "@/i18n/hooks";
 import { FilterChips, FilterChipsItem } from "@/ui/filter-chips";
 import { Icon } from "@/ui/icon";
@@ -29,8 +30,12 @@ const FILTER_OPTIONS: readonly FilterOptionConfig[] = [
   { key: "planned", labelKey: "portfolio.filters.planned" },
 ];
 
+const PORTFOLIO_FILTER_KEYS: ReadonlySet<string> = new Set(
+  FILTER_OPTIONS.map((option) => option.key),
+);
+
 const isPortfolioFilterKey = (value: string): value is PortfolioFilterKey =>
-  FILTER_OPTIONS.some((option) => option.key === value);
+  PORTFOLIO_FILTER_KEYS.has(value);
 
 interface InstrumentFilterBarProps {
   readonly filter: PortfolioFilterKey;
@@ -54,11 +59,11 @@ export const InstrumentFilterBar: FC<InstrumentFilterBarProps> = ({
   };
 
   return (
-    <View className="flex-col gap-3 md:flex-row md:items-center md:justify-between">
+    <View className="mb-3 flex-row flex-wrap items-center justify-between gap-3">
       <FilterChips
         value={filter}
         onValueChange={handleFilterChange}
-        className="md:min-w-0 md:flex-1"
+        className="min-w-0 shrink"
       >
         {FILTER_OPTIONS.map((option) => (
           <FilterChipsItem key={option.key} value={option.key}>
@@ -72,22 +77,29 @@ export const InstrumentFilterBar: FC<InstrumentFilterBarProps> = ({
         ))}
       </FilterChips>
 
-      <View className="relative w-full md:w-64 md:shrink-0">
+      <View
+        testID="portfolio-search-wrapper"
+        className="relative w-full min-w-0 md:max-w-72 md:min-w-60 md:flex-1"
+      >
         <View
           pointerEvents="none"
           className="pointer-events-none absolute top-0 bottom-0 left-3 z-10 justify-center"
         >
-          <Icon as={Search} className="size-4 text-muted-foreground" />
+          <Icon as={Search} size={15} className="text-muted-foreground" />
         </View>
         <Input
-          className="h-10 rounded-xl border-border bg-surface-inset pr-9 pl-9 text-xs md:h-9"
+          testID="portfolio-search-input"
+          className={getFormControlClassName(
+            false,
+            "h-11 pr-9 pl-9 font-sans text-base lg:h-10 lg:text-sm",
+          )}
           placeholder={t("portfolio.filters.searchPlaceholder")}
           value={searchQuery}
           onChangeText={onSearchQueryChange}
           autoCapitalize="none"
           autoCorrect={false}
           returnKeyType="search"
-          accessibilityLabel={t("portfolio.filters.searchPlaceholder")}
+          accessibilityLabel={t("portfolio.filters.searchLabel")}
         />
         {searchQuery.length > 0 && (
           <Pressable
@@ -95,7 +107,7 @@ export const InstrumentFilterBar: FC<InstrumentFilterBarProps> = ({
             accessibilityRole="button"
             accessibilityLabel={t("portfolio.filters.clearFilters")}
             hitSlop={6}
-            className="absolute top-0 right-1 bottom-0 z-10 min-w-8 items-center justify-center rounded-full web:cursor-pointer web:hover:bg-secondary/60"
+            className="absolute top-0 right-1 bottom-0 z-10 min-w-9 items-center justify-center rounded-full web:cursor-pointer web:hover:bg-secondary/60"
           >
             <Icon as={X} className="size-3.5 text-muted-foreground" />
           </Pressable>

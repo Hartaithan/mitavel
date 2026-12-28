@@ -1,4 +1,11 @@
 import { useT } from "@/i18n/hooks";
+import {
+  Banner,
+  BannerContent,
+  BannerDescription,
+  BannerIcon,
+  BannerTitle,
+} from "@/ui/banner";
 import { Button } from "@/ui/button";
 import {
   EmptyState,
@@ -16,15 +23,38 @@ import { ActivityIndicator, View } from "react-native";
 export const ErrorFallback: FC = () => {
   const t = useT();
   return (
-    <EmptyState>
+    <EmptyState testID="portfolio-error-fallback">
       <EmptyStateIcon>
-        <Icon as={AlertTriangle} />
+        <Icon as={AlertTriangle} className="text-negative" />
       </EmptyStateIcon>
       <EmptyStateTitle>{t("portfolio.error.title")}</EmptyStateTitle>
       <EmptyStateDescription>
         {t("portfolio.error.description")}
       </EmptyStateDescription>
     </EmptyState>
+  );
+};
+
+interface ReadErrorBannerProps {
+  readonly className?: string;
+}
+
+export const ReadErrorBanner: FC<ReadErrorBannerProps> = ({ className }) => {
+  const t = useT();
+  return (
+    <Banner
+      variant="negative"
+      testID="portfolio-error-banner"
+      className={className}
+    >
+      <BannerIcon />
+      <BannerContent>
+        <BannerTitle>{t("portfolio.error.title")}</BannerTitle>
+        <BannerDescription>
+          {t("portfolio.error.description")}
+        </BannerDescription>
+      </BannerContent>
+    </Banner>
   );
 };
 
@@ -37,25 +67,29 @@ export const EmptyPortfolioFallback: FC<EmptyPortfolioFallbackProps> = ({
 }) => {
   const t = useT();
   return (
-    <View className="mx-auto w-full max-w-xl pt-4 sm:pt-8">
-      <EmptyState>
-        <EmptyStateIcon>
-          <Icon as={Wallet} className="text-ring" />
-        </EmptyStateIcon>
-        <EmptyStateTitle>
-          {t("portfolio.empty.noInstrumentsTitle")}
-        </EmptyStateTitle>
-        <EmptyStateDescription>
-          {t("portfolio.empty.noInstrumentsDescription")}
-        </EmptyStateDescription>
-        <EmptyStateActions>
-          <Button onPress={onAddInstrument}>
-            <Icon as={Plus} className="size-4 text-primary-foreground" />
-            <Text>{t("portfolio.empty.addInstrument")}</Text>
-          </Button>
-        </EmptyStateActions>
-      </EmptyState>
-    </View>
+    <EmptyState
+      testID="portfolio-empty-fallback"
+      className="mx-auto mt-4 w-full max-w-xl sm:mt-8"
+    >
+      <EmptyStateIcon>
+        <Icon as={Wallet} className="text-ring" />
+      </EmptyStateIcon>
+      <EmptyStateTitle>
+        {t("portfolio.empty.noInstrumentsTitle")}
+      </EmptyStateTitle>
+      <EmptyStateDescription>
+        {t("portfolio.empty.noInstrumentsDescription")}
+      </EmptyStateDescription>
+      <EmptyStateActions>
+        <Button
+          className="min-h-11 rounded-xl px-5 lg:h-10 lg:min-h-10"
+          onPress={onAddInstrument}
+        >
+          <Icon as={Plus} className="size-4 text-primary-foreground" />
+          <Text>{t("portfolio.empty.addFirstInstrument")}</Text>
+        </Button>
+      </EmptyStateActions>
+    </EmptyState>
   );
 };
 
@@ -68,7 +102,7 @@ export const NoMatchesFallback: FC<NoMatchesFallbackProps> = ({
 }) => {
   const t = useT();
   return (
-    <EmptyState>
+    <EmptyState testID="portfolio-no-matches-fallback">
       <EmptyStateIcon>
         <Icon as={SearchX} />
       </EmptyStateIcon>
@@ -79,7 +113,7 @@ export const NoMatchesFallback: FC<NoMatchesFallbackProps> = ({
       <EmptyStateActions>
         <Button
           variant="secondary"
-          className="border border-border"
+          className="min-h-11 rounded-xl border border-border px-4 lg:h-9 lg:min-h-9"
           onPress={onClearFilters}
         >
           <Text>{t("portfolio.empty.clearFilters")}</Text>
@@ -89,8 +123,31 @@ export const NoMatchesFallback: FC<NoMatchesFallbackProps> = ({
   );
 };
 
+export const SummaryLoadingState: FC = () => {
+  const t = useT();
+  return (
+    <View
+      testID="portfolio-summary-loading"
+      role="status"
+      accessibilityLabel={t("portfolio.summary.loadingLabel")}
+      className="gap-4 rounded-2xl bg-card/60 p-5"
+    >
+      <View className="h-4 w-28 rounded-md bg-secondary/70" />
+      <View className="h-10 w-52 rounded-lg bg-secondary/80" />
+      <View className="flex-row gap-4 pt-1">
+        <View className="h-12 flex-1 rounded-lg bg-secondary/60" />
+        <View className="h-12 flex-1 rounded-lg bg-secondary/60" />
+      </View>
+    </View>
+  );
+};
+
 export const LoadingState: FC = () => (
-  <View className="items-center justify-center py-12">
+  <View
+    testID="portfolio-loading-state"
+    role="status"
+    className="items-center justify-center py-12"
+  >
     <ActivityIndicator />
   </View>
 );

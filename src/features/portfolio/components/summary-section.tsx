@@ -1,4 +1,8 @@
 import type { PortfolioSummaryReadModel } from "@/database/models/repository";
+import {
+  ReadErrorBanner,
+  SummaryLoadingState,
+} from "@/features/portfolio/components/empty-states";
 import { PortfolioSummaryStrip } from "@/features/portfolio/components/portfolio-summary-strip";
 import type { PortfolioLifecycleCounts } from "@/features/portfolio/models/portfolio";
 import { usePortfolioSummary } from "@/features/read-model/hooks/use-portfolio-summary";
@@ -38,12 +42,19 @@ export const SummarySection: FC<SummarySectionProps> = ({
     );
   }
 
-  if (summaryQuery.isError || summaryQuery.data === undefined) return null;
+  if (summaryQuery.data !== undefined) {
+    return (
+      <>
+        {summaryQuery.isError && <ReadErrorBanner />}
+        <PortfolioSummaryStrip
+          summary={summaryQuery.data}
+          counts={lifecycleCounts}
+        />
+      </>
+    );
+  }
 
-  return (
-    <PortfolioSummaryStrip
-      summary={summaryQuery.data}
-      counts={lifecycleCounts}
-    />
-  );
+  if (summaryQuery.isError) return <ReadErrorBanner />;
+
+  return <SummaryLoadingState />;
 };

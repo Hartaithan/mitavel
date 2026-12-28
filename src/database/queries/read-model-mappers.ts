@@ -80,6 +80,13 @@ const getOrderedCurrencies = (
   ...CURRENCY_CODES.filter((code) => code !== displayCurrency),
 ];
 
+interface InternalPerCurrencySummary {
+  readonly currency: CurrencyCode;
+  readonly weightedRate: number;
+  readonly totalBalanceNative: number;
+  readonly convertedActive: number;
+}
+
 export const aggregatePortfolioSummary = (
   displayCurrency: CurrencyCode,
   rows: readonly RawSummaryRow[],
@@ -89,10 +96,7 @@ export const aggregatePortfolioSummary = (
   let rawMonthly = 0;
   let rateBalanceTotal = 0;
   let rateWeightedSum = 0;
-  const perCurrencyMap = new Map<
-    CurrencyCode,
-    PortfolioSummaryPerCurrencyRate
-  >();
+  const perCurrencyMap = new Map<CurrencyCode, InternalPerCurrencySummary>();
 
   for (const row of rows) {
     const activeBalance = Number(row.activeBalance);
@@ -102,7 +106,7 @@ export const aggregatePortfolioSummary = (
     rawIdle += Number(row.idleCapital) * multiplier;
     rawMonthly += Number(row.monthlyRunRate) * multiplier;
 
-    if (row.currency !== null && activeBalance > 0) {
+    if (row.currency !== null && activeBalance > 0 && convertedActive > 0) {
       const weightedRate = Number(row.weightedRate);
       rateBalanceTotal += convertedActive;
       rateWeightedSum += convertedActive * weightedRate;
@@ -110,14 +114,24 @@ export const aggregatePortfolioSummary = (
         currency: row.currency,
         weightedRate,
         totalBalanceNative: activeBalance,
+        convertedActive,
       });
     }
   }
 
   const perCurrencyRates: PortfolioSummaryPerCurrencyRate[] = [];
-  for (const code of getOrderedCurrencies(displayCurrency)) {
-    const entry = perCurrencyMap.get(code);
-    if (entry !== undefined) perCurrencyRates.push(entry);
+  if (rateBalanceTotal > 0) {
+    for (const code of getOrderedCurrencies(displayCurrency)) {
+      const entry = perCurrencyMap.get(code);
+      if (entry !== undefined) {
+        perCurrencyRates.push({
+          currency: entry.currency,
+          weightedRate: entry.weightedRate,
+          totalBalanceNative: entry.totalBalanceNative,
+          activeCapitalShare: entry.convertedActive / rateBalanceTotal,
+        });
+      }
+    }
   }
 
   return {

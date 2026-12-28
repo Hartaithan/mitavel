@@ -105,6 +105,8 @@ export const en = {
       },
     },
     summary: {
+      regionLabel: "Portfolio summary",
+      loadingLabel: "Loading portfolio summary",
       activeCapital: "Active capital",
       monthlyRunRate: "{{amount}}/mo",
       activeInstruments: {
@@ -122,6 +124,7 @@ export const en = {
       zeroYieldLabel: "0% yield",
       idleUnallocated: "Needs allocation",
       idleAllocated: "100% deployed",
+      noActiveCapital: "No active capital",
       noActiveInstruments: "No active instruments",
     },
     filters: {
@@ -130,7 +133,8 @@ export const en = {
       savings: "Savings",
       planned: "Planned",
       withCount: "{{label}} ({{count}})",
-      searchPlaceholder: "Search name, currency, routing, type...",
+      searchPlaceholder: "Name or currency code",
+      searchLabel: "Search by name or currency code",
       clearFilters: "Clear filters",
     },
     card: {
@@ -139,6 +143,11 @@ export const en = {
         savings: "Savings",
         planned: "Planned",
         matured: "Matured",
+        withdrawAtMaturity: "Withdraw at maturity",
+      },
+      rollover: {
+        openingAddition: "Opening addition",
+        fromSource: "From {{source}}",
       },
       unnamed: {
         termDeposit: "Unnamed Term Deposit",
@@ -364,6 +373,7 @@ export const en = {
       noInstrumentsDescription:
         "Add term deposits, savings accounts, or planned instruments to model your portfolio projection.",
       addInstrument: "Add Instrument",
+      addFirstInstrument: "Add first instrument",
       noMatchesTitle: "No matching instruments",
       noMatchesDescription: "Try adjusting your filter or search query.",
       clearFilters: "Clear filters",
@@ -378,6 +388,7 @@ export const en = {
     section: {
       title: "Cash Flow Rules",
       titleWithCount: "Cash Flow Rules ({{count}})",
+      subtitle: "Recurring and one-off cash flows",
       addButton: "Add Cash Flow",
       addButtonShort: "Add",
     },
@@ -411,6 +422,8 @@ export const en = {
     row: {
       unnamedContribution: "Contribution",
       unnamedWithdrawal: "Withdrawal",
+      scheduleLabel: "Schedule:",
+      accountLabel: "Account:",
       targetMissing: "Missing target",
       targetIncompatibleContribution: "Not replenishable",
       targetIncompatibleWithdrawal: "Withdrawal blocked",

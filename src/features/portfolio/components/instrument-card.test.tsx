@@ -214,4 +214,170 @@ describe("InstrumentCard", () => {
     expect(useSettingsStore.getState().fxRates).not.toBe(previousFxRates);
     expect(onRender).toHaveBeenCalledTimes(initialRenderCount);
   });
+
+  it("renders status badges, maturity details, long names and action eligibility for planned, matured and maturity-today rows", async () => {
+    const longName =
+      "Very Long Term Deposit Name For Anonymized Bank A Multi-Year Reserve";
+    const activeMaturityToday = createTermDeposit({
+      id: "inst-maturing-today",
+      name: longName,
+      currency: "RUB",
+      balance: 300_000,
+      annualRate: 0.16,
+      startDate: "2026-01-01",
+      balanceAnchorDate: "2026-10-01",
+      maturityDate: "2026-10-01",
+      maturityAction: { kind: "withdraw" },
+    });
+    const activeRow: PortfolioInstrumentRow = {
+      ...ROW,
+      instrumentId: activeMaturityToday.id,
+      name: longName,
+      status: "active",
+      currency: "RUB",
+      openingBalanceNative: 300_000,
+      openingBalanceDisplay: 300_000,
+      toDisplayMultiplier: 1,
+      maturityDate: "2026-10-01",
+    };
+
+    const { rerender } = await render(
+      <InstrumentCard
+        instrument={activeMaturityToday}
+        row={activeRow}
+        displayCurrency="RUB"
+        instrumentsById={
+          new Map([[activeMaturityToday.id, activeMaturityToday]])
+        }
+        onEdit={jest.fn()}
+        onOverride={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByText(longName)).toBeTruthy();
+    expect(screen.getByText("Term Deposit")).toBeTruthy();
+    expect(screen.getByText("Withdraw at maturity")).toBeTruthy();
+    expect(screen.getByText("Override")).toBeTruthy();
+    expect(screen.getByText("Edit")).toBeTruthy();
+
+    const plannedSuccessor = createTermDeposit({
+      id: "inst-planned-rollover",
+      name: "Bank B Successor",
+      currency: "RUB",
+      balance: 50_000,
+      annualRate: 0.145,
+      startDate: "2027-01-15",
+      balanceAnchorDate: "2027-01-15",
+      maturityDate: "2028-01-15",
+      maturityAction: { kind: "withdraw" },
+    });
+    const rolloverSource = createTermDeposit({
+      id: "inst-rollover-source",
+      name: "Bank B Source",
+      currency: "RUB",
+      balance: 400_000,
+      annualRate: 0.15,
+      startDate: "2026-01-15",
+      balanceAnchorDate: "2026-10-01",
+      maturityDate: "2027-01-15",
+      maturityAction: {
+        kind: "rollover",
+        targetInstrumentId: plannedSuccessor.id,
+      },
+    });
+    const plannedRow: PortfolioInstrumentRow = {
+      ...ROW,
+      instrumentId: plannedSuccessor.id,
+      name: "Bank B Successor",
+      status: "planned",
+      statusRank: 1,
+      currency: "RUB",
+      openingBalanceNative: 50_000,
+      openingBalanceDisplay: 50_000,
+      monthlyYieldNative: 0,
+      monthlyYieldDisplay: 0,
+      toDisplayMultiplier: 1,
+      startDate: "2027-01-15",
+      maturityDate: "2028-01-15",
+    };
+
+    await rerender(
+      <InstrumentCard
+        instrument={plannedSuccessor}
+        row={plannedRow}
+        displayCurrency="RUB"
+        instrumentsById={
+          new Map<InstrumentId, ProjectionInstrument>([
+            [plannedSuccessor.id, plannedSuccessor],
+            [rolloverSource.id, rolloverSource],
+          ])
+        }
+        rolloverSource={rolloverSource}
+        onEdit={jest.fn()}
+        onOverride={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Term Deposit")).toBeTruthy();
+    expect(screen.getByText("Planned")).toBeTruthy();
+    expect(screen.getByText("Opening addition")).toBeTruthy();
+    expect(screen.getByText("From Bank B Source")).toBeTruthy();
+    expect(screen.queryByText("Override")).toBeNull();
+    expect(screen.getByText("Edit")).toBeTruthy();
+
+    const maturedDeposit = createTermDeposit({
+      id: "inst-matured-1",
+      name: "Bank C Old Deposit",
+      currency: "RUB",
+      balance: 200_000,
+      annualRate: 0.11,
+      startDate: "2025-01-01",
+      balanceAnchorDate: "2025-06-01",
+      maturityDate: "2026-01-01",
+      maturityAction: {
+        kind: "transfer",
+        targetInstrumentId: TARGET_SAVINGS.id,
+      },
+    });
+    const maturedRow: PortfolioInstrumentRow = {
+      ...ROW,
+      instrumentId: maturedDeposit.id,
+      name: "Bank C Old Deposit",
+      status: "matured",
+      statusRank: 2,
+      currency: "RUB",
+      openingBalanceNative: 200_000,
+      openingBalanceDisplay: 200_000,
+      monthlyYieldNative: 0,
+      monthlyYieldDisplay: 0,
+      toDisplayMultiplier: 1,
+      startDate: "2025-01-01",
+      maturityDate: "2026-01-01",
+    };
+
+    await rerender(
+      <InstrumentCard
+        instrument={maturedDeposit}
+        row={maturedRow}
+        displayCurrency="RUB"
+        instrumentsById={
+          new Map<InstrumentId, ProjectionInstrument>([
+            [maturedDeposit.id, maturedDeposit],
+            [TARGET_SAVINGS.id, TARGET_SAVINGS],
+          ])
+        }
+        onEdit={jest.fn()}
+        onOverride={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Term Deposit")).toBeTruthy();
+    expect(screen.getByText("Matured")).toBeTruthy();
+    expect(
+      screen.getByText("Transfer to Unnamed Savings Account"),
+    ).toBeTruthy();
+    expect(screen.queryByText("Withdraw at maturity")).toBeNull();
+    expect(screen.queryByText("Override")).toBeNull();
+    expect(screen.getByText("Edit")).toBeTruthy();
+  });
 });

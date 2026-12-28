@@ -1,113 +1,69 @@
 import type { PortfolioSummaryReadModel } from "@/database/models/repository";
+import { AllocationBlock } from "@/features/portfolio/components/portfolio-allocation";
+import { SummaryCopperGlow } from "@/features/portfolio/components/summary-copper-glow";
 import type { PortfolioLifecycleCounts } from "@/features/portfolio/models/portfolio";
-import { useViewportLayout } from "@/hooks/use-viewport-layout";
+import {
+  formatActiveInstrumentsSubtitle,
+  formatIdleCapitalStatus,
+  formatPerCurrencyRatesSubtitle,
+} from "@/features/portfolio/utils/portfolio-summary";
 import { useI18n } from "@/i18n/hooks";
-import type { I18n } from "@/i18n/models/i18n";
-import { Badge } from "@/ui/badge";
-import { Card } from "@/ui/card";
 import { Text } from "@/ui/text";
 import { cn } from "@/utils/styles";
 import type { FC } from "react";
 import { View } from "react-native";
 
-const CARD_BASE_CLASS =
-  "gap-0 rounded-card border-border-subtle bg-card p-4 shadow-none sm:p-5 justify-between";
-
-const formatActiveInstrumentsSubtitle = (
-  i18n: I18n,
-  counts: PortfolioLifecycleCounts,
-): string => {
-  const { t } = i18n;
-  if (counts.active === 0 && counts.planned === 0) {
-    return t("portfolio.summary.noActiveInstruments");
-  }
-  const activeLabel = t("portfolio.summary.activeInstruments", {
-    count: counts.active,
-  });
-  if (counts.planned > 0) {
-    const plannedLabel = t("portfolio.summary.plannedInstruments", {
-      count: counts.planned,
-    });
-    return `${activeLabel} · ${plannedLabel}`;
-  }
-  return activeLabel;
-};
-
-const formatPerCurrencyRatesSubtitle = (
-  i18n: I18n,
-  rates: PortfolioSummaryReadModel["perCurrencyRates"],
-): string => {
-  const { t, formatters } = i18n;
-  if (rates.length === 0) {
-    return t("portfolio.summary.noActiveInstruments");
-  }
-  return rates
-    .map((item) =>
-      t("portfolio.summary.perCurrencyRate", {
-        currency: item.currency,
-        rate: formatters.formatNumber(item.weightedRate * 100, {
-          minimumFractionDigits: 1,
-          maximumFractionDigits: 1,
-        }),
-      }),
-    )
-    .join(" · ");
-};
-
-interface SummaryCardProps {
+interface ActiveCapitalBlockProps {
   readonly summary: PortfolioSummaryReadModel;
-  readonly className?: string;
-}
-
-interface ActiveCapitalCardProps extends SummaryCardProps {
   readonly counts: PortfolioLifecycleCounts;
 }
 
-const ActiveCapitalCard: FC<ActiveCapitalCardProps> = ({
+const ActiveCapitalBlock: FC<ActiveCapitalBlockProps> = ({
   summary,
   counts,
-  className,
 }) => {
   const i18n = useI18n();
   const { t, formatters } = i18n;
 
+  const totalCapitalAmount = formatters.formatNumber(
+    summary.totalActiveCapital,
+    { maximumFractionDigits: 0 },
+  );
   const runRateAmount = formatters.formatCurrency(
     summary.monthlyPassiveIncome,
     summary.displayCurrency,
     { maximumFractionDigits: 0, signed: true },
   );
-  const totalCapital = formatters.formatCurrency(
-    summary.totalActiveCapital,
-    summary.displayCurrency,
-    { maximumFractionDigits: 0 },
-  );
-  const subtitle = formatActiveInstrumentsSubtitle(i18n, counts);
+  const countsLabel = formatActiveInstrumentsSubtitle(i18n, counts);
 
   return (
-    <Card className={cn(CARD_BASE_CLASS, className)}>
-      <View className="flex-row items-center justify-between gap-2">
-        <Text className="font-sans-medium text-xs text-muted-foreground">
-          {t("portfolio.summary.activeCapital")}
+    <View className="min-w-0 sm:flex-1 xl:flex-6">
+      <Text className="text-sm text-foreground-secondary">
+        {t("portfolio.summary.activeCapital")}
+      </Text>
+      <Text className="my-2 font-figure text-4xl leading-[1.1] tracking-[-0.035em] text-foreground tabular-nums sm:text-[42px] xl:text-5xl">
+        {totalCapitalAmount}{" "}
+        <Text className="font-figure text-xl tracking-tight text-hero-decimal sm:text-2xl xl:text-[26px]">
+          {summary.displayCurrency}
         </Text>
-        <Badge variant="positive" className="px-2.5 py-0.5">
-          <Text className="font-sans-semibold text-[11px] tabular-nums">
-            {t("portfolio.summary.monthlyRunRate", {
-              amount: runRateAmount,
-            })}
-          </Text>
-        </Badge>
+      </Text>
+      <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
+        <Text className="font-figure text-sm text-positive tabular-nums">
+          {t("portfolio.summary.monthlyRunRate", { amount: runRateAmount })}
+        </Text>
+        <Text className="text-xs text-foreground-secondary tabular-nums">
+          {countsLabel}
+        </Text>
       </View>
-      <Text className="mt-2 font-sans-bold text-2xl tracking-tight text-foreground tabular-nums">
-        {totalCapital}
-      </Text>
-      <Text className="mt-1.5 text-[11px] text-muted-foreground tabular-nums">
-        {subtitle}
-      </Text>
-    </Card>
+    </View>
   );
 };
 
-const WeightedYieldCard: FC<SummaryCardProps> = ({ summary, className }) => {
+interface YieldAndIdleBlockProps {
+  readonly summary: PortfolioSummaryReadModel;
+}
+
+const YieldAndIdleBlock: FC<YieldAndIdleBlockProps> = ({ summary }) => {
   const i18n = useI18n();
   const { t, formatters } = i18n;
 
@@ -119,66 +75,48 @@ const WeightedYieldCard: FC<SummaryCardProps> = ({ summary, className }) => {
     i18n,
     summary.perCurrencyRates,
   );
-
-  return (
-    <Card className={cn(CARD_BASE_CLASS, className)}>
-      <Text className="font-sans-medium text-xs text-muted-foreground">
-        {t("portfolio.summary.weightedNominalYield")}
-      </Text>
-      <View className="mt-2 flex-row items-baseline">
-        <Text className="font-sans-bold text-xl tracking-tight text-foreground tabular-nums sm:text-2xl">
-          {formattedWeightedRate}%
-        </Text>
-        <Text className="ml-1 font-sans-medium text-xs text-muted-foreground">
-          {t("portfolio.summary.ratePerAnnumUnit")}
-        </Text>
-      </View>
-      <Text
-        numberOfLines={1}
-        className="mt-1.5 text-[11px] text-muted-foreground tabular-nums"
-      >
-        {perCurrencySubtitle}
-      </Text>
-    </Card>
-  );
-};
-
-const IdleCapitalCard: FC<SummaryCardProps> = ({ summary, className }) => {
-  const { t, formatters } = useI18n();
-
   const hasIdleCapital = summary.idleCapital > 0;
   const formattedIdleCapital = formatters.formatCurrency(
     summary.idleCapital,
     summary.displayCurrency,
     { maximumFractionDigits: 0 },
   );
-  const subtitle = hasIdleCapital
-    ? t("portfolio.summary.idleUnallocated")
-    : t("portfolio.summary.idleAllocated");
+  const idleStatus = formatIdleCapitalStatus(i18n, summary);
 
   return (
-    <Card className={cn(CARD_BASE_CLASS, className)}>
-      <Text
-        numberOfLines={1}
-        className="font-sans-medium text-xs text-muted-foreground"
-      >
-        {`${t("portfolio.summary.idleCapital")} (${t("portfolio.summary.zeroYieldLabel")})`}
-      </Text>
-      <Text
-        className={cn(
-          "mt-2 font-sans-bold text-xl tracking-tight tabular-nums sm:text-2xl",
-          hasIdleCapital ? "text-warning" : "text-foreground",
-        )}
-      >
-        {formattedIdleCapital}
-      </Text>
-      <Text
-        numberOfLines={1}
-        className="mt-1.5 text-[11px] text-muted-foreground"
-      >
-        {subtitle}
-      </Text>
-    </Card>
+    <View className="flex-row gap-4 xl:flex-8">
+      <View className="min-w-0 flex-1 gap-2">
+        <Text className="text-[13px] text-foreground-secondary">
+          {t("portfolio.summary.weightedNominalYield")}
+        </Text>
+        <View className="flex-row flex-wrap items-baseline gap-1">
+          <Text className="font-figure text-2xl text-foreground tabular-nums">
+            {`${formattedWeightedRate}%`}
+          </Text>
+          <Text className="font-figure text-sm text-foreground-secondary">
+            {t("portfolio.summary.ratePerAnnumUnit")}
+          </Text>
+        </View>
+        <Text className="text-xs text-foreground-secondary tabular-nums">
+          {perCurrencySubtitle}
+        </Text>
+      </View>
+
+      <View className="min-w-0 flex-1 gap-2 border-l border-glass-border pl-4 sm:pl-7">
+        <Text className="text-[13px] text-foreground-secondary">
+          {`${t("portfolio.summary.idleCapital")} (${t("portfolio.summary.zeroYieldLabel")})`}
+        </Text>
+        <Text
+          className={cn(
+            "font-figure text-2xl tabular-nums",
+            hasIdleCapital ? "text-warning" : "text-foreground",
+          )}
+        >
+          {formattedIdleCapital}
+        </Text>
+        <Text className="text-xs text-foreground-secondary">{idleStatus}</Text>
+      </View>
+    </View>
   );
 };
 
@@ -191,28 +129,25 @@ export const PortfolioSummaryStrip: FC<PortfolioSummaryStripProps> = ({
   summary,
   counts,
 }) => {
-  const { isDesktop } = useViewportLayout();
-
-  if (isDesktop) {
-    return (
-      <View className="flex-row gap-4">
-        <ActiveCapitalCard
-          summary={summary}
-          counts={counts}
-          className="min-w-0 flex-5"
-        />
-        <WeightedYieldCard summary={summary} className="min-w-0 flex-4" />
-        <IdleCapitalCard summary={summary} className="min-w-0 flex-3" />
-      </View>
-    );
-  }
+  const { t } = useI18n();
+  const showAllocation =
+    summary.totalActiveCapital > 0 && summary.perCurrencyRates.length > 0;
 
   return (
-    <View className="flex-col gap-3">
-      <ActiveCapitalCard summary={summary} counts={counts} />
-      <View className="flex-row gap-3">
-        <WeightedYieldCard summary={summary} className="min-w-0 flex-1" />
-        <IdleCapitalCard summary={summary} className="min-w-0 flex-1" />
+    <View
+      testID="portfolio-summary-strip"
+      accessibilityLabel={t("portfolio.summary.regionLabel")}
+      className="relative -mx-4 px-4 pb-3 sm:-mx-7 sm:px-7 lg:-mx-8 lg:px-8 xl:-mx-10 xl:px-10"
+    >
+      <SummaryCopperGlow />
+      <View className="flex-col gap-6 xl:flex-row xl:items-center">
+        <View className="flex-col gap-6 sm:flex-row sm:items-center xl:flex-11">
+          <ActiveCapitalBlock summary={summary} counts={counts} />
+          {showAllocation && (
+            <AllocationBlock rates={summary.perCurrencyRates} />
+          )}
+        </View>
+        <YieldAndIdleBlock summary={summary} />
       </View>
     </View>
   );

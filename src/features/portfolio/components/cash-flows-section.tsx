@@ -10,10 +10,8 @@ import type {
   InstrumentId,
   ProjectionInstrument,
 } from "@/features/projection-engine/models/instrument";
-import { useViewportLayout } from "@/hooks/use-viewport-layout";
 import { useI18n, useT } from "@/i18n/hooks";
 import { Button } from "@/ui/button";
-import { Card } from "@/ui/card";
 import {
   EmptyState,
   EmptyStateActions,
@@ -23,6 +21,7 @@ import {
 } from "@/ui/empty-state";
 import { Icon } from "@/ui/icon";
 import { Text } from "@/ui/text";
+import { cn } from "@/utils/styles";
 import { ArrowLeftRight, Plus } from "lucide-react-native";
 import type { FC } from "react";
 import { View } from "react-native";
@@ -35,21 +34,17 @@ const AddCashFlowSectionButton: FC<AddCashFlowSectionButtonProps> = ({
   onPress,
 }) => {
   const t = useT();
-  const { isMobile } = useViewportLayout();
-  const label = isMobile
-    ? t("cashFlows.section.addButtonShort")
-    : t("cashFlows.section.addButton");
 
   return (
     <Button
       variant="secondary"
-      className="h-10 shrink-0 rounded-xl border border-border px-3 sm:h-9"
+      className="min-h-11 shrink-0 rounded-xl border border-border px-3 lg:h-9 lg:min-h-9"
       hitSlop={4}
       onPress={onPress}
       accessibilityLabel={t("cashFlows.section.addButton")}
     >
       <Icon as={Plus} size={14} className="text-foreground" />
-      <Text>{label}</Text>
+      <Text>{t("cashFlows.section.addButtonShort")}</Text>
     </Button>
   );
 };
@@ -72,7 +67,10 @@ const CashFlowsEmptyFallback: FC<CashFlowsEmptyFallbackProps> = ({
     : t("cashFlows.empty.noEligibleTargetsDescription");
 
   return (
-    <EmptyState className="mt-3 border-0 bg-transparent px-2 py-6">
+    <EmptyState
+      testID="cash-flows-empty-fallback"
+      className="mt-3 border-0 bg-transparent px-2 py-6"
+    >
       <EmptyStateIcon>
         <Icon
           as={ArrowLeftRight}
@@ -85,7 +83,7 @@ const CashFlowsEmptyFallback: FC<CashFlowsEmptyFallbackProps> = ({
         <EmptyStateActions>
           <Button
             variant="secondary"
-            className="h-10 rounded-xl border border-border px-3.5 sm:h-9"
+            className="min-h-11 rounded-xl border border-border px-3.5 lg:h-9 lg:min-h-9"
             onPress={onAddCashFlow}
           >
             <Icon as={Plus} size={14} className="text-foreground" />
@@ -102,6 +100,7 @@ interface CashFlowsSectionProps {
   readonly instrumentsById: ReadonlyMap<InstrumentId, ProjectionInstrument>;
   readonly cashFlowRules: readonly CashFlowRule[];
   readonly calculationAnchorDate: CalendarDate;
+  readonly className?: string;
   readonly onAddCashFlow: () => void;
   readonly onEditCashFlow: (rule: CashFlowRule) => void;
 }
@@ -111,6 +110,7 @@ export const CashFlowsSection: FC<CashFlowsSectionProps> = ({
   instrumentsById,
   cashFlowRules,
   calculationAnchorDate,
+  className,
   onAddCashFlow,
   onEditCashFlow,
 }) => {
@@ -129,13 +129,25 @@ export const CashFlowsSection: FC<CashFlowsSectionProps> = ({
   );
 
   return (
-    <Card className="gap-0 rounded-card border-border-subtle bg-card p-4 shadow-none sm:p-5">
-      <View className="flex-row items-center justify-between gap-3">
-        <Text className="min-w-0 flex-1 text-base font-semibold text-foreground">
-          {t("cashFlows.section.titleWithCount", {
-            count: cashFlowRules.length,
-          })}
-        </Text>
+    <View
+      testID="cash-flows-section"
+      className={cn("rounded-2xl bg-card p-4 xl:p-5", className)}
+    >
+      <View className="flex-row items-start justify-between gap-3">
+        <View className="min-w-0 flex-1">
+          <Text
+            role="heading"
+            aria-level="2"
+            className="font-sans-semibold text-base text-foreground"
+          >
+            {t("cashFlows.section.titleWithCount", {
+              count: cashFlowRules.length,
+            })}
+          </Text>
+          <Text className="mt-0.5 text-xs text-muted-foreground">
+            {t("cashFlows.section.subtitle")}
+          </Text>
+        </View>
         <AddCashFlowSectionButton onPress={onAddCashFlow} />
       </View>
 
@@ -161,6 +173,6 @@ export const CashFlowsSection: FC<CashFlowsSectionProps> = ({
           ))}
         </View>
       )}
-    </Card>
+    </View>
   );
 };

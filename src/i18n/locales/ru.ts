@@ -119,6 +119,8 @@ export const ru = {
       },
     },
     summary: {
+      regionLabel: "Сводка портфеля",
+      loadingLabel: "Загрузка сводки портфеля",
       activeCapital: "Активный капитал",
       monthlyRunRate: "{{amount}}/мес",
       activeInstruments: {
@@ -140,6 +142,7 @@ export const ru = {
       zeroYieldLabel: "Доходность 0%",
       idleUnallocated: "Не размещено",
       idleAllocated: "Все размещено",
+      noActiveCapital: "Нет активного капитала",
       noActiveInstruments: "Нет активных инструментов",
     },
     filters: {
@@ -148,7 +151,8 @@ export const ru = {
       savings: "Накопительные",
       planned: "Плановые",
       withCount: "{{label}} ({{count}})",
-      searchPlaceholder: "Поиск по названию, валюте, типу...",
+      searchPlaceholder: "Название или код валюты",
+      searchLabel: "Поиск по названию или коду валюты",
       clearFilters: "Сбросить фильтры",
     },
     card: {
@@ -157,6 +161,11 @@ export const ru = {
         savings: "Накопительный",
         planned: "Плановый",
         matured: "Погашен",
+        withdrawAtMaturity: "Вывод при погашении",
+      },
+      rollover: {
+        openingAddition: "Начальное пополнение",
+        fromSource: "Из {{source}}",
       },
       unnamed: {
         termDeposit: "Вклад без названия",
@@ -382,6 +391,7 @@ export const ru = {
       noInstrumentsDescription:
         "Добавьте вклады, накопительные счета или плановые инструменты для расчета прогноза портфеля.",
       addInstrument: "Добавить инструмент",
+      addFirstInstrument: "Добавить первый инструмент",
       noMatchesTitle: "Ничего не найдено",
       noMatchesDescription: "Попробуйте изменить фильтр или поисковый запрос.",
       clearFilters: "Сбросить фильтры",
@@ -396,6 +406,7 @@ export const ru = {
     section: {
       title: "Правила потоков",
       titleWithCount: "Правила потоков ({{count}})",
+      subtitle: "Регулярные и разовые денежные потоки",
       addButton: "Добавить поток",
       addButtonShort: "Добавить",
     },
@@ -429,6 +440,8 @@ export const ru = {
     row: {
       unnamedContribution: "Пополнение",
       unnamedWithdrawal: "Снятие",
+      scheduleLabel: "График:",
+      accountLabel: "Счет:",
       targetMissing: "Счет удален",
       targetIncompatibleContribution: "Без пополнения",
       targetIncompatibleWithdrawal: "Снятие запрещено",

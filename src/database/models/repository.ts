@@ -41,6 +41,7 @@ export interface PortfolioSummaryPerCurrencyRate {
   readonly currency: CurrencyCode;
   readonly weightedRate: number;
   readonly totalBalanceNative: number;
+  readonly activeCapitalShare: number;
 }
 
 export interface PortfolioSummaryReadModel {

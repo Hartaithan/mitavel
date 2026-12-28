@@ -47,7 +47,7 @@ const ScreenContent: FC<ScreenContentProps> = ({
     <View
       testID="screen-workspace"
       className={cn(
-        "mx-auto w-full max-w-360 grow px-4 lg:px-8 xl:px-10 sm:px-7",
+        "mx-auto w-full max-w-360 grow px-4 sm:px-7 lg:px-8 xl:px-10",
         contentClassName,
       )}
     >
