@@ -8,7 +8,7 @@ type EmptyStateProps = React.ComponentProps<typeof View>;
 const EmptyState = ({ className, ...props }: EmptyStateProps) => (
   <View
     className={cn(
-      "items-center rounded-hero border border-border-subtle bg-card px-6 py-8",
+      "items-center rounded-card border border-border-subtle bg-card px-6 py-8",
       className,
     )}
     {...props}
@@ -20,6 +20,7 @@ type EmptyStateIconProps = React.ComponentProps<typeof View>;
 const EmptyStateIcon = ({ className, ...props }: EmptyStateIconProps) => (
   <TextClassContext.Provider value="size-6 text-muted-foreground">
     <View
+      aria-hidden={true}
       className={cn(
         "mb-4 size-12 items-center justify-center rounded-full border border-border bg-secondary",
         className,

@@ -50,7 +50,7 @@ type AlertDialogTitleProps = React.ComponentProps<
 const AlertDialogTitle = ({ className, ...props }: AlertDialogTitleProps) => (
   <AlertDialogPrimitive.Title
     className={cn(
-      "font-sans-semibold text-lg leading-6 text-foreground",
+      "font-sans-semibold text-lg leading-6 tracking-tight text-foreground",
       className,
     )}
     {...props}
@@ -67,7 +67,7 @@ const AlertDialogDescription = ({
 }: AlertDialogDescriptionProps) => (
   <AlertDialogPrimitive.Description
     className={cn(
-      "font-sans text-sm leading-5 text-muted-foreground",
+      "font-sans text-[13px] leading-4.5 text-muted-foreground",
       className,
     )}
     {...props}

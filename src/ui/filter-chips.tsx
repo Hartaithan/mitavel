@@ -63,7 +63,11 @@ const FilterChipsItem = ({
     <TextClassContext.Provider value={getFilterChipTextClass(isSelected)}>
       <ToggleGroupPrimitive.Item
         disabled={disabled}
-        className={cn(getFilterChipItemClass(disabled), className)}
+        className={cn(
+          getFilterChipItemClass(disabled),
+          !disabled && "active:opacity-90",
+          className,
+        )}
         {...props}
       >
         <View

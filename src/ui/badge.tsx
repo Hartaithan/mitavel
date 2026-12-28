@@ -7,7 +7,7 @@ import { View } from "react-native";
 const badgeVariants = cva(
   cn(
     "group shrink-0 flex-row items-center justify-center gap-1 overflow-hidden rounded-full border border-border px-2 py-0.5",
-    "web:w-fit web:whitespace-nowrap web:transition-[color,box-shadow] web:focus-visible:border-ring web:focus-visible:ring-[3px] web:focus-visible:ring-ring/50 web:aria-invalid:border-destructive web:aria-invalid:ring-destructive/20 web:dark:aria-invalid:ring-destructive/40 web:[&>svg]:pointer-events-none web:[&>svg]:size-3",
+    "web:w-fit web:whitespace-nowrap web:transition-colors web:focus-visible:border-ring web:focus-visible:ring-2 web:focus-visible:ring-ring/50 web:aria-invalid:border-negative web:aria-invalid:ring-negative/30 web:motion-reduce:transition-none web:[&>svg]:pointer-events-none web:[&>svg]:size-3",
   ),
   {
     variants: {
@@ -26,7 +26,7 @@ const badgeVariants = cva(
         negative:
           "border-transparent bg-negative-muted web:[a&]:hover:bg-negative-muted/80",
         warning:
-          "border-transparent bg-warning-muted web:[a&]:hover:bg-warning-muted/80",
+          "border-warning/35 bg-warning-muted web:[a&]:hover:bg-warning-muted/80",
       },
     },
     defaultVariants: {
@@ -35,12 +35,12 @@ const badgeVariants = cva(
   },
 );
 
-const badgeTextVariants = cva("text-xs font-medium", {
+const badgeTextVariants = cva("font-sans-semibold text-xs", {
   variants: {
     variant: {
       default: "text-primary-foreground",
       secondary: "text-secondary-foreground",
-      destructive: "text-white",
+      destructive: "text-destructive-foreground",
       outline: "text-foreground",
       primary: "text-ring",
       positive: "text-positive",

@@ -29,7 +29,7 @@ const AlertDialogOverlay = ({
 }: AlertDialogOverlayProps) => (
   <AlertDialogPrimitive.Overlay
     className={cn(
-      "animate-in fade-in-0 fixed inset-0 flex flex-col items-stretch justify-end bg-black/60 p-0 md:items-center md:justify-center md:p-6",
+      "animate-in fade-in-0 fixed inset-0 flex flex-col items-stretch justify-end bg-black/75 p-0 duration-180 motion-reduce:animate-none md:items-center md:justify-center md:p-6",
       Z_INDEX.alert,
       className,
     )}
@@ -47,7 +47,7 @@ const AlertDialogContent = ({
     <AlertDialogOverlay className={overlayClassName}>
       <AlertDialogPrimitive.Content
         className={cn(
-          "animate-in fade-in-0 max-md:slide-in-from-bottom-4 md:zoom-in-95 flex max-h-[88dvh] w-full flex-col gap-4 rounded-t-3xl border-t border-border bg-card px-5 pt-5 pb-safe-offset-5 shadow-lg shadow-black/25 duration-200 md:max-w-sm md:rounded-3xl md:border md:p-6",
+          "animate-in fade-in-0 max-md:slide-in-from-bottom-4 md:zoom-in-95 flex max-h-[88dvh] w-full flex-col gap-4 rounded-t-3xl border border-b-0 border-glass-border bg-popover px-5 pt-5 pb-safe-offset-5 shadow-lg shadow-black/25 duration-180 motion-reduce:animate-none md:max-w-sm md:rounded-[20px] md:border-b md:p-6",
           className,
         )}
         {...props}

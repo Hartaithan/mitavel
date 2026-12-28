@@ -25,7 +25,7 @@ function Label({
     >
       <LabelPrimitive.Text
         className={cn(
-          "text-sm font-medium text-foreground web:leading-none",
+          "font-sans-medium text-sm text-foreground web:leading-4.5",
           className,
         )}
         {...props}

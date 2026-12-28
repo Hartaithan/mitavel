@@ -23,7 +23,7 @@ const FILTER_CHIPS_LIST_BASE_CLASS = "flex-row items-center gap-2";
 const FILTER_CHIPS_ITEM_HIT_CLASS = "min-h-11 justify-center rounded-full";
 
 const FILTER_CHIPS_PILL_BASE_CLASS =
-  "h-8 flex-row items-center justify-center gap-1.5 rounded-full px-3.5";
+  "min-h-8 flex-row items-center justify-center gap-1.5 rounded-full px-3 py-1";
 
 const getFilterChipItemClass = (disabled?: boolean): string =>
   cn(FILTER_CHIPS_ITEM_HIT_CLASS, disabled && "opacity-50");

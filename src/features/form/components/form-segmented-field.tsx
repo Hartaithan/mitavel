@@ -10,8 +10,13 @@ import {
   FormFieldError,
   FormFieldLabel,
 } from "@/ui/form-field";
-import { SegmentedControl, SegmentedControlItem } from "@/ui/segmented-control";
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+  type SegmentedControlTone,
+} from "@/ui/segmented-control";
 import { Text } from "@/ui/text";
+import { cn } from "@/utils/styles";
 import type { FC, ReactNode } from "react";
 import { View } from "react-native";
 
@@ -42,6 +47,7 @@ interface FormSegmentedFieldProps<TValue extends string> {
   readonly headerRight?: ReactNode;
   readonly error?: FormError;
   readonly disabled?: boolean;
+  readonly itemTones?: Readonly<Partial<Record<TValue, SegmentedControlTone>>>;
   readonly controlClassName?: string;
   readonly itemClassName?: string;
   readonly className?: string;
@@ -55,6 +61,7 @@ export const FormSegmentedField = <TValue extends string>({
   headerRight,
   error,
   disabled = false,
+  itemTones,
   controlClassName,
   itemClassName,
   className,
@@ -75,13 +82,18 @@ export const FormSegmentedField = <TValue extends string>({
           value={value}
           onValueChange={handleValueChange}
           disabled={disabled}
-          className={controlClassName}
+          className={cn(
+            hasError &&
+              "border-negative web:focus-within:border-negative web:hover:border-negative",
+            controlClassName,
+          )}
         >
           {options.items.map((item) => (
             <SegmentedControlItem
               key={item.value}
               value={item.value}
               disabled={disabled}
+              activeTone={itemTones?.[item.value]}
               className={itemClassName}
             >
               <Text>{resolveSelectOptionLabel(i18n, item)}</Text>

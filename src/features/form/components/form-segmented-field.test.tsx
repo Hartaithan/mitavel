@@ -191,4 +191,37 @@ describe("FormSegmentedField", () => {
     await fireEvent.press(screen.getByRole("radio", { name: "USD" }));
     expect(onValueChange).not.toHaveBeenCalled();
   });
+
+  it("applies semantic direction cues, reduced-motion classes, and negative border when invalid", async () => {
+    const onValueChange = jest.fn<void, [CurrencyOptionValue]>();
+
+    await render(
+      <FormSegmentedField
+        label="Direction"
+        value="RUB"
+        options={PRELABELED_OPTIONS}
+        itemTones={{ RUB: "positive", USD: "negative" }}
+        disabled={true}
+        error={{
+          key: "portfolio.validation.anchorAfterCalculationDate",
+          params: { date: "2026-03-15" },
+        }}
+        onValueChange={onValueChange}
+      />,
+    );
+
+    const activeItem = screen.getByRole("radio", {
+      name: "RUB",
+      checked: true,
+    });
+    expect(String(activeItem.props.className)).toContain("bg-positive");
+    expect(String(activeItem.props.className)).toContain("opacity-50");
+    expect(String(activeItem.props.className)).toContain(
+      "web:motion-reduce:transition-none",
+    );
+    expect(screen.getByRole("alert")).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole("radio", { name: "USD" }));
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
 });

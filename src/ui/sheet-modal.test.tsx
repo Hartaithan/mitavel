@@ -756,4 +756,63 @@ describe("SheetModalBody", () => {
     const scrollView = screen.getByTestId("default-sheet-body");
     expect(scrollView.props.keyboardShouldPersistTaps).toBe("handled");
   });
+
+  it("preserves open session state across parent rerenders and exposes popover sheet header styling", async () => {
+    const StatefulInput = () => {
+      const [draft, setDraft] = React.useState("12,5");
+      return (
+        <Text testID="draft-value" onPress={() => setDraft("15,0")}>
+          {draft}
+        </Text>
+      );
+    };
+
+    const onRequestClose = jest.fn();
+    const { rerender } = await render(
+      <SheetModal open={true} onRequestClose={onRequestClose}>
+        <SheetModalContent>
+          <SheetModalHeader>
+            <SheetModalTitle testID="sheet-title">Edit</SheetModalTitle>
+            <SheetModalDescription testID="sheet-desc">
+              Details
+            </SheetModalDescription>
+            <SheetModalClose testID="sheet-close" />
+          </SheetModalHeader>
+          <SheetModalBody testID="sheet-body">
+            <StatefulInput />
+          </SheetModalBody>
+        </SheetModalContent>
+      </SheetModal>,
+    );
+
+    expect(String(screen.getByTestId("sheet-title").props.className)).toContain(
+      "text-[21px]",
+    );
+    expect(String(screen.getByTestId("sheet-close").props.className)).toContain(
+      "bg-glass-control",
+    );
+
+    await fireEvent.press(screen.getByTestId("draft-value"));
+    expect(screen.getByTestId("draft-value").props.children).toBe("15,0");
+
+    // simulate parent layout/resize rerender while staying open
+    await rerender(
+      <SheetModal open={true} onRequestClose={onRequestClose}>
+        <SheetModalContent>
+          <SheetModalHeader>
+            <SheetModalTitle testID="sheet-title">Edit</SheetModalTitle>
+            <SheetModalDescription testID="sheet-desc">
+              Details
+            </SheetModalDescription>
+            <SheetModalClose testID="sheet-close" />
+          </SheetModalHeader>
+          <SheetModalBody testID="sheet-body">
+            <StatefulInput />
+          </SheetModalBody>
+        </SheetModalContent>
+      </SheetModal>,
+    );
+
+    expect(screen.getByTestId("draft-value").props.children).toBe("15,0");
+  });
 });

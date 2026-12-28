@@ -1,5 +1,6 @@
 import { FormErrorMessage } from "@/features/form/components/form-error-message";
 import type { FormError } from "@/features/form/models/form";
+import { FORM_SWITCH_ROW_CLASS } from "@/features/form/utils/field-styles";
 import {
   FormField,
   FormFieldControl,
@@ -8,6 +9,7 @@ import {
   FormFieldLabel,
 } from "@/ui/form-field";
 import { Switch } from "@/ui/switch";
+import { cn } from "@/utils/styles";
 import type { FC } from "react";
 import { View } from "react-native";
 
@@ -33,9 +35,20 @@ export const FormSwitchField: FC<FormSwitchFieldProps> = ({
   const hasError = error !== undefined;
   return (
     <FormField invalid={hasError} className={className}>
-      <View className="flex-row items-center justify-between gap-3">
-        <View className="flex-1 gap-0.5">
-          <FormFieldLabel>{label}</FormFieldLabel>
+      <View
+        className={cn(
+          FORM_SWITCH_ROW_CLASS,
+          hasError && "border-negative",
+          disabled && "opacity-50",
+        )}
+      >
+        <View className="min-w-0 flex-1 gap-0.5">
+          <FormFieldLabel
+            disabled={disabled}
+            className="font-sans-medium text-[13px] leading-4.5 text-foreground"
+          >
+            {label}
+          </FormFieldLabel>
           {description !== undefined && (
             <FormFieldDescription>{description}</FormFieldDescription>
           )}

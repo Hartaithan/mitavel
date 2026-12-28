@@ -6,7 +6,7 @@ import type * as React from "react";
 import { View } from "react-native";
 
 const DIALOG_CLOSE_BUTTON_BASE_CLASS =
-  "min-h-11 min-w-11 items-center justify-center rounded-full active:bg-secondary/80";
+  "min-h-11 min-w-11 items-center justify-center rounded-full bg-glass-control active:bg-secondary lg:min-h-9 lg:min-w-9";
 
 const DIALOG_CLOSE_CORNER_CLASS = "absolute top-3.5 right-3.5";
 
@@ -49,7 +49,7 @@ const DialogClose = ({
         <Icon
           as={X}
           aria-hidden={true}
-          className="size-5 shrink-0 text-muted-foreground"
+          className="size-5 shrink-0 text-foreground-secondary"
         />
       )}
     </DialogPrimitive.Close>
@@ -93,7 +93,7 @@ type DialogTitleProps = React.ComponentProps<typeof DialogPrimitive.Title>;
 const DialogTitle = ({ className, ...props }: DialogTitleProps) => (
   <DialogPrimitive.Title
     className={cn(
-      "font-sans-semibold text-lg leading-6 text-foreground",
+      "font-sans-semibold text-[21px] leading-6.5 tracking-[-0.03em] text-foreground",
       className,
     )}
     {...props}
@@ -107,7 +107,7 @@ type DialogDescriptionProps = React.ComponentProps<
 const DialogDescription = ({ className, ...props }: DialogDescriptionProps) => (
   <DialogPrimitive.Description
     className={cn(
-      "font-sans text-sm leading-5 text-muted-foreground",
+      "font-sans text-[13px] leading-4.5 text-muted-foreground",
       className,
     )}
     {...props}

@@ -1,3 +1,4 @@
+import { FONT_FACE } from "@/constants/fonts";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import {
   createToastFacade,
@@ -22,7 +23,7 @@ type NativeToastOptions = NonNullable<SonnerToasterProps["toastOptions"]>;
 const SWIPE_DIRECTIONS: SwipeDirection[] = ["top", "left", "right"];
 
 const TOAST_THEME_VARIABLES = [
-  "--color-popover",
+  "--color-glass-tooltip",
   "--color-popover-foreground",
   "--color-foreground-secondary",
   "--color-glass-border",
@@ -63,7 +64,7 @@ const buildNativeToastOptions = (
   colors: ReturnType<typeof useThemeColor<typeof TOAST_THEME_VARIABLES>>,
 ): NativeToastOptions => {
   const [
-    popover,
+    glassTooltip,
     popoverForeground,
     foregroundSecondary,
     glassBorder,
@@ -76,19 +77,19 @@ const buildNativeToastOptions = (
 
   return {
     style: {
-      borderRadius: 16,
+      borderRadius: 12,
       borderWidth: 1,
       borderColor: glassBorder,
-      backgroundColor: popover,
+      backgroundColor: glassTooltip,
     },
     titleStyle: {
-      fontFamily: "Inter_600SemiBold",
-      fontSize: 14,
-      lineHeight: 20,
+      fontFamily: FONT_FACE.sansSemibold,
+      fontSize: 13,
+      lineHeight: 18,
       color: popoverForeground,
     },
     descriptionStyle: {
-      fontFamily: "Inter_400Regular",
+      fontFamily: FONT_FACE.sans,
       fontSize: 12,
       lineHeight: 16,
       color: foregroundSecondary,
@@ -101,7 +102,7 @@ const buildNativeToastOptions = (
       paddingVertical: 6,
     },
     actionButtonTextStyle: {
-      fontFamily: "Inter_600SemiBold",
+      fontFamily: FONT_FACE.sansSemibold,
       fontSize: 12,
       lineHeight: 16,
       color: secondaryForeground,
@@ -111,7 +112,7 @@ const buildNativeToastOptions = (
       backgroundColor: "transparent",
     },
     cancelButtonTextStyle: {
-      fontFamily: "Inter_500Medium",
+      fontFamily: FONT_FACE.sansMedium,
       fontSize: 12,
       lineHeight: 16,
       color: foregroundSecondary,

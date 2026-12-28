@@ -63,7 +63,7 @@ const SelectValue = ({ ref, className, ...props }: SelectValueProps) => {
     <SelectPrimitive.Value
       ref={ref}
       className={cn(
-        "line-clamp-1 flex flex-row items-center gap-2 text-sm text-foreground",
+        "line-clamp-1 flex flex-row items-center gap-2 font-sans-medium text-base text-foreground lg:text-sm",
         !value && "text-muted-foreground",
         className,
       )}
@@ -92,7 +92,7 @@ const SelectTrigger = ({
       disabled={isDisabled}
       className={cn(
         SELECT_TRIGGER_BASE_CLASS,
-        "w-fit cursor-pointer text-sm whitespace-nowrap transition-[color,box-shadow] outline-none hover:bg-accent/50 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:hover:bg-input/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        "w-fit cursor-pointer text-base whitespace-nowrap transition-colors outline-none hover:border-subtle-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed aria-invalid:border-negative aria-invalid:ring-negative/30 data-[state=open]:border-ring motion-reduce:transition-none lg:text-sm [&_svg]:pointer-events-none [&_svg]:shrink-0",
         isDisabled && "opacity-50",
         size === "sm" && SELECT_TRIGGER_SM_CLASS,
         className,
@@ -126,9 +126,9 @@ const SelectContent = ({
     <TextClassContext.Provider value="text-popover-foreground">
       <SelectPrimitive.Content
         className={cn(
-          "relative min-w-32 rounded-md border border-border bg-popover shadow-md shadow-black/5",
+          "relative min-w-32 rounded-xl border border-glass-border bg-popover shadow-lg shadow-black/40",
           Z_INDEX.select,
-          "animate-in fade-in-0 zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2 max-h-52 origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto",
+          "animate-in fade-in-0 zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2 max-h-52 origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto motion-reduce:animate-none",
           position === "popper" &&
             "w-(--radix-select-trigger-width) max-w-(--radix-select-trigger-width)",
           className,
@@ -182,15 +182,15 @@ type SelectItemProps = Omit<
 const SelectItem = ({ className, ...props }: SelectItemProps) => (
   <SelectPrimitive.Item
     className={cn(
-      "group relative flex w-full cursor-default flex-row items-center gap-2 rounded-sm py-2 pr-8 pl-2 outline-none focus:bg-accent focus:text-accent-foreground active:bg-accent data-disabled:pointer-events-none sm:py-1.5 [&_svg]:pointer-events-none *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
+      "group relative flex w-full cursor-pointer flex-row items-center gap-2 rounded-lg py-2 pr-8 pl-2.5 outline-none focus:bg-accent focus:text-accent-foreground active:bg-accent data-disabled:pointer-events-none data-[state=checked]:bg-hero-action sm:py-1.5 [&_svg]:pointer-events-none *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
       props.disabled && "opacity-50",
       className,
     )}
     {...props}
   >
-    <View className="absolute right-2 flex size-3.5 items-center justify-center">
+    <View className="absolute right-2.5 flex size-4 items-center justify-center">
       <SelectPrimitive.ItemIndicator>
-        <Icon as={Check} className="size-4 shrink-0 text-muted-foreground" />
+        <Icon as={Check} className="size-4 shrink-0 text-primary" />
       </SelectPrimitive.ItemIndicator>
     </View>
     <SelectPrimitive.ItemText className="min-w-0 flex-1 text-sm wrap-break-word whitespace-normal text-foreground select-none group-active:text-accent-foreground" />

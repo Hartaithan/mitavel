@@ -60,7 +60,7 @@ export const FormDateField: FC<FormDateFieldProps> = ({
       >
         <FormFieldControl>
           <CalendarDateFieldTrigger
-            className={getFormControlClassName(hasError, "md:min-h-0")}
+            className={getFormControlClassName(hasError)}
           >
             <CalendarDateFieldValue
               formatDate={(iso) => formatters.formatCalendarDate(iso)}

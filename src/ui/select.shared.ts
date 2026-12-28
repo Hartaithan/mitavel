@@ -50,12 +50,12 @@ interface SelectTriggerPressOptions {
 }
 
 const SELECT_TRIGGER_BASE_CLASS =
-  "flex h-10 flex-row items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-2 shadow-sm shadow-black/5 sm:h-9 dark:bg-input/30 dark:active:bg-input/50";
+  "flex min-h-11 flex-row items-center justify-between gap-2 rounded-xl border border-input bg-secondary/55 px-3 py-2 active:bg-secondary/80 lg:min-h-10";
 
-const SELECT_TRIGGER_SM_CLASS = "h-8 py-2 sm:py-1.5";
+const SELECT_TRIGGER_SM_CLASS = "min-h-9 py-1.5";
 
 const SELECT_CLOSE_BUTTON_CLASS =
-  "min-h-11 min-w-11 items-center justify-center rounded-full active:bg-secondary/80";
+  "min-h-11 min-w-11 items-center justify-center rounded-full bg-glass-control active:bg-secondary lg:min-h-9 lg:min-w-9";
 
 const resolveSelectDisplayText = (
   value: Option,

@@ -91,7 +91,11 @@ export const FormTextField: FC<FormTextFieldProps> = ({
           onSubmitEditing={onSubmitEditing}
           className={getFormControlClassName(
             hasError,
-            cn(numeric && "tabular-nums", inputClassName),
+            cn(
+              "h-auto py-2",
+              numeric && "font-figure tracking-[-0.015em] tabular-nums",
+              inputClassName,
+            ),
           )}
         />
       </FormFieldControl>

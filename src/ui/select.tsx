@@ -193,7 +193,7 @@ const SelectValue = ({
     <Text
       numberOfLines={1}
       className={cn(
-        "min-w-0 flex-1 text-sm text-foreground",
+        "min-w-0 flex-1 font-sans-medium text-base text-foreground lg:text-sm",
         !value && "text-muted-foreground",
         className,
       )}
@@ -240,6 +240,7 @@ const SelectTrigger = ({
       onPress={handlePress}
       className={cn(
         SELECT_TRIGGER_BASE_CLASS,
+        open && "border-ring",
         isDisabled && "opacity-50",
         size === "sm" && SELECT_TRIGGER_SM_CLASS,
         className,
@@ -288,7 +289,7 @@ const SelectSheetHeader = ({
       <Icon
         as={X}
         aria-hidden={true}
-        className="size-5 shrink-0 text-muted-foreground"
+        className="size-5 shrink-0 text-foreground-secondary"
       />
     </Pressable>
   </View>
@@ -409,8 +410,8 @@ const SelectItem = ({
       disabled={isDisabled}
       onPress={handlePress}
       className={cn(
-        "min-h-12 w-full flex-row items-center justify-between gap-3 rounded-lg px-3 py-2.5 active:bg-accent",
-        isSelected && "bg-accent/60",
+        "min-h-12 w-full flex-row items-center justify-between gap-3 rounded-xl px-3 py-2.5 active:bg-accent",
+        isSelected && "bg-hero-action",
         isDisabled && "opacity-50",
         className,
       )}

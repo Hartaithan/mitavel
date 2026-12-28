@@ -127,7 +127,10 @@ const FormFieldError = ({
     <Text
       nativeID={nativeID ?? errorId}
       role={role}
-      className={cn("text-xs leading-4 text-destructive", className)}
+      className={cn(
+        "font-sans-medium text-xs leading-4 text-negative",
+        className,
+      )}
       {...props}
     >
       {children}

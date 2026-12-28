@@ -125,6 +125,39 @@ describe("FormTextField KeyboardAccessory wiring", () => {
 
     const input = screen.getByDisplayValue("100000");
     expect(input.props.inputAccessoryViewID).toBeUndefined();
+    expect(input.props.editable).toBe(false);
     expect(screen.queryByText(en.common.done)).toBeNull();
+  });
+
+  it("applies figure font, tabular numerals, localized decimal edits, and invalid negative error styling", async () => {
+    const onChangeText = jest.fn();
+
+    await render(
+      <FormTextField
+        label="Annual Rate"
+        value="12,5"
+        onChangeText={onChangeText}
+        numeric={true}
+        error={{
+          key: "portfolio.validation.anchorAfterCalculationDate",
+          params: { date: "2026-03-15" },
+        }}
+        description="Nominal annual rate"
+      />,
+    );
+
+    const input = screen.getByDisplayValue("12,5");
+    expect(String(input.props.className)).toContain("font-figure");
+    expect(String(input.props.className)).toContain("tabular-nums");
+    expect(String(input.props.className)).toContain("border-negative");
+    expect(String(input.props.className)).toContain("min-h-11");
+
+    await fireEvent.changeText(input, "13,25");
+    expect(onChangeText).toHaveBeenCalledWith("13,25");
+
+    expect(screen.getByText("Annual Rate")).toBeTruthy();
+    expect(screen.getByText("Nominal annual rate")).toBeTruthy();
+    const alert = screen.getByRole("alert");
+    expect(String(alert.props.className)).toContain("text-negative");
   });
 });

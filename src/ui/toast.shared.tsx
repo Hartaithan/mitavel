@@ -24,10 +24,28 @@ interface ToastIconsMap {
 }
 
 const TOAST_ICONS: ToastIconsMap = {
-  success: <Icon as={CheckCircle2} className="size-4 text-positive" />,
-  info: <Icon as={Info} className="size-4 text-ring" />,
-  warning: <Icon as={AlertTriangle} className="size-4 text-warning" />,
-  error: <Icon as={AlertCircle} className="size-4 text-negative" />,
+  success: (
+    <Icon
+      as={CheckCircle2}
+      aria-hidden={true}
+      className="size-4 text-positive"
+    />
+  ),
+  info: <Icon as={Info} aria-hidden={true} className="size-4 text-ring" />,
+  warning: (
+    <Icon
+      as={AlertTriangle}
+      aria-hidden={true}
+      className="size-4 text-warning"
+    />
+  ),
+  error: (
+    <Icon
+      as={AlertCircle}
+      aria-hidden={true}
+      className="size-4 text-negative"
+    />
+  ),
   loading: <ActivityIndicator size="small" />,
 };
 

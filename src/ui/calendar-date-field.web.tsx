@@ -46,13 +46,13 @@ import {
 } from "react-native";
 
 const TRIGGER_WEB_CLASS =
-  "cursor-pointer transition-[color,box-shadow] outline-none hover:bg-accent/50 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40";
+  "cursor-pointer transition-colors outline-none motion-reduce:transition-none hover:border-subtle-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 aria-[expanded=true]:border-ring aria-invalid:border-negative aria-invalid:ring-negative/30";
 
 const TODAY_WEB_CLASS =
-  "cursor-pointer transition-colors outline-none hover:bg-accent/60 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
+  "cursor-pointer transition-colors outline-none motion-reduce:transition-none hover:bg-accent/60 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40";
 
 const CLOSE_WEB_CLASS =
-  "cursor-pointer transition-colors outline-none hover:bg-secondary/80 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
+  "cursor-pointer transition-colors outline-none motion-reduce:transition-none hover:bg-secondary focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring";
 
 const DISABLED_WEB_CLASS = "pointer-events-none cursor-not-allowed";
 
@@ -252,7 +252,7 @@ const CalendarDateFieldValue = ({
   return (
     <Text
       className={cn(
-        "text-sm leading-5 text-foreground",
+        "font-sans-medium text-base leading-5 text-foreground lg:text-sm",
         !value && "text-muted-foreground",
         className,
       )}
@@ -270,8 +270,13 @@ const WEB_CALENDAR_CLASS_NAMES: CalendarSingleProps["classNames"] = {
   button_prev: "cursor-pointer hover:bg-accent",
   button_next: "cursor-pointer hover:bg-accent",
   day: "cursor-pointer hover:bg-accent",
+  selected: "cursor-pointer hover:bg-ring",
+  range_start: "cursor-pointer hover:bg-ring",
+  range_end: "cursor-pointer hover:bg-ring",
   month: "cursor-pointer hover:bg-accent",
+  selected_month: "cursor-pointer hover:border-ring hover:bg-ring",
   year: "cursor-pointer hover:bg-accent",
+  selected_year: "cursor-pointer hover:border-ring hover:bg-ring",
 };
 
 interface CalendarTodayButtonProps {
@@ -406,7 +411,7 @@ const CalendarPopoverContent = ({
         avoidCollisions
         style={toPopoverStyle(style)}
         className={cn(
-          "animate-in fade-in-0 zoom-in-95 pointer-events-auto max-h-[min(var(--radix-popover-content-available-height),calc(100dvh-24px))] w-70 overflow-y-auto rounded-xl border border-border bg-popover p-3 shadow-xl shadow-black/40 outline-hidden",
+          "animate-in fade-in-0 zoom-in-95 pointer-events-auto max-h-[min(var(--radix-popover-content-available-height),calc(100dvh-24px))] w-70 overflow-y-auto rounded-xl border border-glass-border bg-popover p-3 shadow-xl shadow-black/40 outline-hidden motion-reduce:animate-none",
           Z_INDEX.popover,
           className,
         )}
@@ -479,13 +484,13 @@ const CalendarMobileSheetContent = ({
     <DialogPrimitive.Portal hostName={portalHost}>
       <DialogPrimitive.Overlay
         className={cn(
-          "animate-in fade-in-0 fixed inset-0 flex items-stretch justify-end bg-black/60",
+          "animate-in fade-in-0 fixed inset-0 flex items-stretch justify-end bg-black/75 duration-180 motion-reduce:animate-none",
           Z_INDEX.popover,
         )}
       >
         <DialogPrimitive.Content
           className={cn(
-            "animate-in fade-in-0 slide-in-from-bottom-4 flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-3xl border-t border-border bg-card pb-safe shadow-lg shadow-black/25 duration-200",
+            "animate-in fade-in-0 slide-in-from-bottom-4 flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-b-0 border-glass-border bg-popover pb-safe shadow-lg shadow-black/25 duration-180 motion-reduce:animate-none",
             className,
           )}
           {...props}
@@ -517,7 +522,7 @@ const CalendarMobileSheetContent = ({
                 <Icon
                   as={X}
                   aria-hidden={true}
-                  className="size-5 shrink-0 text-muted-foreground"
+                  className="size-5 shrink-0 text-foreground-secondary"
                 />
               </DialogPrimitive.Close>
             </View>

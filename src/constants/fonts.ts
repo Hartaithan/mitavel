@@ -13,36 +13,44 @@ interface AppFontToken {
   readonly webFallbackFaces: readonly string[];
 }
 
+export const FONT_FACE = {
+  sans: "Inter_400Regular",
+  sansMedium: "Inter_500Medium",
+  sansSemibold: "Inter_600SemiBold",
+  sansBold: "Inter_700Bold",
+  figure: "SpaceGrotesk_700Bold",
+} as const;
+
 export const APP_FONT_TOKENS: readonly AppFontToken[] = [
   {
     cssVar: "--font-sans",
-    face: "Inter_400Regular",
+    face: FONT_FACE.sans,
     asset: Inter_400Regular,
     webFallbackFaces: [],
   },
   {
     cssVar: "--font-sans-medium",
-    face: "Inter_500Medium",
+    face: FONT_FACE.sansMedium,
     asset: Inter_500Medium,
     webFallbackFaces: [],
   },
   {
     cssVar: "--font-sans-semibold",
-    face: "Inter_600SemiBold",
+    face: FONT_FACE.sansSemibold,
     asset: Inter_600SemiBold,
     webFallbackFaces: [],
   },
   {
     cssVar: "--font-sans-bold",
-    face: "Inter_700Bold",
+    face: FONT_FACE.sansBold,
     asset: Inter_700Bold,
     webFallbackFaces: [],
   },
   {
     cssVar: "--font-figure",
-    face: "SpaceGrotesk_700Bold",
+    face: FONT_FACE.figure,
     asset: SpaceGrotesk_700Bold,
-    webFallbackFaces: ["Inter_700Bold"],
+    webFallbackFaces: [FONT_FACE.sansBold],
   },
 ];
 

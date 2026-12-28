@@ -92,7 +92,7 @@ export const FormSelectField = <TValue extends string>({
               cn("w-full", triggerClassName),
             )}
           >
-            <SelectValue placeholder={placeholder} className="flex-1 text-sm" />
+            <SelectValue placeholder={placeholder} className="flex-1" />
           </SelectTrigger>
         </FormFieldControl>
         <SelectContent>

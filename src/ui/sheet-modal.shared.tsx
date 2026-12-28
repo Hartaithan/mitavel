@@ -7,7 +7,7 @@ import type * as React from "react";
 import { View } from "react-native";
 
 const SHEET_MODAL_HEADER_CLASS =
-  "flex-col gap-1.5 border-b border-border-subtle px-5 pb-4";
+  "flex-col gap-1.5 border-b border-border-subtle px-5 pb-4 sm:px-6";
 
 interface SheetModalOpenChangeHandlers {
   readonly onOpenChange?: (open: boolean) => void;
@@ -71,7 +71,7 @@ const SheetModalClose = ({
   return (
     <DialogPrimitive.Close
       className={cn(
-        "min-h-11 min-w-11 items-center justify-center rounded-full active:bg-secondary/80",
+        "min-h-11 min-w-11 items-center justify-center rounded-full bg-glass-control active:bg-secondary lg:min-h-9 lg:min-w-9",
         className,
       )}
       {...props}
@@ -80,7 +80,7 @@ const SheetModalClose = ({
         <Icon
           as={X}
           aria-hidden={true}
-          className="size-5 shrink-0 text-muted-foreground"
+          className="size-5 shrink-0 text-foreground-secondary"
         />
       )}
     </DialogPrimitive.Close>
@@ -104,7 +104,7 @@ type SheetModalTitleProps = React.ComponentProps<typeof DialogPrimitive.Title>;
 const SheetModalTitle = ({ className, ...props }: SheetModalTitleProps) => (
   <DialogPrimitive.Title
     className={cn(
-      "font-sans-semibold text-lg leading-6 text-foreground",
+      "font-sans-semibold text-[21px] leading-6.5 tracking-[-0.03em] text-foreground",
       className,
     )}
     {...props}
@@ -121,7 +121,7 @@ const SheetModalDescription = ({
 }: SheetModalDescriptionProps) => (
   <DialogPrimitive.Description
     className={cn(
-      "font-sans text-sm leading-5 text-muted-foreground",
+      "font-sans text-[13px] leading-4.5 text-muted-foreground",
       className,
     )}
     {...props}
@@ -137,7 +137,10 @@ const SheetModalBody = ({
 }: SheetModalBodyProps) => (
   <ScrollArea
     className={cn("min-h-0 shrink", className)}
-    contentContainerClassName={cn("px-5 py-4", contentContainerClassName)}
+    contentContainerClassName={cn(
+      "px-5 py-4 sm:px-6 sm:py-5",
+      contentContainerClassName,
+    )}
     {...props}
   />
 );
@@ -147,7 +150,7 @@ type SheetModalFooterProps = React.ComponentProps<typeof View>;
 const SheetModalFooter = ({ className, ...props }: SheetModalFooterProps) => (
   <View
     className={cn(
-      "flex-row items-center justify-end gap-2 border-t border-border-subtle px-5 py-4",
+      "flex-row flex-wrap items-center justify-end gap-2.5 border-t border-border-subtle px-5 py-3 sm:px-6 sm:py-4",
       className,
     )}
     {...props}

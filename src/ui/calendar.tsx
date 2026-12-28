@@ -19,16 +19,16 @@ const DEFAULT_CALENDAR_CLASS_NAMES: CalendarClassNames = {
   day_cell: "p-0.5",
   day: "rounded-lg active:bg-accent",
   day_label: "text-sm font-sans tabular-nums text-foreground",
-  today: "rounded-lg border border-border bg-accent",
-  today_label: "text-sm font-sans-medium tabular-nums text-accent-foreground",
-  selected: "rounded-lg bg-primary active:opacity-90",
+  today: "rounded-lg border border-input bg-secondary/55",
+  today_label: "text-sm font-sans-medium tabular-nums text-foreground",
+  selected: "rounded-lg bg-primary active:bg-primary active:opacity-90",
   selected_label:
-    "text-sm font-sans-medium tabular-nums text-primary-foreground",
+    "text-sm font-sans-semibold tabular-nums text-primary-foreground",
   range_fill: "bg-accent",
-  range_start: "rounded-lg bg-primary",
+  range_start: "rounded-lg bg-primary active:bg-primary active:opacity-90",
   range_start_label:
     "text-sm font-sans-medium tabular-nums text-primary-foreground",
-  range_end: "rounded-lg bg-primary",
+  range_end: "rounded-lg bg-primary active:bg-primary active:opacity-90",
   range_end_label:
     "text-sm font-sans-medium tabular-nums text-primary-foreground",
   range_middle: "bg-transparent",
@@ -37,11 +37,13 @@ const DEFAULT_CALENDAR_CLASS_NAMES: CalendarClassNames = {
   disabled_label: "text-sm tabular-nums text-muted-foreground opacity-30",
   month: "rounded-lg border border-border active:bg-accent",
   month_label: "text-sm font-sans-medium text-foreground",
-  selected_month: "rounded-lg border-primary bg-primary",
+  selected_month:
+    "rounded-lg border-primary bg-primary active:bg-primary active:opacity-90",
   selected_month_label: "text-sm font-sans-medium text-primary-foreground",
   year: "rounded-lg border border-border active:bg-accent",
   year_label: "text-sm font-sans-medium tabular-nums text-foreground",
-  selected_year: "rounded-lg border-primary bg-primary",
+  selected_year:
+    "rounded-lg border-primary bg-primary active:bg-primary active:opacity-90",
   selected_year_label:
     "text-sm font-sans-medium tabular-nums text-primary-foreground",
   active_year: "rounded-lg border-border bg-accent",

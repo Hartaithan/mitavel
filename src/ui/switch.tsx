@@ -8,9 +8,11 @@ function Switch({
   return (
     <SwitchPrimitives.Root
       className={cn(
-        "peer flex h-[1.15rem] w-8 shrink-0 flex-row items-center rounded-full border border-transparent shadow-sm shadow-black/5",
-        "web:inline-flex web:transition-all web:outline-none web:focus-visible:border-ring web:focus-visible:ring-[3px] web:focus-visible:ring-ring/50 web:disabled:cursor-not-allowed",
-        props.checked ? "bg-primary" : "bg-input dark:bg-input/80",
+        "peer flex h-6 w-10 shrink-0 flex-row items-center rounded-full border",
+        "web:inline-flex web:transition-colors web:outline-none web:focus-visible:border-ring web:focus-visible:ring-2 web:focus-visible:ring-ring/50 web:disabled:cursor-not-allowed web:motion-reduce:transition-none",
+        props.checked
+          ? "border-transparent bg-primary"
+          : "border-input bg-secondary web:hover:border-subtle-foreground",
         props.disabled && "opacity-50",
         className,
       )}
@@ -18,10 +20,10 @@ function Switch({
     >
       <SwitchPrimitives.Thumb
         className={cn(
-          "size-4 rounded-full bg-background transition-transform web:pointer-events-none web:block web:ring-0",
+          "size-4.5 rounded-full transition-transform web:pointer-events-none web:block web:ring-0 web:motion-reduce:transition-none",
           props.checked
-            ? "translate-x-3.5 dark:bg-primary-foreground"
-            : "translate-x-0 dark:bg-foreground",
+            ? "translate-x-4.5 bg-primary-foreground"
+            : "translate-x-0.5 bg-foreground",
         )}
       />
     </SwitchPrimitives.Root>

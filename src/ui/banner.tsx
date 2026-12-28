@@ -10,7 +10,7 @@ import {
   type LucideIcon,
 } from "lucide-react-native";
 import * as React from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 
 interface BannerToneConfig {
   readonly container: string;
@@ -50,7 +50,7 @@ const BannerContext = React.createContext<BannerVariant>(
 );
 
 const bannerVariants = cva(
-  "flex-row items-start gap-3 rounded-inset border p-3.5",
+  "flex-row items-start gap-3 rounded-xl border px-3.5 py-3",
   {
     variants: {
       variant: {
@@ -83,14 +83,17 @@ const bannerTextVariants = cva("text-sm", {
 type BannerProps = React.ComponentProps<typeof View> &
   VariantProps<typeof bannerVariants>;
 
-const Banner = ({ className, variant, ...props }: BannerProps) => {
+const Banner = ({ className, variant, role, ...props }: BannerProps) => {
   const resolvedVariant: BannerVariant = variant ?? DEFAULT_BANNER_VARIANT;
+  const resolvedRole =
+    role ?? (resolvedVariant === "negative" ? "alert" : "status");
   return (
     <BannerContext.Provider value={resolvedVariant}>
       <TextClassContext.Provider
         value={bannerTextVariants({ variant: resolvedVariant })}
       >
         <View
+          role={resolvedRole}
           className={cn(
             bannerVariants({ variant: resolvedVariant }),
             className,
@@ -110,8 +113,16 @@ const BannerIcon = ({ className, children, ...props }: BannerIconProps) => {
   const hasChildren = children != null && children !== false;
 
   return (
-    <View className={cn("mt-0.5 shrink-0", className)} {...props}>
-      {hasChildren ? children : <Icon as={DefaultIcon} className="size-4" />}
+    <View
+      aria-hidden={true}
+      className={cn("mt-0.5 shrink-0", className)}
+      {...props}
+    >
+      {hasChildren ? (
+        children
+      ) : (
+        <Icon as={DefaultIcon} aria-hidden={true} className="size-4" />
+      )}
     </View>
   );
 };
@@ -149,15 +160,169 @@ const BannerAction = ({ className, ...props }: BannerActionProps) => (
   />
 );
 
+const bannerActionButtonVariants = cva(
+  "min-h-8 flex-row items-center justify-center gap-1.5 rounded-lg border px-3 py-1 web:cursor-pointer web:transition-colors web:outline-none web:focus-visible:ring-2 web:focus-visible:ring-ring web:disabled:pointer-events-none web:disabled:cursor-not-allowed web:motion-reduce:transition-none",
+  {
+    variants: {
+      variant: {
+        info: "",
+        positive: "",
+        warning: "",
+        negative: "",
+      },
+      emphasis: {
+        subtle: "",
+        solid: "border-transparent",
+      },
+    },
+    compoundVariants: [
+      {
+        variant: "info",
+        emphasis: "subtle",
+        className:
+          "border-primary/35 bg-primary/15 active:bg-primary/25 web:hover:bg-primary/25",
+      },
+      {
+        variant: "info",
+        emphasis: "solid",
+        className: "bg-primary active:opacity-90 web:hover:bg-ring",
+      },
+      {
+        variant: "positive",
+        emphasis: "subtle",
+        className:
+          "border-positive/35 bg-positive/15 active:bg-positive/25 web:hover:bg-positive/25",
+      },
+      {
+        variant: "positive",
+        emphasis: "solid",
+        className: "bg-positive active:opacity-90 web:hover:opacity-90",
+      },
+      {
+        variant: "warning",
+        emphasis: "subtle",
+        className:
+          "border-warning/35 bg-warning/15 active:bg-warning/25 web:hover:bg-warning/25",
+      },
+      {
+        variant: "warning",
+        emphasis: "solid",
+        className: "bg-chip-active active:opacity-90 web:hover:bg-foreground",
+      },
+      {
+        variant: "negative",
+        emphasis: "subtle",
+        className:
+          "border-negative/35 bg-negative/15 active:bg-negative/25 web:hover:bg-negative/25",
+      },
+      {
+        variant: "negative",
+        emphasis: "solid",
+        className: "bg-destructive active:opacity-90 web:hover:brightness-110",
+      },
+    ],
+    defaultVariants: {
+      variant: DEFAULT_BANNER_VARIANT,
+      emphasis: "subtle",
+    },
+  },
+);
+
+const bannerActionButtonTextVariants = cva(
+  "font-sans-semibold text-xs leading-4",
+  {
+    variants: {
+      variant: {
+        info: "",
+        positive: "",
+        warning: "",
+        negative: "",
+      },
+      emphasis: {
+        subtle: "",
+        solid: "",
+      },
+    },
+    compoundVariants: [
+      { variant: "info", emphasis: "subtle", className: "text-ring" },
+      {
+        variant: "info",
+        emphasis: "solid",
+        className: "text-primary-foreground",
+      },
+      { variant: "positive", emphasis: "subtle", className: "text-positive" },
+      {
+        variant: "positive",
+        emphasis: "solid",
+        className: "text-primary-foreground",
+      },
+      { variant: "warning", emphasis: "subtle", className: "text-warning" },
+      {
+        variant: "warning",
+        emphasis: "solid",
+        className: "text-chip-active-foreground",
+      },
+      { variant: "negative", emphasis: "subtle", className: "text-negative" },
+      {
+        variant: "negative",
+        emphasis: "solid",
+        className: "text-destructive-foreground",
+      },
+    ],
+    defaultVariants: {
+      variant: DEFAULT_BANNER_VARIANT,
+      emphasis: "subtle",
+    },
+  },
+);
+
+type BannerActionEmphasis = NonNullable<
+  VariantProps<typeof bannerActionButtonVariants>["emphasis"]
+>;
+
+type BannerActionButtonProps = React.ComponentProps<typeof Pressable> &
+  Pick<VariantProps<typeof bannerActionButtonVariants>, "emphasis">;
+
+const BannerActionButton = ({
+  emphasis = "subtle",
+  disabled,
+  className,
+  role = "button",
+  ...props
+}: BannerActionButtonProps) => {
+  const variant = React.useContext(BannerContext);
+
+  return (
+    <TextClassContext.Provider
+      value={bannerActionButtonTextVariants({ variant, emphasis })}
+    >
+      <Pressable
+        role={role}
+        disabled={disabled}
+        hitSlop={6}
+        className={cn(
+          bannerActionButtonVariants({ variant, emphasis }),
+          disabled && "opacity-50",
+          className,
+        )}
+        {...props}
+      />
+    </TextClassContext.Provider>
+  );
+};
+
 export {
   Banner,
   BannerAction,
+  BannerActionButton,
   BannerContent,
   BannerDescription,
   BannerIcon,
   bannerTextVariants,
   BannerTitle,
   bannerVariants,
+  type BannerActionButtonProps,
+  type BannerActionEmphasis,
   type BannerActionProps,
   type BannerContentProps,
   type BannerDescriptionProps,

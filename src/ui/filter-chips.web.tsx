@@ -87,7 +87,9 @@ const FilterChipsItem = ({
         <View
           className={cn(
             FILTER_CHIPS_PILL_BASE_CLASS,
-            "transition-colors",
+            "transition-colors motion-reduce:transition-none",
+            !disabled &&
+              "group-active:scale-[0.975] motion-reduce:group-active:scale-100",
             getFilterChipPillClass(isSelected),
             getFilterChipWebPillHoverClass(isSelected, disabled),
           )}

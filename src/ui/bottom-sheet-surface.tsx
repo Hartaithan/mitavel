@@ -29,10 +29,10 @@ export const getBottomSheetLayerZIndex = (layer: BottomSheetLayer): string =>
 
 export const SHEET_OVERLAY_ROOT_CLASS = "absolute inset-0 flex justify-end";
 
-export const SHEET_BACKDROP_CLASS = "absolute inset-0 bg-black/60";
+export const SHEET_BACKDROP_CLASS = "absolute inset-0 bg-black/75";
 
 export const BOTTOM_SHEET_SURFACE_CLASS =
-  "flex max-h-[88%] w-full flex-col overflow-hidden rounded-t-[24px] border-t border-border bg-card shadow-lg shadow-black/25";
+  "flex max-h-[88%] w-full flex-col overflow-hidden rounded-t-3xl border border-b-0 border-glass-border bg-popover shadow-lg shadow-black/25";
 
 const SHEET_ANIMATION_MS = {
   backdropIn: 200,

@@ -139,6 +139,9 @@ describe("FilterChips", () => {
       expect(getPillClassName("web-chip-all")).toContain(
         "group-hover:bg-chip-active/90",
       );
+      expect(getPillClassName("web-chip-all")).toContain(
+        "motion-reduce:transition-none",
+      );
       expect(getPillClassName("web-chip-deposits")).toContain(
         "group-hover:bg-secondary/80",
       );

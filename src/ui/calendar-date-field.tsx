@@ -98,6 +98,7 @@ const CalendarDateFieldTrigger = ({
       onPress={handlePress}
       className={cn(
         CALENDAR_TRIGGER_BASE_CLASS,
+        open && "border-ring",
         isDisabled && "opacity-50",
         className,
       )}
@@ -134,7 +135,7 @@ const CalendarDateFieldValue = ({
   return (
     <Text
       className={cn(
-        "text-sm leading-5 text-foreground",
+        "font-sans-medium text-base leading-5 text-foreground lg:text-sm",
         !value && "text-muted-foreground",
         className,
       )}
@@ -199,7 +200,7 @@ const CalendarSheetHeader = ({
         <Icon
           as={X}
           aria-hidden={true}
-          className="size-5 shrink-0 text-muted-foreground"
+          className="size-5 shrink-0 text-foreground-secondary"
         />
       </Pressable>
     </View>
