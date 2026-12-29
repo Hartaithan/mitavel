@@ -33,7 +33,16 @@
     "backdropColorClassName",
     "backgroundColorClassName",
     "ListFooterComponentClassName",
-    "ListHeaderComponentClassName"
+    "ListHeaderComponentClassName",
+    "responsiveClassName",
+    "overlayClassName",
+    "valueClassName",
+    "contentClassName",
+    "labelClassName"
   ],
-  "tailwindCSS.classFunctions": ["useResolveClassNames"]
+  "tailwindCSS.classFunctions": ["cn", "cva", "useResolveClassNames"],
+  "tailwindCSS.lint.suggestCanonicalClasses": "error",
+  "editor.quickSuggestions": {
+    "strings": "on"
+  }
 }

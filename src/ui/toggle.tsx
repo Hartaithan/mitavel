@@ -8,7 +8,7 @@ import * as React from "react";
 const toggleVariants = cva(
   cn(
     "group flex flex-row items-center justify-center gap-2 rounded-md active:bg-muted",
-    "web:inline-flex web:cursor-default web:whitespace-nowrap web:transition-[color,box-shadow] web:outline-none web:hover:bg-muted web:hover:text-muted-foreground web:focus-visible:border-ring web:focus-visible:ring-[3px] web:focus-visible:ring-ring/50 web:disabled:pointer-events-none web:aria-invalid:border-destructive web:aria-invalid:ring-destructive/20 web:dark:aria-invalid:ring-destructive/40 web:[&_svg]:pointer-events-none",
+    "web:inline-flex web:cursor-default web:whitespace-nowrap web:transition-[color,box-shadow] web:outline-none web:hover:bg-muted web:hover:text-muted-foreground web:focus-visible:border-ring web:focus-visible:ring-3 web:focus-visible:ring-ring/50 web:disabled:pointer-events-none web:aria-invalid:border-destructive web:aria-invalid:ring-destructive/20 web:dark:aria-invalid:ring-destructive/40 web:[&_svg]:pointer-events-none",
   ),
   {
     variants: {

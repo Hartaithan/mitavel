@@ -4,5 +4,6 @@
     "prettier-plugin-tailwindcss"
   ],
   "tailwindStylesheet": "./src/global.css",
-  "tailwindFunctions": ["cn", "cva"]
+  "tailwindFunctions": ["cn", "cva", "useResolveClassNames"],
+  "tailwindAttributes": ["/.*ClassName$/"]
 }

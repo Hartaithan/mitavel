@@ -6,7 +6,7 @@ import { Pressable } from "react-native";
 const buttonVariants = cva(
   cn(
     "group shrink-0 flex-row items-center justify-center gap-2 rounded-md shadow-none",
-    "web:whitespace-nowrap web:transition-all web:outline-none web:focus-visible:border-ring web:focus-visible:ring-[3px] web:focus-visible:ring-ring/50 web:disabled:pointer-events-none web:aria-invalid:border-destructive web:aria-invalid:ring-destructive/20 web:dark:aria-invalid:ring-destructive/40 web:[&_svg]:pointer-events-none web:[&_svg]:shrink-0 web:[&_svg:not([class*='size-'])]:size-4",
+    "web:whitespace-nowrap web:transition-all web:outline-none web:focus-visible:border-ring web:focus-visible:ring-3 web:focus-visible:ring-ring/50 web:disabled:pointer-events-none web:aria-invalid:border-destructive web:aria-invalid:ring-destructive/20 web:dark:aria-invalid:ring-destructive/40 web:[&_svg]:pointer-events-none web:[&_svg]:shrink-0 web:[&_svg:not([class*='size-'])]:size-4",
   ),
   {
     variants: {
