@@ -1,10 +1,8 @@
 import { FormDateField } from "@/features/form/components/form-date-field";
+import { FormRow } from "@/features/form/components/form-row";
 import { FormSegmentedField } from "@/features/form/components/form-segmented-field";
 import { FormTextField } from "@/features/form/components/form-text-field";
-import {
-  FORM_COLUMN_CLASS,
-  FORM_ROW_CLASS,
-} from "@/features/form/utils/field-styles";
+import { formColumnClass } from "@/features/form/utils/field-styles";
 import {
   useInstrumentFormActions,
   useInstrumentFormSelector,
@@ -258,18 +256,18 @@ const BalanceAnchorDateField: FC = () => {
 export const InstrumentPrimaryFields: FC = () => (
   <View className="gap-4">
     <KindSelectorField />
-    <View className={FORM_ROW_CLASS}>
+    <FormRow>
       <NameField className="md:min-w-0 md:flex-2" />
-      <CurrencyField className={FORM_COLUMN_CLASS} />
-    </View>
+      <CurrencyField className={formColumnClass} />
+    </FormRow>
     <View className="flex-row items-start gap-3">
       <BalanceField className="min-w-0 flex-1" />
       <AnnualRateField className="min-w-0 flex-1" />
     </View>
-    <View className={FORM_ROW_CLASS}>
-      <StartDateField className={FORM_COLUMN_CLASS} />
-      <MaturityOrPerpetualSection className={FORM_COLUMN_CLASS} />
-    </View>
+    <FormRow>
+      <StartDateField className={formColumnClass} />
+      <MaturityOrPerpetualSection className={formColumnClass} />
+    </FormRow>
     <BalanceAnchorDateField />
   </View>
 );

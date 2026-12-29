@@ -2,10 +2,9 @@ import { Z_INDEX } from "@/constants/z-index";
 import { useAndroidBackHandler } from "@/hooks/use-android-back-handler";
 import {
   BottomSheetSurfaceContent,
-  SHEET_BACKDROP_CLASS,
+  sheetBackdropClass,
 } from "@/ui/bottom-sheet-surface";
 import {
-  DIALOG_CLOSE_CORNER_CLASS,
   DialogClose,
   DialogDescription,
   DialogFooter,
@@ -40,7 +39,7 @@ const Dialog = ({ children, ...props }: DialogProps) => (
 
 const DialogOverlay = ({ className, ...props }: DialogOverlayProps) => (
   <DialogPrimitive.Overlay
-    className={cn(SHEET_BACKDROP_CLASS, Z_INDEX.modal, className)}
+    className={cn(sheetBackdropClass, Z_INDEX.modal, className)}
     {...props}
   />
 );
@@ -61,7 +60,7 @@ const DialogOpenContent = ({
     <View className="gap-4 px-5 pt-5 pb-5">
       {children}
       <DialogClose
-        className={DIALOG_CLOSE_CORNER_CLASS}
+        className="absolute top-3.5 right-3.5"
         aria-label={closeLabel}
         accessibilityLabel={closeLabel}
       />

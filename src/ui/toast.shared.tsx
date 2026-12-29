@@ -155,8 +155,6 @@ export {
   DEFAULT_TOASTER_PROPS,
   mapToastOptions,
   TOAST_ICONS,
-  type MappedToastOptions,
-  type SonnerLike,
   type ToastAction,
   type ToastCallable,
   type ToasterProps,

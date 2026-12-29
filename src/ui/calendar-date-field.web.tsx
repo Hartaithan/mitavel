@@ -2,10 +2,10 @@ import { Z_INDEX } from "@/constants/z-index";
 import { useViewportLayout } from "@/hooks/use-viewport-layout";
 import { Calendar, type CalendarSingleProps } from "@/ui/calendar";
 import {
-  CALENDAR_CLOSE_BUTTON_CLASS,
-  CALENDAR_TODAY_BUTTON_CLASS,
-  CALENDAR_TRIGGER_BASE_CLASS,
+  calendarCloseButtonClass,
   CalendarDateFieldContext,
+  calendarTodayButtonVariants,
+  calendarTriggerVariants,
   formatCalendarDisplayDate,
   POPOVER_CALENDAR_CONTAINER_HEIGHT,
   POPOVER_CALENDAR_WEEKDAYS_HEIGHT,
@@ -44,17 +44,6 @@ import {
   View,
   type GestureResponderEvent,
 } from "react-native";
-
-const TRIGGER_WEB_CLASS =
-  "cursor-pointer transition-colors outline-none motion-reduce:transition-none hover:border-subtle-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 aria-[expanded=true]:border-ring aria-invalid:border-negative aria-invalid:ring-negative/30";
-
-const TODAY_WEB_CLASS =
-  "cursor-pointer transition-colors outline-none motion-reduce:transition-none hover:bg-accent/60 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40";
-
-const CLOSE_WEB_CLASS =
-  "cursor-pointer transition-colors outline-none motion-reduce:transition-none hover:bg-secondary focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring";
-
-const DISABLED_WEB_CLASS = "pointer-events-none cursor-not-allowed";
 
 const WebPresentationContext = React.createContext<boolean | undefined>(
   undefined,
@@ -163,9 +152,9 @@ const CalendarTriggerButton = ({
     disabled={isDisabled}
     aria-expanded={ariaExpanded ?? open}
     className={cn(
-      CALENDAR_TRIGGER_BASE_CLASS,
-      TRIGGER_WEB_CLASS,
-      isDisabled && cn("opacity-50", DISABLED_WEB_CLASS),
+      calendarTriggerVariants({ disabled: isDisabled }),
+      "cursor-pointer transition-colors outline-none hover:border-subtle-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 aria-expanded:border-ring aria-invalid:border-negative aria-invalid:ring-negative/30 motion-reduce:transition-none",
+      isDisabled && "pointer-events-none cursor-not-allowed",
       className,
     )}
     {...props}
@@ -263,9 +252,6 @@ const CalendarDateFieldValue = ({
   );
 };
 
-const POPOVER_TODAY_BUTTON_CLASS =
-  "h-7 items-center justify-center rounded-md px-2 active:bg-accent/60";
-
 const WEB_CALENDAR_CLASS_NAMES: CalendarSingleProps["classNames"] = {
   button_prev: "cursor-pointer hover:bg-accent",
   button_next: "cursor-pointer hover:bg-accent",
@@ -297,9 +283,9 @@ const CalendarTodayButton = ({
     disabled={disabled}
     onPress={onPress}
     className={cn(
-      compact ? POPOVER_TODAY_BUTTON_CLASS : CALENDAR_TODAY_BUTTON_CLASS,
-      TODAY_WEB_CLASS,
-      disabled && cn("opacity-40", DISABLED_WEB_CLASS),
+      calendarTodayButtonVariants({ compact, disabled }),
+      "cursor-pointer transition-colors outline-none hover:bg-accent/60 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 motion-reduce:transition-none",
+      disabled && "pointer-events-none cursor-not-allowed",
     )}
   >
     <Text
@@ -517,7 +503,10 @@ const CalendarMobileSheetContent = ({
               <DialogPrimitive.Close
                 role="button"
                 aria-label={closeLabel}
-                className={cn(CALENDAR_CLOSE_BUTTON_CLASS, CLOSE_WEB_CLASS)}
+                className={cn(
+                  calendarCloseButtonClass,
+                  "cursor-pointer transition-colors outline-none hover:bg-secondary focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
+                )}
               >
                 <Icon
                   as={X}

@@ -16,20 +16,7 @@ const formControlVariants = cva(
   },
 );
 
-export const FORM_LABEL_CLASS =
-  "font-sans-medium text-[13px] leading-4.5 text-foreground-secondary";
-
-export const FORM_CARD_SURFACE_CLASS = "bg-card";
-
-export const FORM_ROW_CLASS = "gap-3 md:flex-row md:items-start";
-
-export const FORM_COLUMN_CLASS = "md:min-w-0 md:flex-1";
-
-export const FORM_SWITCH_ROW_CLASS =
-  "min-h-11 flex-row items-center justify-between gap-3 rounded-xl border border-input bg-secondary/55 px-3 py-2.5 web:transition-colors web:motion-reduce:transition-none web:hover:border-subtle-foreground lg:min-h-10";
-
-export const FORM_SECONDARY_BUTTON_CLASS =
-  "min-h-11 rounded-xl border border-input bg-secondary/55 lg:min-h-10 web:hover:border-subtle-foreground";
+export const formColumnClass = cn("md:min-w-0 md:flex-1");
 
 export const getFormControlClassName = (
   hasError: boolean,

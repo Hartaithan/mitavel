@@ -1,8 +1,7 @@
 import { Z_INDEX } from "@/constants/z-index";
 import { Icon } from "@/ui/icon";
 import {
-  SELECT_TRIGGER_BASE_CLASS,
-  SELECT_TRIGGER_SM_CLASS,
+  selectTriggerVariants,
   shouldApplySelectOpenChange,
   type Option,
   type SelectBaseProps,
@@ -91,10 +90,8 @@ const SelectTrigger = ({
       ref={ref}
       disabled={isDisabled}
       className={cn(
-        SELECT_TRIGGER_BASE_CLASS,
+        selectTriggerVariants({ size, disabled: isDisabled }),
         "w-fit cursor-pointer text-base whitespace-nowrap transition-colors outline-none hover:border-subtle-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed aria-invalid:border-negative aria-invalid:ring-negative/30 data-[state=open]:border-ring motion-reduce:transition-none lg:text-sm [&_svg]:pointer-events-none [&_svg]:shrink-0",
-        isDisabled && "opacity-50",
-        size === "sm" && SELECT_TRIGGER_SM_CLASS,
         className,
       )}
       {...props}

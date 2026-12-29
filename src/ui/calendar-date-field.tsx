@@ -1,10 +1,10 @@
 import { BottomSheetSurface } from "@/ui/bottom-sheet-surface";
 import { Calendar } from "@/ui/calendar";
 import {
-  CALENDAR_CLOSE_BUTTON_CLASS,
-  CALENDAR_TODAY_BUTTON_CLASS,
-  CALENDAR_TRIGGER_BASE_CLASS,
+  calendarCloseButtonClass,
   CalendarDateFieldContext,
+  calendarTodayButtonVariants,
+  calendarTriggerVariants,
   formatCalendarDisplayDate,
   SHEET_CALENDAR_CONTAINER_HEIGHT,
   SHEET_CALENDAR_WEEKDAYS_HEIGHT,
@@ -97,9 +97,7 @@ const CalendarDateFieldTrigger = ({
       aria-expanded={ariaExpanded ?? open}
       onPress={handlePress}
       className={cn(
-        CALENDAR_TRIGGER_BASE_CLASS,
-        open && "border-ring",
-        isDisabled && "opacity-50",
+        calendarTriggerVariants({ open, disabled: isDisabled }),
         className,
       )}
       {...props}
@@ -180,10 +178,7 @@ const CalendarSheetHeader = ({
           role="button"
           disabled={todayDisabled}
           onPress={onTodayPress}
-          className={cn(
-            CALENDAR_TODAY_BUTTON_CLASS,
-            todayDisabled && "opacity-40",
-          )}
+          className={calendarTodayButtonVariants({ disabled: todayDisabled })}
         >
           <Text className="font-sans-medium text-sm text-primary">
             {todayLabel}
@@ -195,7 +190,7 @@ const CalendarSheetHeader = ({
         aria-label={closeLabel}
         accessibilityLabel={closeLabel}
         onPress={onClosePress}
-        className={CALENDAR_CLOSE_BUTTON_CLASS}
+        className={calendarCloseButtonClass}
       >
         <Icon
           as={X}

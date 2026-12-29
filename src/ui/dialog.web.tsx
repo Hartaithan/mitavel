@@ -1,6 +1,5 @@
 import { Z_INDEX } from "@/constants/z-index";
 import {
-  DIALOG_CLOSE_CORNER_CLASS,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -17,15 +16,19 @@ import { cn } from "@/utils/styles";
 import * as DialogPrimitive from "@rn-primitives/dialog";
 import type { GestureResponderEvent } from "react-native";
 
-const DIALOG_CLOSE_WEB_CLASS =
-  "cursor-pointer transition-colors outline-none motion-reduce:transition-none hover:bg-secondary focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring";
-
 const Dialog = (props: DialogProps) => <DialogPrimitive.Root {...props} />;
 
 const DialogClose = ({ asChild, className, ...props }: DialogCloseProps) => (
   <SharedDialogClose
     asChild={asChild}
-    className={asChild ? className : cn(DIALOG_CLOSE_WEB_CLASS, className)}
+    className={
+      asChild
+        ? className
+        : cn(
+            "cursor-pointer transition-colors outline-none hover:bg-secondary focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
+            className,
+          )
+    }
     {...props}
   />
 );
@@ -76,7 +79,7 @@ const DialogContent = ({
       >
         {children}
         <DialogClose
-          className={DIALOG_CLOSE_CORNER_CLASS}
+          className="absolute top-3.5 right-3.5"
           aria-label={closeLabel}
           accessibilityLabel={closeLabel}
         />

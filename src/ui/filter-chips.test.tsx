@@ -1,6 +1,6 @@
 import { Badge } from "@/ui/badge";
 import { FilterChips, FilterChipsItem } from "@/ui/filter-chips";
-import { getFilterChipTextClass } from "@/ui/filter-chips.shared";
+import { filterChipTextVariants } from "@/ui/filter-chips.shared";
 import {
   FilterChips as WebFilterChips,
   FilterChipsItem as WebFilterChipsItem,
@@ -22,9 +22,15 @@ const getPillClassName = (testID: string): string => {
 
 describe("FilterChips", () => {
   it("keeps font weight constant across active and inactive states to prevent layout shift", () => {
-    expect(getFilterChipTextClass(true)).toContain("font-sans-medium");
-    expect(getFilterChipTextClass(false)).toContain("font-sans-medium");
-    expect(getFilterChipTextClass(true)).not.toContain("font-sans-semibold");
+    expect(filterChipTextVariants({ selected: true })).toContain(
+      "font-sans-medium",
+    );
+    expect(filterChipTextVariants({ selected: false })).toContain(
+      "font-sans-medium",
+    );
+    expect(filterChipTextVariants({ selected: true })).not.toContain(
+      "font-sans-semibold",
+    );
   });
 
   describe("native", () => {

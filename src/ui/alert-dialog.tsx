@@ -15,13 +15,13 @@ import {
   type AlertDialogProps,
 } from "@/ui/alert-dialog.shared";
 import {
-  BOTTOM_SHEET_SURFACE_CLASS,
+  bottomSheetSurfaceClass,
   getBottomSheetLayerZIndex,
   NativeOverlayWindow,
   NativeSheetContainer,
-  SHEET_BACKDROP_CLASS,
   SHEET_BACKDROP_ENTERING,
   SHEET_BACKDROP_EXITING,
+  sheetBackdropClass,
 } from "@/ui/bottom-sheet-surface";
 import { NativeOnlyAnimatedView } from "@/ui/native-only-animated-view";
 import { TextClassContext } from "@/ui/text";
@@ -53,7 +53,7 @@ const AlertDialogOverlay = ({
 }: AlertDialogOverlayProps) => (
   <AlertDialogPrimitive.Overlay
     className={cn(
-      SHEET_BACKDROP_CLASS,
+      sheetBackdropClass,
       getBottomSheetLayerZIndex("alert"),
       className,
     )}
@@ -85,7 +85,7 @@ const AlertDialogOpenContent = ({
         <AlertDialogOverlay className={overlayClassName} />
         <NativeSheetContainer className={layerZIndex}>
           <AlertDialogPrimitive.Content
-            className={cn(BOTTOM_SHEET_SURFACE_CLASS, className)}
+            className={cn(bottomSheetSurfaceClass, className)}
             style={[{ paddingBottom: insets.bottom }, style]}
             {...props}
           >
@@ -115,20 +115,14 @@ const AlertDialogFooter = ({ className, ...props }: AlertDialogFooterProps) => (
   <View className={cn("flex flex-col-reverse gap-2.5", className)} {...props} />
 );
 
-const NATIVE_ALERT_BUTTON_CLASS = "min-h-12 w-full";
+const alertButtonLayout = cn("min-h-12 w-full");
 
 const AlertDialogAction = (props: AlertDialogActionProps) => (
-  <SharedAlertDialogAction
-    responsiveClassName={NATIVE_ALERT_BUTTON_CLASS}
-    {...props}
-  />
+  <SharedAlertDialogAction responsiveClassName={alertButtonLayout} {...props} />
 );
 
 const AlertDialogCancel = (props: AlertDialogCancelProps) => (
-  <SharedAlertDialogCancel
-    responsiveClassName={NATIVE_ALERT_BUTTON_CLASS}
-    {...props}
-  />
+  <SharedAlertDialogCancel responsiveClassName={alertButtonLayout} {...props} />
 );
 
 export {

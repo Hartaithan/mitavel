@@ -2,7 +2,7 @@ import { FormSelectField } from "@/features/form/components/form-select-field";
 import { FormSwitchField } from "@/features/form/components/form-switch-field";
 import { FormTextField } from "@/features/form/components/form-text-field";
 import type { SelectOptionCollection } from "@/features/form/models/select";
-import { FORM_COLUMN_CLASS } from "@/features/form/utils/field-styles";
+import { formColumnClass } from "@/features/form/utils/field-styles";
 import { createSelectOptions } from "@/features/form/utils/select-options";
 import {
   useInstrumentFormActions,
@@ -253,7 +253,7 @@ const PartialWithdrawalSwitchField: FC<FieldLayoutProps> = ({ className }) => {
 
 export const CapabilitySwitchesSection: FC = () => (
   <View className="gap-3 md:flex-row">
-    <ReplenishableSwitchField className={FORM_COLUMN_CLASS} />
-    <PartialWithdrawalSwitchField className={FORM_COLUMN_CLASS} />
+    <ReplenishableSwitchField className={formColumnClass} />
+    <PartialWithdrawalSwitchField className={formColumnClass} />
   </View>
 );

@@ -276,10 +276,6 @@ const bannerActionButtonTextVariants = cva(
   },
 );
 
-type BannerActionEmphasis = NonNullable<
-  VariantProps<typeof bannerActionButtonVariants>["emphasis"]
->;
-
 type BannerActionButtonProps = React.ComponentProps<typeof Pressable> &
   Pick<VariantProps<typeof bannerActionButtonVariants>, "emphasis">;
 
@@ -322,7 +318,6 @@ export {
   BannerTitle,
   bannerVariants,
   type BannerActionButtonProps,
-  type BannerActionEmphasis,
   type BannerActionProps,
   type BannerContentProps,
   type BannerDescriptionProps,

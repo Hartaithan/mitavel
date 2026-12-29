@@ -56,5 +56,5 @@ Open the matching section of `docs/code-style.md` on demand when refactoring scr
 - Reviewed full formatted diff (including new files, tests, and sibling code in scope).
 - Verified decomposition against the anti-formal criterion (single decision point, less data assembled/passed, simpler call site); removed artificial wrappers, redundant props/exports, long ternaries, and impossible state combinations.
 - Checked state sources, narrow Zustand selectors, effects, per-row loops, and render cost without sacrificing readability.
-- Checked UI primitives, unnecessary `View` wrappers, platform exceptions, canonical Tailwind classes/tokens, and single-source thresholds/tests.
+- Checked UI primitives, unnecessary `View` wrappers, platform exceptions, canonical Tailwind classes/tokens, and single-source thresholds/tests; no shared class variable for a single component type (style the component or extract a small component instead, reserving `cn` variables for genuinely different components).
 - Verified names, types, concise lowercase comments for non-obvious invariants, required checks, and working tree vs Git index status.

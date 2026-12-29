@@ -7,23 +7,49 @@ import { useI18n } from "@/i18n/hooks";
 import type { CurrencyCode } from "@/models/currency";
 import { Text } from "@/ui/text";
 import { cn } from "@/utils/styles";
+import { cva, type VariantProps } from "class-variance-authority";
 import type { FC } from "react";
 import { View } from "react-native";
 
-const FIGURE_VALUE_CLASS = "font-figure text-sm text-foreground tabular-nums";
-const MUTED_VALUE_CLASS = "text-sm text-muted-foreground";
+const previewValueVariants = cva("shrink-0", {
+  variants: {
+    size: {
+      sm: "text-sm",
+      md: "font-figure text-base tabular-nums",
+    },
+    tone: {
+      default: "font-figure text-foreground tabular-nums",
+      muted: "text-muted-foreground",
+      positive: "text-positive",
+      negative: "text-negative",
+    },
+  },
+  defaultVariants: {
+    size: "sm",
+    tone: "default",
+  },
+});
 
-const getDeltaValueClass = (delta: number): string => {
-  if (delta > 0) return "font-figure text-base text-positive tabular-nums";
-  if (delta < 0) return "font-figure text-base text-negative tabular-nums";
-  return "font-figure text-base text-foreground tabular-nums";
+type PreviewValueSize = NonNullable<
+  VariantProps<typeof previewValueVariants>["size"]
+>;
+
+type PreviewValueTone = NonNullable<
+  VariantProps<typeof previewValueVariants>["tone"]
+>;
+
+const resolveDeltaValueTone = (delta: number): PreviewValueTone => {
+  if (delta > 0) return "positive";
+  if (delta < 0) return "negative";
+  return "default";
 };
 
 interface OverridePreviewRowProps {
   readonly label: string;
   readonly value: string;
   readonly labelClassName?: string;
-  readonly valueClassName: string;
+  readonly valueSize?: PreviewValueSize;
+  readonly valueTone: PreviewValueTone;
   readonly separated?: boolean;
 }
 
@@ -31,7 +57,8 @@ const OverridePreviewRow: FC<OverridePreviewRowProps> = ({
   label,
   value,
   labelClassName,
-  valueClassName,
+  valueSize = "sm",
+  valueTone,
   separated = false,
 }) => (
   <View
@@ -48,7 +75,11 @@ const OverridePreviewRow: FC<OverridePreviewRowProps> = ({
     >
       {label}
     </Text>
-    <Text className={cn("shrink-0", valueClassName)}>{value}</Text>
+    <Text
+      className={previewValueVariants({ size: valueSize, tone: valueTone })}
+    >
+      {value}
+    </Text>
   </View>
 );
 
@@ -76,7 +107,7 @@ export const OverrideCalculatedRow: FC<OverrideCalculatedRowProps> = ({
     <OverridePreviewRow
       label={t("portfolio.override.calculatedOn", { date: formattedDate })}
       value={value}
-      valueClassName={isAvailable ? FIGURE_VALUE_CLASS : MUTED_VALUE_CLASS}
+      valueTone={isAvailable ? "default" : "muted"}
     />
   );
 };
@@ -100,7 +131,7 @@ export const OverrideActualRow: FC<OverrideActualRowProps> = ({
     <OverridePreviewRow
       label={t("portfolio.override.actualPreviewLabel")}
       value={value}
-      valueClassName={hasActual ? FIGURE_VALUE_CLASS : MUTED_VALUE_CLASS}
+      valueTone={hasActual ? "default" : "muted"}
     />
   );
 };
@@ -121,17 +152,16 @@ export const OverrideDifferenceRow: FC<OverrideDifferenceRowProps> = ({
           signed: true,
         })
       : t("portfolio.override.deltaPending");
-  const valueClassName =
-    deltaPreview !== null
-      ? getDeltaValueClass(deltaPreview.delta)
-      : "font-figure text-base text-muted-foreground";
+  const valueTone: PreviewValueTone =
+    deltaPreview !== null ? resolveDeltaValueTone(deltaPreview.delta) : "muted";
 
   return (
     <OverridePreviewRow
       label={t("portfolio.override.deltaLabel")}
       value={value}
       labelClassName="font-sans-semibold text-foreground"
-      valueClassName={valueClassName}
+      valueSize="md"
+      valueTone={valueTone}
       separated
     />
   );

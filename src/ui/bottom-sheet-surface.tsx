@@ -24,15 +24,14 @@ import { FullWindowOverlay as RNFullWindowOverlay } from "react-native-screens";
 
 type BottomSheetLayer = Exclude<keyof typeof Z_INDEX, "toast">;
 
-export const getBottomSheetLayerZIndex = (layer: BottomSheetLayer): string =>
+const getBottomSheetLayerZIndex = (layer: BottomSheetLayer): string =>
   Z_INDEX[layer];
 
-export const SHEET_OVERLAY_ROOT_CLASS = "absolute inset-0 flex justify-end";
+const sheetBackdropClass = cn("absolute inset-0 bg-black/75");
 
-export const SHEET_BACKDROP_CLASS = "absolute inset-0 bg-black/75";
-
-export const BOTTOM_SHEET_SURFACE_CLASS =
-  "flex max-h-[88%] w-full flex-col overflow-hidden rounded-t-3xl border border-b-0 border-glass-border bg-popover shadow-lg shadow-black/25";
+const bottomSheetSurfaceClass = cn(
+  "flex max-h-[88%] w-full flex-col overflow-hidden rounded-t-3xl border border-b-0 border-glass-border bg-popover shadow-lg shadow-black/25",
+);
 
 const SHEET_ANIMATION_MS = {
   backdropIn: 200,
@@ -41,19 +40,19 @@ const SHEET_ANIMATION_MS = {
   contentOut: 180,
 } as const;
 
-export const SHEET_BACKDROP_ENTERING = FadeIn.duration(
+const SHEET_BACKDROP_ENTERING = FadeIn.duration(
   SHEET_ANIMATION_MS.backdropIn,
 ).reduceMotion(ReduceMotion.System);
 
-export const SHEET_BACKDROP_EXITING = FadeOut.duration(
+const SHEET_BACKDROP_EXITING = FadeOut.duration(
   SHEET_ANIMATION_MS.backdropOut,
 ).reduceMotion(ReduceMotion.System);
 
-export const SHEET_CONTENT_ENTERING = SlideInDown.duration(
+const SHEET_CONTENT_ENTERING = SlideInDown.duration(
   SHEET_ANIMATION_MS.contentIn,
 ).reduceMotion(ReduceMotion.System);
 
-export const SHEET_CONTENT_EXITING = SlideOutDown.duration(
+const SHEET_CONTENT_EXITING = SlideOutDown.duration(
   SHEET_ANIMATION_MS.contentOut,
 ).reduceMotion(ReduceMotion.System);
 
@@ -63,7 +62,7 @@ interface NativeOverlayWindowProps {
   readonly children?: React.ReactNode;
 }
 
-export const NativeOverlayWindow = ({ children }: NativeOverlayWindowProps) => {
+const NativeOverlayWindow = ({ children }: NativeOverlayWindowProps) => {
   if (Platform.OS !== "ios") return <>{children}</>;
 
   return (
@@ -123,7 +122,7 @@ interface NativeSheetContainerProps {
   readonly children?: React.ReactNode;
 }
 
-export const NativeSheetContainer = ({
+const NativeSheetContainer = ({
   className,
   avoidKeyboard = false,
   animatedStyle,
@@ -135,7 +134,7 @@ export const NativeSheetContainer = ({
     <Animated.View
       entering={SHEET_CONTENT_ENTERING}
       exiting={SHEET_CONTENT_EXITING}
-      className={cn(SHEET_OVERLAY_ROOT_CLASS, className)}
+      className={cn("absolute inset-0 flex justify-end", className)}
       pointerEvents="box-none"
     >
       <NativeSheetKeyboardFrame enabled={needsKeyboardAvoiding}>
@@ -160,7 +159,7 @@ type BottomSheetSurfaceContentProps = React.ComponentProps<
 > &
   BottomSheetSurfaceContentOwnProps;
 
-export const BottomSheetSurfaceContent = ({
+const BottomSheetSurfaceContent = ({
   layer = "modal",
   portalHost,
   overlayClassName,
@@ -178,7 +177,7 @@ export const BottomSheetSurfaceContent = ({
     <DialogPrimitive.Portal hostName={portalHost}>
       <NativeOverlayWindow>
         <DialogPrimitive.Overlay
-          className={cn(SHEET_BACKDROP_CLASS, layerZIndex, overlayClassName)}
+          className={cn(sheetBackdropClass, layerZIndex, overlayClassName)}
           asChild
         >
           <NativeOnlyAnimatedView
@@ -193,7 +192,7 @@ export const BottomSheetSurfaceContent = ({
           animatedStyle={animatedStyle}
         >
           <DialogPrimitive.Content
-            className={cn(BOTTOM_SHEET_SURFACE_CLASS, className)}
+            className={cn(bottomSheetSurfaceClass, className)}
             style={[{ paddingBottom: insets.bottom }, style]}
             {...props}
           >
@@ -214,7 +213,7 @@ interface BottomSheetSurfaceOwnProps {
 type BottomSheetSurfaceProps = BottomSheetSurfaceContentProps &
   BottomSheetSurfaceOwnProps;
 
-export const BottomSheetSurface = ({
+const BottomSheetSurface = ({
   open,
   onOpenChange,
   onRequestClose,
@@ -254,4 +253,18 @@ export const BottomSheetSurface = ({
       </BottomSheetSurfaceContent>
     </DialogPrimitive.Root>
   );
+};
+
+export {
+  BottomSheetSurface,
+  bottomSheetSurfaceClass,
+  BottomSheetSurfaceContent,
+  getBottomSheetLayerZIndex,
+  NativeOverlayWindow,
+  NativeSheetContainer,
+  SHEET_BACKDROP_ENTERING,
+  SHEET_BACKDROP_EXITING,
+  SHEET_CONTENT_ENTERING,
+  SHEET_CONTENT_EXITING,
+  sheetBackdropClass,
 };

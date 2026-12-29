@@ -1,11 +1,11 @@
 import { useAndroidBackHandler } from "@/hooks/use-android-back-handler";
 import { BottomSheetSurfaceContent } from "@/ui/bottom-sheet-surface";
 import {
-  SHEET_MODAL_HEADER_CLASS,
   SheetModalBody,
   SheetModalClose,
   SheetModalDescription,
   SheetModalFooter,
+  SheetModalHeaderBase,
   SheetModalRoot,
   SheetModalTitle,
   SheetModalTrigger,
@@ -229,10 +229,7 @@ const SheetModalDraggableHeader = ({
 
   return (
     <GestureDetector gesture={gesture}>
-      <View
-        className={cn(SHEET_MODAL_HEADER_CLASS, "pt-3", className)}
-        {...props}
-      />
+      <SheetModalHeaderBase className={cn("pt-3", className)} {...props} />
     </GestureDetector>
   );
 };
@@ -242,10 +239,7 @@ const SheetModalHeader = ({ className, ...props }: SheetModalHeaderProps) => {
 
   if (!swipe) {
     return (
-      <View
-        className={cn(SHEET_MODAL_HEADER_CLASS, "pt-3", className)}
-        {...props}
-      />
+      <SheetModalHeaderBase className={cn("pt-3", className)} {...props} />
     );
   }
 

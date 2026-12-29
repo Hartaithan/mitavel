@@ -8,17 +8,14 @@ import {
 } from "@/features/cash-flow-editor/constants/cash-flow-form";
 import { isMonthBasedCadence } from "@/features/cash-flow-editor/utils/cash-flow-form";
 import { FormDateField } from "@/features/form/components/form-date-field";
+import { FormRow } from "@/features/form/components/form-row";
+import { FormSecondaryButton } from "@/features/form/components/form-secondary-button";
 import { FormSegmentedField } from "@/features/form/components/form-segmented-field";
 import { FormSelectField } from "@/features/form/components/form-select-field";
 import { FormTextField } from "@/features/form/components/form-text-field";
-import {
-  FORM_COLUMN_CLASS,
-  FORM_ROW_CLASS,
-  FORM_SECONDARY_BUTTON_CLASS,
-} from "@/features/form/utils/field-styles";
+import { formColumnClass } from "@/features/form/utils/field-styles";
 import { isValidCalendarDate } from "@/features/projection-engine/utils/calendar-date";
 import { useT } from "@/i18n/hooks";
-import { Button } from "@/ui/button";
 import { Text } from "@/ui/text";
 import { cn } from "@/utils/styles";
 import type { FC } from "react";
@@ -117,17 +114,13 @@ const EndDateField: FC<FieldLayoutProps> = ({ className }) => {
         className="min-w-0 flex-1"
       />
       {hasEndDate && (
-        <Button
-          variant="secondary"
+        <FormSecondaryButton
           onPress={clearEndDate}
           accessibilityLabel={t("cashFlows.form.clearEndDate")}
-          className={cn(
-            FORM_SECONDARY_BUTTON_CLASS,
-            "mt-6 min-w-11 shrink-0 px-3",
-          )}
+          className="mt-6 min-w-11 shrink-0 px-3"
         >
           <Text>{t("cashFlows.form.clearEndDate")}</Text>
-        </Button>
+        </FormSecondaryButton>
       )}
     </View>
   );
@@ -170,10 +163,10 @@ export const CashFlowScheduleFields: FC = () => {
       {scheduleKind === "recurring" && (
         <View className="gap-4">
           <CadenceField />
-          <View className={FORM_ROW_CLASS}>
-            <StartDateField className={FORM_COLUMN_CLASS} />
-            <EndDateField className={FORM_COLUMN_CLASS} />
-          </View>
+          <FormRow>
+            <StartDateField className={formColumnClass} />
+            <EndDateField className={formColumnClass} />
+          </FormRow>
           <DayOfMonthField />
         </View>
       )}

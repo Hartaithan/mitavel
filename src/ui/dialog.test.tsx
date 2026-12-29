@@ -150,7 +150,7 @@ jest.mock("@/ui/bottom-sheet-surface", () => {
   );
 
   return {
-    SHEET_BACKDROP_CLASS: "absolute inset-0 bg-black/60",
+    sheetBackdropClass: "absolute inset-0 bg-black/60",
     BottomSheetSurfaceContent: ({
       layer,
       portalHost,

@@ -59,7 +59,14 @@ const FormFieldLabel = ({
 }: FormFieldLabelProps) => {
   const { labelId } = useFormField();
   return (
-    <Label nativeID={nativeID ?? labelId} className={className} {...props} />
+    <Label
+      nativeID={nativeID ?? labelId}
+      className={cn(
+        "font-sans-medium text-[13px] leading-4.5 text-foreground-secondary",
+        className,
+      )}
+      {...props}
+    />
   );
 };
 

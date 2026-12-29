@@ -227,8 +227,8 @@ jest.mock("@/ui/bottom-sheet-surface", () => {
   const rn = jest.requireActual<typeof import("react-native")>("react-native");
 
   return {
-    BOTTOM_SHEET_SURFACE_CLASS: "bottom-sheet-surface",
-    SHEET_BACKDROP_CLASS: "absolute inset-0 bg-black/60",
+    bottomSheetSurfaceClass: "bottom-sheet-surface",
+    sheetBackdropClass: "absolute inset-0 bg-black/60",
     SHEET_BACKDROP_ENTERING: {},
     SHEET_BACKDROP_EXITING: {},
     getBottomSheetLayerZIndex: (layer: keyof typeof zIndex.Z_INDEX) =>

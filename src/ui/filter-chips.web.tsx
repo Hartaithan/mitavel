@@ -1,20 +1,16 @@
 import {
-  FILTER_CHIPS_LIST_BASE_CLASS,
-  FILTER_CHIPS_PILL_BASE_CLASS,
+  filterChipItemVariants,
+  filterChipPillVariants,
+  filterChipsListClass,
+  filterChipTextVariants,
   type FilterChipsItemProps,
   type FilterChipsProps,
-  getFilterChipItemClass,
-  getFilterChipPillClass,
-  getFilterChipTextClass,
 } from "@/ui/filter-chips.shared";
 import { TextClassContext } from "@/ui/text";
 import { cn } from "@/utils/styles";
 import { createSingleSelectionHandler } from "@/utils/toggle-selection";
 import * as ToggleGroupPrimitive from "@rn-primitives/toggle-group";
 import { View } from "react-native";
-
-const FILTER_CHIPS_WEB_ITEM_BASE_CLASS =
-  "group focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:cursor-not-allowed";
 
 const getFilterChipWebPillHoverClass = (
   isSelected: boolean,
@@ -44,7 +40,7 @@ const FilterChips = ({
       value={value}
       onValueChange={handleValueChange}
       className={cn(
-        FILTER_CHIPS_LIST_BASE_CLASS,
+        filterChipsListClass,
         "flex-wrap",
         className,
         listClassName,
@@ -68,7 +64,7 @@ const FilterChipsItem = ({
     props.value,
   );
   const textClass = cn(
-    getFilterChipTextClass(isSelected),
+    filterChipTextVariants({ selected: isSelected }),
     !isSelected && !disabled && "group-hover:text-foreground",
   );
 
@@ -77,8 +73,8 @@ const FilterChipsItem = ({
       <ToggleGroupPrimitive.Item
         disabled={disabled}
         className={cn(
-          getFilterChipItemClass(disabled),
-          FILTER_CHIPS_WEB_ITEM_BASE_CLASS,
+          filterChipItemVariants({ disabled: Boolean(disabled) }),
+          "group focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:cursor-not-allowed",
           !disabled && "cursor-pointer",
           className,
         )}
@@ -86,11 +82,10 @@ const FilterChipsItem = ({
       >
         <View
           className={cn(
-            FILTER_CHIPS_PILL_BASE_CLASS,
+            filterChipPillVariants({ selected: isSelected }),
             "transition-colors motion-reduce:transition-none",
             !disabled &&
               "group-active:scale-[0.975] motion-reduce:group-active:scale-100",
-            getFilterChipPillClass(isSelected),
             getFilterChipWebPillHoverClass(isSelected, disabled),
           )}
         >

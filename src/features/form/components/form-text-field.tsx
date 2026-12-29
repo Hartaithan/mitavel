@@ -1,9 +1,6 @@
 import { FormErrorMessage } from "@/features/form/components/form-error-message";
 import type { FormError } from "@/features/form/models/form";
-import {
-  FORM_LABEL_CLASS,
-  getFormControlClassName,
-} from "@/features/form/utils/field-styles";
+import { getFormControlClassName } from "@/features/form/utils/field-styles";
 import { useT } from "@/i18n/hooks";
 import {
   FormField,
@@ -74,7 +71,7 @@ export const FormTextField: FC<FormTextFieldProps> = ({
   const inputAccessoryViewID = showKeyboardAccessory ? accessoryId : undefined;
   return (
     <FormField invalid={hasError} className={className}>
-      <FormFieldLabel className={FORM_LABEL_CLASS}>{label}</FormFieldLabel>
+      <FormFieldLabel>{label}</FormFieldLabel>
       <FormFieldControl>
         <Input
           value={value}

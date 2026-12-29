@@ -6,9 +6,7 @@ import {
   applySelectTriggerPress,
   isSelectOptionSelected,
   resolveSelectDisplayText,
-  SELECT_CLOSE_BUTTON_CLASS,
-  SELECT_TRIGGER_BASE_CLASS,
-  SELECT_TRIGGER_SM_CLASS,
+  selectTriggerVariants,
   shouldApplySelectOpenChange,
   type Option,
   type SelectBaseProps,
@@ -239,10 +237,8 @@ const SelectTrigger = ({
       aria-expanded={ariaExpanded ?? open}
       onPress={handlePress}
       className={cn(
-        SELECT_TRIGGER_BASE_CLASS,
+        selectTriggerVariants({ size, disabled: isDisabled }),
         open && "border-ring",
-        isDisabled && "opacity-50",
-        size === "sm" && SELECT_TRIGGER_SM_CLASS,
         className,
       )}
       {...props}
@@ -284,7 +280,7 @@ const SelectSheetHeader = ({
       aria-label={closeLabel}
       accessibilityLabel={closeLabel}
       onPress={onClosePress}
-      className={SELECT_CLOSE_BUTTON_CLASS}
+      className="min-h-11 min-w-11 items-center justify-center rounded-full bg-glass-control active:bg-secondary lg:min-h-9 lg:min-w-9"
     >
       <Icon
         as={X}

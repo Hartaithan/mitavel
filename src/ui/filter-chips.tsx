@@ -1,11 +1,10 @@
 import {
-  FILTER_CHIPS_LIST_BASE_CLASS,
-  FILTER_CHIPS_PILL_BASE_CLASS,
+  filterChipItemVariants,
+  filterChipPillVariants,
+  filterChipsListClass,
+  filterChipTextVariants,
   type FilterChipsItemProps,
   type FilterChipsProps,
-  getFilterChipItemClass,
-  getFilterChipPillClass,
-  getFilterChipTextClass,
 } from "@/ui/filter-chips.shared";
 import { TextClassContext } from "@/ui/text";
 import { cn } from "@/utils/styles";
@@ -38,7 +37,7 @@ const FilterChips = ({
         type="single"
         value={value}
         onValueChange={handleValueChange}
-        className={cn(FILTER_CHIPS_LIST_BASE_CLASS, listClassName)}
+        className={cn(filterChipsListClass, listClassName)}
         {...props}
       >
         {children}
@@ -60,22 +59,19 @@ const FilterChipsItem = ({
   );
 
   return (
-    <TextClassContext.Provider value={getFilterChipTextClass(isSelected)}>
+    <TextClassContext.Provider
+      value={filterChipTextVariants({ selected: isSelected })}
+    >
       <ToggleGroupPrimitive.Item
         disabled={disabled}
         className={cn(
-          getFilterChipItemClass(disabled),
+          filterChipItemVariants({ disabled: Boolean(disabled) }),
           !disabled && "active:opacity-90",
           className,
         )}
         {...props}
       >
-        <View
-          className={cn(
-            FILTER_CHIPS_PILL_BASE_CLASS,
-            getFilterChipPillClass(isSelected),
-          )}
-        >
+        <View className={filterChipPillVariants({ selected: isSelected })}>
           {children}
         </View>
       </ToggleGroupPrimitive.Item>

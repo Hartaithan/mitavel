@@ -1,6 +1,7 @@
 import type { SingleToggleGroupProps } from "@/ui/single-toggle-group";
 import { cn } from "@/utils/styles";
 import type * as ToggleGroupPrimitive from "@rn-primitives/toggle-group";
+import { cva } from "class-variance-authority";
 import type * as React from "react";
 
 interface FilterChipsProps extends SingleToggleGroupProps {
@@ -18,31 +19,52 @@ interface FilterChipsItemProps extends Omit<
   readonly children?: React.ReactNode;
 }
 
-const FILTER_CHIPS_LIST_BASE_CLASS = "flex-row items-center gap-2";
+const filterChipsListClass = cn("flex-row items-center gap-2");
 
-const FILTER_CHIPS_ITEM_HIT_CLASS = "min-h-11 justify-center rounded-full";
+const filterChipItemVariants = cva("min-h-11 justify-center rounded-full", {
+  variants: {
+    disabled: {
+      true: "opacity-50",
+      false: "",
+    },
+  },
+  defaultVariants: {
+    disabled: false,
+  },
+});
 
-const FILTER_CHIPS_PILL_BASE_CLASS =
-  "min-h-8 flex-row items-center justify-center gap-1.5 rounded-full px-3 py-1";
+const filterChipPillVariants = cva(
+  "min-h-8 flex-row items-center justify-center gap-1.5 rounded-full px-3 py-1",
+  {
+    variants: {
+      selected: {
+        true: "bg-chip-active",
+        false: "bg-secondary",
+      },
+    },
+    defaultVariants: {
+      selected: false,
+    },
+  },
+);
 
-const getFilterChipItemClass = (disabled?: boolean): string =>
-  cn(FILTER_CHIPS_ITEM_HIT_CLASS, disabled && "opacity-50");
-
-const getFilterChipTextClass = (isSelected: boolean): string =>
-  isSelected
-    ? "font-sans-medium text-xs text-chip-active-foreground"
-    : "font-sans-medium text-xs text-muted-foreground";
-
-const getFilterChipPillClass = (isSelected: boolean): string =>
-  isSelected ? "bg-chip-active" : "bg-secondary";
+const filterChipTextVariants = cva("font-sans-medium text-xs", {
+  variants: {
+    selected: {
+      true: "text-chip-active-foreground",
+      false: "text-muted-foreground",
+    },
+  },
+  defaultVariants: {
+    selected: false,
+  },
+});
 
 export {
-  FILTER_CHIPS_ITEM_HIT_CLASS,
-  FILTER_CHIPS_LIST_BASE_CLASS,
-  FILTER_CHIPS_PILL_BASE_CLASS,
-  getFilterChipItemClass,
-  getFilterChipPillClass,
-  getFilterChipTextClass,
+  filterChipItemVariants,
+  filterChipPillVariants,
+  filterChipsListClass,
+  filterChipTextVariants,
   type FilterChipsItemProps,
   type FilterChipsProps,
 };

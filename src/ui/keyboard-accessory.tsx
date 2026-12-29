@@ -1,15 +1,11 @@
 import { Button } from "@/ui/button";
 import type { KeyboardAccessoryProps } from "@/ui/keyboard-accessory.shared";
 import { Text } from "@/ui/text";
-import type { FC } from "react";
 import { InputAccessoryView, Keyboard, Platform, View } from "react-native";
 
 const dismissKeyboard = (): void => Keyboard.dismiss();
 
-export const KeyboardAccessory: FC<KeyboardAccessoryProps> = ({
-  nativeID,
-  doneLabel,
-}) => {
+const KeyboardAccessory = ({ nativeID, doneLabel }: KeyboardAccessoryProps) => {
   if (Platform.OS !== "ios") return null;
   return (
     <InputAccessoryView nativeID={nativeID}>
@@ -26,3 +22,5 @@ export const KeyboardAccessory: FC<KeyboardAccessoryProps> = ({
     </InputAccessoryView>
   );
 };
+
+export { KeyboardAccessory };

@@ -1,6 +1,6 @@
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { cn, mergeClassNames, mergeStyles } from "@/utils/styles";
-import { type ComponentProps, type FC } from "react";
+import { type ComponentProps } from "react";
 import DateTimePicker from "react-native-ui-datepicker";
 
 type CalendarProps = ComponentProps<typeof DateTimePicker>;
@@ -59,13 +59,13 @@ const getDefaultStyles = (color: string | undefined): CalendarStyles => {
   };
 };
 
-const Calendar: FC<CalendarProps> = ({
+const Calendar = ({
   className,
   classNames,
   styles,
   showOutsideDays = true,
   ...props
-}) => {
+}: CalendarProps) => {
   const foregroundColor = useThemeColor("--color-foreground");
   const defaultStyles: CalendarStyles = getDefaultStyles(foregroundColor);
   return (

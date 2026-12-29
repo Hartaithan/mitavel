@@ -72,20 +72,14 @@ const AlertDialogFooter = ({ className, ...props }: AlertDialogFooterProps) => (
   />
 );
 
-const WEB_ALERT_BUTTON_CLASS = "max-md:min-h-12 max-md:w-full";
+const alertButtonLayout = cn("max-md:min-h-12 max-md:w-full");
 
 const AlertDialogAction = (props: AlertDialogActionProps) => (
-  <SharedAlertDialogAction
-    responsiveClassName={WEB_ALERT_BUTTON_CLASS}
-    {...props}
-  />
+  <SharedAlertDialogAction responsiveClassName={alertButtonLayout} {...props} />
 );
 
 const AlertDialogCancel = (props: AlertDialogCancelProps) => (
-  <SharedAlertDialogCancel
-    responsiveClassName={WEB_ALERT_BUTTON_CLASS}
-    {...props}
-  />
+  <SharedAlertDialogCancel responsiveClassName={alertButtonLayout} {...props} />
 );
 
 export {

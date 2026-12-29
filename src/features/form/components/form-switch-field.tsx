@@ -1,6 +1,5 @@
 import { FormErrorMessage } from "@/features/form/components/form-error-message";
 import type { FormError } from "@/features/form/models/form";
-import { FORM_SWITCH_ROW_CLASS } from "@/features/form/utils/field-styles";
 import {
   FormField,
   FormFieldControl,
@@ -37,16 +36,13 @@ export const FormSwitchField: FC<FormSwitchFieldProps> = ({
     <FormField invalid={hasError} className={className}>
       <View
         className={cn(
-          FORM_SWITCH_ROW_CLASS,
+          "min-h-11 flex-row items-center justify-between gap-3 rounded-xl border border-input bg-secondary/55 px-3 py-2.5 lg:min-h-10 web:transition-colors web:hover:border-subtle-foreground web:motion-reduce:transition-none",
           hasError && "border-negative",
           disabled && "opacity-50",
         )}
       >
         <View className="min-w-0 flex-1 gap-0.5">
-          <FormFieldLabel
-            disabled={disabled}
-            className="font-sans-medium text-[13px] leading-4.5 text-foreground"
-          >
+          <FormFieldLabel disabled={disabled} className="text-foreground">
             {label}
           </FormFieldLabel>
           {description !== undefined && (

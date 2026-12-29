@@ -5,11 +5,6 @@ import { X } from "lucide-react-native";
 import type * as React from "react";
 import { View } from "react-native";
 
-const DIALOG_CLOSE_BUTTON_BASE_CLASS =
-  "min-h-11 min-w-11 items-center justify-center rounded-full bg-glass-control active:bg-secondary lg:min-h-9 lg:min-w-9";
-
-const DIALOG_CLOSE_CORNER_CLASS = "absolute top-3.5 right-3.5";
-
 type DialogProps = React.ComponentProps<typeof DialogPrimitive.Root>;
 
 type DialogTriggerProps = React.ComponentProps<typeof DialogPrimitive.Trigger>;
@@ -42,7 +37,10 @@ const DialogClose = ({
 
   return (
     <DialogPrimitive.Close
-      className={cn(DIALOG_CLOSE_BUTTON_BASE_CLASS, className)}
+      className={cn(
+        "min-h-11 min-w-11 items-center justify-center rounded-full bg-glass-control active:bg-secondary lg:min-h-9 lg:min-w-9",
+        className,
+      )}
       {...props}
     >
       {children ?? (
@@ -115,8 +113,6 @@ const DialogDescription = ({ className, ...props }: DialogDescriptionProps) => (
 );
 
 export {
-  DIALOG_CLOSE_BUTTON_BASE_CLASS,
-  DIALOG_CLOSE_CORNER_CLASS,
   DialogClose,
   DialogDescription,
   DialogFooter,

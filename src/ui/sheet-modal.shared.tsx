@@ -6,9 +6,6 @@ import { X } from "lucide-react-native";
 import type * as React from "react";
 import { View } from "react-native";
 
-const SHEET_MODAL_HEADER_CLASS =
-  "flex-col gap-1.5 border-b border-border-subtle px-5 pb-4 sm:px-6";
-
 interface SheetModalOpenChangeHandlers {
   readonly onOpenChange?: (open: boolean) => void;
   readonly onRequestClose?: () => void;
@@ -147,6 +144,19 @@ const SheetModalBody = ({
 
 type SheetModalFooterProps = React.ComponentProps<typeof View>;
 
+const SheetModalHeaderBase = ({
+  className,
+  ...props
+}: SheetModalHeaderProps) => (
+  <View
+    className={cn(
+      "flex-col gap-1.5 border-b border-border-subtle px-5 pb-4 sm:px-6",
+      className,
+    )}
+    {...props}
+  />
+);
+
 const SheetModalFooter = ({ className, ...props }: SheetModalFooterProps) => (
   <View
     className={cn(
@@ -159,11 +169,11 @@ const SheetModalFooter = ({ className, ...props }: SheetModalFooterProps) => (
 
 export {
   resolveSheetModalOpenChange,
-  SHEET_MODAL_HEADER_CLASS,
   SheetModalBody,
   SheetModalClose,
   SheetModalDescription,
   SheetModalFooter,
+  SheetModalHeaderBase,
   SheetModalRoot,
   SheetModalTitle,
   SheetModalTrigger,
@@ -173,7 +183,6 @@ export {
   type SheetModalDescriptionProps,
   type SheetModalFooterProps,
   type SheetModalHeaderProps,
-  type SheetModalOpenChangeHandlers,
   type SheetModalProps,
   type SheetModalTitleProps,
   type SheetModalTriggerProps,

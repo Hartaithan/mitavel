@@ -1,4 +1,5 @@
 import type * as SelectPrimitive from "@rn-primitives/select";
+import { cva } from "class-variance-authority";
 import type { ReactNode } from "react";
 
 type Option = SelectPrimitive.Option;
@@ -49,13 +50,25 @@ interface SelectTriggerPressOptions {
   readonly setOpen: SelectOpenChangeHandler;
 }
 
-const SELECT_TRIGGER_BASE_CLASS =
-  "flex min-h-11 flex-row items-center justify-between gap-2 rounded-xl border border-input bg-secondary/55 px-3 py-2 active:bg-secondary/80 lg:min-h-10";
-
-const SELECT_TRIGGER_SM_CLASS = "min-h-9 py-1.5";
-
-const SELECT_CLOSE_BUTTON_CLASS =
-  "min-h-11 min-w-11 items-center justify-center rounded-full bg-glass-control active:bg-secondary lg:min-h-9 lg:min-w-9";
+const selectTriggerVariants = cva(
+  "flex min-h-11 flex-row items-center justify-between gap-2 rounded-xl border border-input bg-secondary/55 px-3 py-2 active:bg-secondary/80 lg:min-h-10",
+  {
+    variants: {
+      size: {
+        default: "",
+        sm: "min-h-9 py-1.5",
+      },
+      disabled: {
+        true: "opacity-50",
+        false: "",
+      },
+    },
+    defaultVariants: {
+      size: "default",
+      disabled: false,
+    },
+  },
+);
 
 const resolveSelectDisplayText = (
   value: Option,
@@ -100,9 +113,7 @@ export {
   applySelectTriggerPress,
   isSelectOptionSelected,
   resolveSelectDisplayText,
-  SELECT_CLOSE_BUTTON_CLASS,
-  SELECT_TRIGGER_BASE_CLASS,
-  SELECT_TRIGGER_SM_CLASS,
+  selectTriggerVariants,
   shouldApplySelectOpenChange,
   type Option,
   type SelectBaseProps,

@@ -8,6 +8,8 @@ import {
   type CalendarDateBoundValue,
   type CalendarDateInput,
 } from "@/utils/calendar-date";
+import { cn } from "@/utils/styles";
+import { cva } from "class-variance-authority";
 import * as React from "react";
 import type { Pressable, View } from "react-native";
 
@@ -99,14 +101,49 @@ interface CalendarDateSelectionOptions extends CalendarDateBounds {
   readonly setOpen: CalendarDateOpenChangeHandler;
 }
 
-const CALENDAR_TRIGGER_BASE_CLASS =
-  "min-h-11 flex-row items-center justify-between gap-2 rounded-xl border border-input bg-secondary/55 px-3 py-2 active:bg-secondary/80 lg:min-h-10";
+const calendarTriggerVariants = cva(
+  "min-h-11 flex-row items-center justify-between gap-2 rounded-xl border border-input bg-secondary/55 px-3 py-2 active:bg-secondary/80 lg:min-h-10",
+  {
+    variants: {
+      open: {
+        true: "border-ring",
+        false: "",
+      },
+      disabled: {
+        true: "opacity-50",
+        false: "",
+      },
+    },
+    defaultVariants: {
+      open: false,
+      disabled: false,
+    },
+  },
+);
 
-const CALENDAR_TODAY_BUTTON_CLASS =
-  "min-h-11 items-center justify-center rounded-lg px-3 active:bg-accent/60 lg:min-h-9";
+const calendarTodayButtonVariants = cva(
+  "items-center justify-center active:bg-accent/60",
+  {
+    variants: {
+      compact: {
+        true: "h-7 rounded-md px-2",
+        false: "min-h-11 rounded-lg px-3 lg:min-h-9",
+      },
+      disabled: {
+        true: "opacity-40",
+        false: "",
+      },
+    },
+    defaultVariants: {
+      compact: false,
+      disabled: false,
+    },
+  },
+);
 
-const CALENDAR_CLOSE_BUTTON_CLASS =
-  "min-h-11 min-w-11 items-center justify-center rounded-full bg-glass-control active:bg-secondary lg:min-h-9 lg:min-w-9";
+const calendarCloseButtonClass = cn(
+  "min-h-11 min-w-11 items-center justify-center rounded-full bg-glass-control active:bg-secondary lg:min-h-9 lg:min-w-9",
+);
 
 const POPOVER_CALENDAR_CONTAINER_HEIGHT = 228;
 const POPOVER_CALENDAR_WEEKDAYS_HEIGHT = 28;
@@ -296,10 +333,10 @@ const useCalendarDateFieldContentModel = ({
 export {
   applyCalendarDateSelection,
   applyTodayDateSelection,
-  CALENDAR_CLOSE_BUTTON_CLASS,
-  CALENDAR_TODAY_BUTTON_CLASS,
-  CALENDAR_TRIGGER_BASE_CLASS,
+  calendarCloseButtonClass,
   CalendarDateFieldContext,
+  calendarTodayButtonVariants,
+  calendarTriggerVariants,
   formatCalendarDisplayDate,
   POPOVER_CALENDAR_CONTAINER_HEIGHT,
   POPOVER_CALENDAR_WEEKDAYS_HEIGHT,
@@ -311,8 +348,6 @@ export {
   useCalendarDateFieldState,
   type CalendarDateChangeHandler,
   type CalendarDateFieldCalendarProps,
-  type CalendarDateFieldContentModel,
-  type CalendarDateFieldContentModelParams,
   type CalendarDateFieldContentProps,
   type CalendarDateFieldContextValue,
   type CalendarDateFieldProps,
@@ -321,5 +356,4 @@ export {
   type CalendarDateFieldValueState,
   type CalendarDateFormatHandler,
   type CalendarDateOpenChangeHandler,
-  type CalendarDateSelectionOptions,
 };

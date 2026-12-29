@@ -1,10 +1,7 @@
 import { FormErrorMessage } from "@/features/form/components/form-error-message";
 import type { FormError } from "@/features/form/models/form";
 import type { SelectOptionCollection } from "@/features/form/models/select";
-import {
-  FORM_LABEL_CLASS,
-  getFormControlClassName,
-} from "@/features/form/utils/field-styles";
+import { getFormControlClassName } from "@/features/form/utils/field-styles";
 import { resolveSelectOptionLabel } from "@/features/form/utils/select-options";
 import { useI18n } from "@/i18n/hooks";
 import {
@@ -77,7 +74,7 @@ export const FormSelectField = <TValue extends string>({
 
   return (
     <FormField invalid={hasError} className={className}>
-      <FormFieldLabel className={FORM_LABEL_CLASS}>{label}</FormFieldLabel>
+      <FormFieldLabel>{label}</FormFieldLabel>
       <Select
         value={resolveSelectedOption()}
         onValueChange={handleValueChange}

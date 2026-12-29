@@ -77,8 +77,6 @@ export {
   resolveScrollAreaLayout,
   resolveScrollAreaOrientation,
   type ScrollAreaCommonProps,
-  type ScrollAreaLayout,
-  type ScrollAreaLayoutInput,
   type ScrollAreaNativeProps,
   type ScrollAreaOrientation,
   type ScrollAreaProps,
