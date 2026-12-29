@@ -49,7 +49,7 @@ Open the matching section of `docs/code-style.md` on demand when refactoring scr
 
 - UI changes loop: (1) `openspec-propose` (`proposal.md` + behavior-only `specs/`, no colors/spacing/pixels) -> (2) `design/mockups/<area>/` (update `design/DESIGN.md` if new tokens/patterns emerge) -> (3) `openspec-update-change` (sync behavior discoveries, link `DESIGN.md` and mockups in `design.md`, finalize `tasks.md`) -> (4) `openspec-apply-change` -> (5) `openspec-archive-change`.
 - Sync active OpenSpec artifacts (`proposal.md`, `specs/`, `design.md`, `tasks.md`) and `docs/`/`design/` in the same turn whenever user edits or implementation diverge.
-- During `openspec-apply-change`, complete one atomic task (or commit-sized group) from `tasks.md` at a time unless asked to batch. Use narrow checks (`npm run lint`, `npm run types`, targeted `npx jest`) while iterating, and run `npm run check` + relevant tests before handoff, mark `tasks.md` done, summarize, and propose one commit message.
+- During `openspec-apply-change`, complete one atomic task (or commit-sized group) from `tasks.md` at a time unless asked to batch. Use narrow checks (`npm run lint`, `npm run types`, targeted `npx jest`) while iterating. Before handoff, update `tasks.md`, run `npm run check` (runs `format:check`, `lint`, `types`, and full `test:check` - do not duplicate tests already covered and do not leave `tasks.md` checked on failure), summarize, and propose one commit message.
 
 ## 4. Pre-Handoff Self-Check
 

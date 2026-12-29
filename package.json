@@ -11,13 +11,15 @@
     "lint": "eslint",
     "lint:fix": "eslint --fix",
     "types": "tsc --noemit",
-    "check": "npm run lint && npm run types",
+    "check": "npm run format:check && npm run lint && npm run types && npm run test:check",
     "bench": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/bench-projection-engine.ts",
     "db:gen": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/generate-db-ddl.ts",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
+    "test:check": "jest --ci --runInBand --watchman=false",
     "format": "{ git diff --name-only -z --diff-filter=d HEAD; git ls-files -z --others --exclude-standard; } | xargs -0 -r prettier --write --ignore-unknown",
+    "format:check": "prettier --check .",
     "format:all": "npx prettier . --write"
   },
   "dependencies": {
