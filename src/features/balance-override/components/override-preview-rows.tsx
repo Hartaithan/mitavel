@@ -15,13 +15,13 @@ const previewValueVariants = cva("shrink-0", {
   variants: {
     size: {
       sm: "text-sm",
-      md: "font-figure text-base tabular-nums",
+      md: "text-base",
     },
     tone: {
       default: "font-figure text-foreground tabular-nums",
       muted: "text-muted-foreground",
-      positive: "text-positive",
-      negative: "text-negative",
+      positive: "font-figure text-positive tabular-nums",
+      negative: "font-figure text-negative tabular-nums",
     },
   },
   defaultVariants: {

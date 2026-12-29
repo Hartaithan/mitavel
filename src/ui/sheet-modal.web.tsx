@@ -22,20 +22,20 @@ const SheetModalClose = ({
   asChild,
   className,
   ...props
-}: SheetModalCloseProps) => (
-  <SharedSheetModalClose
-    asChild={asChild}
-    className={
-      asChild
-        ? className
-        : cn(
-            "cursor-pointer transition-colors outline-none hover:bg-secondary focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
-            className,
-          )
-    }
-    {...props}
-  />
-);
+}: SheetModalCloseProps) => {
+  if (asChild) {
+    return <SharedSheetModalClose asChild className={className} {...props} />;
+  }
+  return (
+    <SharedSheetModalClose
+      className={cn(
+        "cursor-pointer transition-colors outline-none hover:bg-secondary focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
+        className,
+      )}
+      {...props}
+    />
+  );
+};
 
 const SheetModalContent = ({
   className,

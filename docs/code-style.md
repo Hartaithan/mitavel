@@ -131,7 +131,7 @@ interface ActionBlocked {
 type DeleteAvailability = ActionAllowed | ActionBlocked;
 ```
 
-Check real callers before adding a new prop or export. If every caller passes the same value, keep the default inside the component; if an export has no external consumer, keep it private.
+Check real callers before adding a new prop or export. If every caller passes the same value, keep the default inside the component; if an export has no external consumer, keep it private. Standard styling extension props (such as `className` on reusable UI or layout components) are exempt from this check.
 
 ## State, Effects & Render Cost {#state-and-render-cost}
 

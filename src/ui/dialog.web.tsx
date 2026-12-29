@@ -18,20 +18,20 @@ import type { GestureResponderEvent } from "react-native";
 
 const Dialog = (props: DialogProps) => <DialogPrimitive.Root {...props} />;
 
-const DialogClose = ({ asChild, className, ...props }: DialogCloseProps) => (
-  <SharedDialogClose
-    asChild={asChild}
-    className={
-      asChild
-        ? className
-        : cn(
-            "cursor-pointer transition-colors outline-none hover:bg-secondary focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
-            className,
-          )
-    }
-    {...props}
-  />
-);
+const DialogClose = ({ asChild, className, ...props }: DialogCloseProps) => {
+  if (asChild) {
+    return <SharedDialogClose asChild className={className} {...props} />;
+  }
+  return (
+    <SharedDialogClose
+      className={cn(
+        "cursor-pointer transition-colors outline-none hover:bg-secondary focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
+        className,
+      )}
+      {...props}
+    />
+  );
+};
 
 const DialogOverlay = ({
   className,
