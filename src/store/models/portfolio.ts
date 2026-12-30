@@ -32,6 +32,8 @@ export interface PersistedPortfolioEnvelope extends PersistedPortfolioData {
 
 export type DraftItemStatus = "unchanged" | "new" | "edited";
 
+export type DraftEntityKind = "instrument" | "cash_flow";
+
 export type InstrumentDraftStatus = DraftItemStatus;
 
 export type InstrumentDraftStatusMap = Readonly<

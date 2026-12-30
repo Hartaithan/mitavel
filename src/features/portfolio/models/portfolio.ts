@@ -74,5 +74,3 @@ export interface RolloverSourceInfo {
   readonly sourceName: string;
   readonly rolloverPrincipal: number;
 }
-
-export type CashFlowDraftStatus = "new" | "edited";

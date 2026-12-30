@@ -9,8 +9,8 @@ import type {
   ProjectionInstrument,
   TermDepositInstrument,
 } from "@/features/projection-engine/models/instrument";
+import { useInstrumentDraftStatus } from "@/hooks/use-portfolio";
 import type { CurrencyCode } from "@/models/currency";
-import type { InstrumentDraftStatus } from "@/store/models/portfolio";
 import { cn } from "@/utils/styles";
 import type { FC } from "react";
 import { View } from "react-native";
@@ -21,7 +21,6 @@ interface InstrumentCardProps {
   readonly displayCurrency: CurrencyCode;
   readonly instrumentsById: ReadonlyMap<InstrumentId, ProjectionInstrument>;
   readonly rolloverSource?: TermDepositInstrument;
-  readonly draftStatus?: InstrumentDraftStatus;
   readonly isFirst?: boolean;
   readonly onEdit: (instrument: ProjectionInstrument) => void;
   readonly onOverride: (instrument: ProjectionInstrument) => void;
@@ -33,13 +32,12 @@ export const InstrumentCard: FC<InstrumentCardProps> = ({
   displayCurrency,
   instrumentsById,
   rolloverSource,
-  draftStatus,
   isFirst = true,
   onEdit,
   onOverride,
 }) => {
-  const isDraftHighlighted =
-    draftStatus !== undefined && draftStatus !== "unchanged";
+  const draftStatus = useInstrumentDraftStatus(instrument.id);
+  const isDraftHighlighted = draftStatus !== "unchanged";
 
   return (
     <View

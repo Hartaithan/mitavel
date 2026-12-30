@@ -25,6 +25,7 @@ import {
   screen,
   within,
 } from "@testing-library/react-native";
+import type { PropsWithChildren } from "react";
 
 jest.mock("@rn-primitives/slot", () =>
   jest
@@ -33,6 +34,33 @@ jest.mock("@rn-primitives/slot", () =>
     )
     .createSlotMock(),
 );
+
+jest.mock("@rn-primitives/alert-dialog", () =>
+  jest
+    .requireActual<typeof import("@/../tests/mocks/rn-primitives")>(
+      "@/../tests/mocks/rn-primitives",
+    )
+    .createAlertDialogMock(),
+);
+
+jest.mock("@/ui/bottom-sheet-surface", () =>
+  jest
+    .requireActual<typeof import("@/../tests/mocks/sheet-modal")>(
+      "@/../tests/mocks/sheet-modal",
+    )
+    .createBottomSheetSurfaceMock(),
+);
+
+jest.mock("@/ui/native-only-animated-view", () => ({
+  NativeOnlyAnimatedView: ({ children }: PropsWithChildren) => <>{children}</>,
+}));
+
+jest.mock("@/ui/toast", () => ({
+  toast: {
+    success: jest.fn(),
+    error: jest.fn(),
+  },
+}));
 
 jest.mock("uniwind", () =>
   jest
@@ -64,6 +92,8 @@ jest.mock("lucide-react-native", () => ({
   Pencil: () => null,
   PiggyBank: () => null,
   Plus: () => null,
+  RotateCcw: () => null,
+  Save: () => null,
   Search: () => null,
   SearchX: () => null,
   SlidersHorizontal: () => null,
@@ -284,11 +314,10 @@ const filterRows = (
 };
 
 const seedPopulatedStore = (): void => {
-  const prev = usePortfolioStore.getState().workingDraft;
-  usePortfolioStore.setState({
-    workingDraft: {
-      ...prev,
+  usePortfolioStore.getState().replacePortfolio(
+    {
       calculationAnchorDate: ANCHOR_DATE,
+      horizonMonths: 12,
       instruments: [
         ACTIVE_DEPOSIT,
         ACTIVE_SAVINGS,
@@ -297,7 +326,8 @@ const seedPopulatedStore = (): void => {
       ],
       cashFlowRules: [SAMPLE_RULE],
     },
-  });
+    { commitAsBaseline: true },
+  );
 };
 
 const setReadyPopulatedQueries = (): void => {
@@ -569,5 +599,93 @@ describe("PortfolioScreen", () => {
     await rerender(<PortfolioScreen />);
     expect(screen.getByTestId("portfolio-summary-strip")).toBeTruthy();
     expect(screen.getByTestId("portfolio-instruments-ledger")).toBeTruthy();
+  });
+
+  it("clears instrument and cash-flow draft indicators on Save baseline and confirmed Revert while preserving active filters", async () => {
+    seedPopulatedStore();
+    setReadyPopulatedQueries();
+
+    await render(<PortfolioScreen />);
+
+    // apply filter and search before mutating draft
+    await fireEvent.press(screen.getByText("Deposits (3)"));
+    await fireEvent.changeText(
+      screen.getByTestId("portfolio-search-input"),
+      "Bank A",
+    );
+
+    await act(() => {
+      usePortfolioStore
+        .getState()
+        .updateInstrument({ ...ACTIVE_DEPOSIT, balance: 110_000 });
+      usePortfolioStore
+        .getState()
+        .updateCashFlowRule({ ...SAMPLE_RULE, amount: 25_000 });
+    });
+
+    expect(screen.getByText("Unsaved draft changes")).toBeTruthy();
+    expect(
+      within(
+        screen.getByTestId(`instrument-row-${ACTIVE_DEPOSIT.id}`),
+      ).getByText("Edited"),
+    ).toBeTruthy();
+    expect(
+      within(screen.getByTestId(`cash-flow-row-${SAMPLE_RULE.id}`)).getByText(
+        "Edited",
+      ),
+    ).toBeTruthy();
+
+    // Save baseline clears indicators while preserving active filter and search
+    await fireEvent.press(screen.getByText("Save baseline"));
+
+    expect(screen.queryByText("Unsaved draft changes")).toBeNull();
+    expect(
+      within(
+        screen.getByTestId(`instrument-row-${ACTIVE_DEPOSIT.id}`),
+      ).queryByText("Edited"),
+    ).toBeNull();
+    expect(
+      within(screen.getByTestId(`cash-flow-row-${SAMPLE_RULE.id}`)).queryByText(
+        "Edited",
+      ),
+    ).toBeNull();
+    expect(screen.getByTestId("portfolio-search-input").props.value).toBe(
+      "Bank A",
+    );
+    expect(mockReadModelState.lastInstrumentsParams).toEqual({
+      filter: "deposits",
+      search: "Bank A",
+    });
+
+    // Make another edit, then confirm Revert and verify filter and search remain intact
+    await act(() => {
+      usePortfolioStore
+        .getState()
+        .updateInstrument({ ...ACTIVE_DEPOSIT, balance: 125_000 });
+    });
+    expect(screen.getByText("Unsaved draft changes")).toBeTruthy();
+
+    await fireEvent.press(screen.getByText("Revert"));
+    await fireEvent.press(screen.getByText("Revert changes"));
+
+    expect(screen.queryByText("Unsaved draft changes")).toBeNull();
+    expect(
+      within(
+        screen.getByTestId(`instrument-row-${ACTIVE_DEPOSIT.id}`),
+      ).queryByText("Edited"),
+    ).toBeNull();
+    expect(
+      usePortfolioStore
+        .getState()
+        .workingDraft.instruments.find((item) => item.id === ACTIVE_DEPOSIT.id)
+        ?.balance,
+    ).toBe(110_000);
+    expect(screen.getByTestId("portfolio-search-input").props.value).toBe(
+      "Bank A",
+    );
+    expect(mockReadModelState.lastInstrumentsParams).toEqual({
+      filter: "deposits",
+      search: "Bank A",
+    });
   });
 });

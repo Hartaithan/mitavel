@@ -1,7 +1,5 @@
-import type {
-  CashFlowDraftStatus,
-  CashFlowTargetIssueKind,
-} from "@/features/portfolio/models/portfolio";
+import { DraftStatusBadge } from "@/features/draft-controls/components/draft-status-badge";
+import type { CashFlowTargetIssueKind } from "@/features/portfolio/models/portfolio";
 import {
   formatCashFlowDisplayName,
   formatCashFlowScheduleSummary,
@@ -11,6 +9,7 @@ import {
 import { formatInstrumentOptionLabelWithRate } from "@/features/portfolio/utils/instrument-labels";
 import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
 import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";
+import { useCashFlowDraftStatus } from "@/hooks/use-portfolio";
 import { useI18n } from "@/i18n/hooks";
 import { Button } from "@/ui/button";
 import { Icon } from "@/ui/icon";
@@ -46,6 +45,7 @@ const CashFlowRowHeader: FC<CashFlowRowHeaderProps> = ({
         <Text className="shrink font-sans-semibold text-sm text-foreground">
           {formatCashFlowDisplayName(i18n, rule)}
         </Text>
+        <DraftStatusBadge kind="cash_flow" id={rule.id} />
       </View>
       <Text
         className={cn(
@@ -111,7 +111,6 @@ interface CashFlowRowProps {
   readonly rule: CashFlowRule;
   readonly targetInstrument: ProjectionInstrument | undefined;
   readonly targetIssue: CashFlowTargetIssueKind | null;
-  readonly draftStatus?: CashFlowDraftStatus;
   readonly isFirst: boolean;
   readonly isLast: boolean;
   readonly onEdit: (rule: CashFlowRule) => void;
@@ -121,15 +120,16 @@ export const CashFlowRow: FC<CashFlowRowProps> = ({
   rule,
   targetInstrument,
   targetIssue,
-  draftStatus,
   isFirst,
   isLast,
   onEdit,
 }) => {
   const i18n = useI18n();
   const { t } = i18n;
+  const draftStatus = useCashFlowDraftStatus(rule.id);
   // keep target warnings visually dominant ahead of draft highlight state
-  const isDraftHighlighted = draftStatus !== undefined && targetIssue === null;
+  const isDraftHighlighted =
+    draftStatus !== "unchanged" && targetIssue === null;
   const editLabel = t("cashFlows.row.editAction");
 
   return (

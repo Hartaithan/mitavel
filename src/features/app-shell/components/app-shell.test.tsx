@@ -64,9 +64,43 @@ jest.mock("@rn-primitives/slot", () => ({
   Slot: ({ children }: { readonly children?: ReactNode }) => children,
 }));
 
+jest.mock("@rn-primitives/alert-dialog", () =>
+  jest
+    .requireActual<typeof import("@/../tests/mocks/rn-primitives")>(
+      "@/../tests/mocks/rn-primitives",
+    )
+    .createAlertDialogMock(),
+);
+
+jest.mock("@/ui/bottom-sheet-surface", () =>
+  jest
+    .requireActual<typeof import("@/../tests/mocks/sheet-modal")>(
+      "@/../tests/mocks/sheet-modal",
+    )
+    .createBottomSheetSurfaceMock(),
+);
+
+jest.mock("@/ui/native-only-animated-view", () => ({
+  NativeOnlyAnimatedView: ({ children }: { readonly children?: ReactNode }) =>
+    children,
+}));
+
+jest.mock("@/ui/toast", () => ({
+  toast: {
+    success: jest.fn(),
+    error: jest.fn(),
+  },
+}));
+
 jest.mock("lucide-react-native", () => ({
+  AlertCircle: () => null,
+  AlertTriangle: () => null,
   CalendarClock: () => null,
+  CheckCircle2: () => null,
+  Info: () => null,
   LayoutGrid: () => null,
+  RotateCcw: () => null,
+  Save: () => null,
   SlidersHorizontal: () => null,
   Wallet: () => null,
 }));
@@ -163,7 +197,15 @@ describe("app-shell components", () => {
     useSettingsStore.getState().setLocale("en");
     useSettingsStore.getState().setDisplayCurrency("RUB");
     useSettingsStore.getState().setFxRate("USD", "RUB", 90);
-    usePortfolioStore.getState().setCalculationAnchorDate("2026-04-30");
+    usePortfolioStore.getState().replacePortfolio(
+      {
+        instruments: [],
+        cashFlowRules: [],
+        calculationAnchorDate: "2026-04-30",
+        horizonMonths: 12,
+      },
+      { commitAsBaseline: true },
+    );
   });
 
   it("renders AmbientGlow with 425x340 geometry, user-space radial gradient, and decorative guards", async () => {
@@ -304,6 +346,40 @@ describe("app-shell components", () => {
     ).toContain("bg-background");
     expect(screen.queryByTestId("header-forecast-context-inline")).toBeNull();
     expect(screen.queryByTestId("header-forecast-context-stacked")).toBeNull();
+  });
+
+  it("renders WorkingDraftBar on dirty primary screens above custom banners and omits it when clean or standalone", async () => {
+    mockSlotRenderer = () => (
+      <ScreenContainer
+        title="Overview"
+        banner={<Text testID="custom-screen-banner">Custom notice</Text>}
+      >
+        <Text>Body content</Text>
+      </ScreenContainer>
+    );
+
+    await render(<ResponsiveTabsShell />);
+
+    expect(screen.queryByText("Unsaved draft changes")).toBeNull();
+    expect(screen.getByTestId("custom-screen-banner")).toBeTruthy();
+
+    await act(async () => {
+      usePortfolioStore.getState().setHorizonMonths(24);
+    });
+
+    expect(screen.getByText("Unsaved draft changes")).toBeTruthy();
+    expect(screen.getByTestId("custom-screen-banner")).toBeTruthy();
+
+    const workspaceJson = JSON.stringify(screen.toJSON());
+    const titleIndex = workspaceJson.indexOf("Overview");
+    const draftBarIndex = workspaceJson.indexOf("Unsaved draft changes");
+    const customBannerIndex = workspaceJson.indexOf("Custom notice");
+    expect(titleIndex).toBeGreaterThan(-1);
+    expect(draftBarIndex).toBeGreaterThan(titleIndex);
+    expect(customBannerIndex).toBeGreaterThan(draftBarIndex);
+
+    await render(<NotFoundScreen />);
+    expect(screen.queryByText("Unsaved draft changes")).toBeNull();
   });
 
   it("preserves mounted destination state, selected semantics, keyboard focus ring, and enlarged Russian clearance across resizes", async () => {

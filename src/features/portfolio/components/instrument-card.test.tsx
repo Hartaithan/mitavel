@@ -11,6 +11,7 @@ import type {
   TermDepositInstrument,
 } from "@/features/projection-engine/models/instrument";
 import type { Locale } from "@/i18n/models/locale";
+import { usePortfolioStore } from "@/store/portfolio";
 import { useSettingsStore } from "@/store/settings";
 import { act, render, screen } from "@testing-library/react-native";
 import * as React from "react";
@@ -139,6 +140,19 @@ const expectCardLabelsForLocale = (locale: Locale): void => {
 };
 
 describe("InstrumentCard", () => {
+  beforeEach(() => {
+    useSettingsStore.getState().setLocale("en");
+    usePortfolioStore.getState().replacePortfolio(
+      {
+        instruments: [INSTRUMENT, TARGET_SAVINGS],
+        cashFlowRules: [],
+        calculationAnchorDate: "2026-10-01",
+        horizonMonths: 12,
+      },
+      { commitAsBaseline: true },
+    );
+  });
+
   it("updates rendered localized labels on locale switch with unchanged prop references", async () => {
     await render(
       <InstrumentCard
@@ -379,5 +393,98 @@ describe("InstrumentCard", () => {
     expect(screen.queryByText("Withdraw at maturity")).toBeNull();
     expect(screen.queryByText("Override")).toBeNull();
     expect(screen.getByText("Edit")).toBeTruthy();
+  });
+
+  it("renders New and Edited badges with warning highlights from store draft status and clears them on save", async () => {
+    const newInstrument = createSavingsAccount({
+      id: "inst-draft-new",
+      name: "New Reserve",
+      currency: "RUB",
+      balance: 50_000,
+      annualRate: 0.12,
+      balanceAnchorDate: "2026-10-01",
+    });
+    const newRow: PortfolioInstrumentRow = {
+      ...ROW,
+      instrumentId: newInstrument.id,
+      name: "New Reserve",
+      kind: "savings_account",
+      currency: "RUB",
+      openingBalanceNative: 50_000,
+      openingBalanceDisplay: 50_000,
+      toDisplayMultiplier: 1,
+      maturityDate: null,
+    };
+
+    const { rerender } = await render(
+      <InstrumentCard
+        instrument={INSTRUMENT}
+        row={ROW}
+        displayCurrency="RUB"
+        instrumentsById={INSTRUMENTS_BY_ID}
+        onEdit={jest.fn()}
+        onOverride={jest.fn()}
+      />,
+    );
+
+    expect(screen.queryByText("New")).toBeNull();
+    expect(screen.queryByText("Edited")).toBeNull();
+    expect(
+      String(
+        screen.getByTestId(`instrument-row-${INSTRUMENT.id}`).props.className,
+      ),
+    ).not.toContain("bg-warning-muted");
+
+    await act(() => {
+      usePortfolioStore
+        .getState()
+        .updateInstrument({ ...INSTRUMENT, balance: 15_000 });
+    });
+
+    expect(screen.getByText("Edited")).toBeTruthy();
+    expect(
+      String(
+        screen.getByTestId(`instrument-row-${INSTRUMENT.id}`).props.className,
+      ),
+    ).toContain("bg-warning-muted");
+
+    await act(() => {
+      usePortfolioStore.getState().addInstrument(newInstrument);
+    });
+    await rerender(
+      <InstrumentCard
+        instrument={newInstrument}
+        row={newRow}
+        displayCurrency="RUB"
+        instrumentsById={
+          new Map<InstrumentId, ProjectionInstrument>([
+            [newInstrument.id, newInstrument],
+          ])
+        }
+        onEdit={jest.fn()}
+        onOverride={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByText("New")).toBeTruthy();
+    expect(
+      String(
+        screen.getByTestId(`instrument-row-${newInstrument.id}`).props
+          .className,
+      ),
+    ).toContain("bg-warning-muted");
+
+    await act(() => {
+      usePortfolioStore.getState().saveDraftAsBaseline();
+    });
+
+    expect(screen.queryByText("New")).toBeNull();
+    expect(screen.queryByText("Edited")).toBeNull();
+    expect(
+      String(
+        screen.getByTestId(`instrument-row-${newInstrument.id}`).props
+          .className,
+      ),
+    ).not.toContain("bg-warning-muted");
   });
 });

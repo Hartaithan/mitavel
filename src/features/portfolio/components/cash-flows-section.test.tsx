@@ -8,7 +8,15 @@ import type {
   InstrumentId,
   ProjectionInstrument,
 } from "@/features/projection-engine/models/instrument";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { usePortfolioStore } from "@/store/portfolio";
+import { useSettingsStore } from "@/store/settings";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react-native";
 
 jest.mock("@rn-primitives/slot", () =>
   jest
@@ -99,6 +107,24 @@ const RULE_INCOMPATIBLE: CashFlowRule = {
 };
 
 describe("CashFlowsSection", () => {
+  beforeEach(() => {
+    useSettingsStore.getState().setLocale("en");
+    usePortfolioStore.getState().replacePortfolio(
+      {
+        instruments: [ELIGIBLE_SAVINGS, LOCKED_DEPOSIT],
+        cashFlowRules: [
+          RULE_ONE_OFF_WITHDRAWAL,
+          RULE_RECURRING_CONTRIBUTION,
+          RULE_ORPHANED,
+          RULE_INCOMPATIBLE,
+        ],
+        calculationAnchorDate: ANCHOR_DATE,
+        horizonMonths: 12,
+      },
+      { commitAsBaseline: true },
+    );
+  });
+
   it("renders stable rule order, separate Schedule and Account lines, signed native amounts and warnings", async () => {
     const onAddCashFlow = jest.fn();
     const onEditCashFlow = jest.fn();
@@ -206,5 +232,95 @@ describe("CashFlowsSection", () => {
 
     await fireEvent.press(screen.getByLabelText("Edit Orphaned transfer"));
     expect(onEditCashFlow).toHaveBeenCalledWith(RULE_ORPHANED);
+  });
+
+  it("renders New and Edited badges with draft highlights and preserves target-warning precedence", async () => {
+    const newRule: CashFlowRule = {
+      id: "cf-new-valid",
+      name: "Bonus deposit",
+      direction: "contribution",
+      amount: 15_000,
+      targetInstrumentId: ELIGIBLE_SAVINGS.id,
+      schedule: { kind: "one_off", date: "2026-12-15" },
+    };
+    const editedRule: CashFlowRule = {
+      ...RULE_RECURRING_CONTRIBUTION,
+      amount: 35_000,
+    };
+    const editedIncompatibleRule: CashFlowRule = {
+      ...RULE_INCOMPATIBLE,
+      amount: 750,
+    };
+
+    usePortfolioStore.getState().replacePortfolio(
+      {
+        instruments: [ELIGIBLE_SAVINGS, LOCKED_DEPOSIT],
+        cashFlowRules: [
+          RULE_ONE_OFF_WITHDRAWAL,
+          RULE_RECURRING_CONTRIBUTION,
+          RULE_INCOMPATIBLE,
+        ],
+        calculationAnchorDate: ANCHOR_DATE,
+        horizonMonths: 12,
+      },
+      { commitAsBaseline: true },
+    );
+
+    await act(() => {
+      usePortfolioStore.getState().addCashFlowRule(newRule);
+      usePortfolioStore.getState().updateCashFlowRule(editedRule);
+      usePortfolioStore.getState().updateCashFlowRule(editedIncompatibleRule);
+    });
+
+    const instruments: readonly ProjectionInstrument[] = [
+      ELIGIBLE_SAVINGS,
+      LOCKED_DEPOSIT,
+    ];
+    const instrumentsById = new Map<InstrumentId, ProjectionInstrument>(
+      instruments.map((item) => [item.id, item]),
+    );
+
+    await render(
+      <CashFlowsSection
+        instruments={instruments}
+        instrumentsById={instrumentsById}
+        cashFlowRules={[
+          RULE_ONE_OFF_WITHDRAWAL,
+          editedRule,
+          newRule,
+          editedIncompatibleRule,
+        ]}
+        calculationAnchorDate={ANCHOR_DATE}
+        onAddCashFlow={jest.fn()}
+        onEditCashFlow={jest.fn()}
+      />,
+    );
+
+    const newRow = screen.getByTestId(`cash-flow-row-${newRule.id}`);
+    expect(within(newRow).getByText("New")).toBeTruthy();
+    expect(String(newRow.props.className)).toContain("bg-warning-muted/20");
+
+    const editedRow = screen.getByTestId(`cash-flow-row-${editedRule.id}`);
+    expect(within(editedRow).getByText("Edited")).toBeTruthy();
+    expect(String(editedRow.props.className)).toContain("bg-warning-muted/20");
+
+    const unchangedRow = screen.getByTestId(
+      `cash-flow-row-${RULE_ONE_OFF_WITHDRAWAL.id}`,
+    );
+    expect(within(unchangedRow).queryByText("New")).toBeNull();
+    expect(within(unchangedRow).queryByText("Edited")).toBeNull();
+    expect(String(unchangedRow.props.className)).not.toContain(
+      "bg-warning-muted/20",
+    );
+
+    // target-issue row keeps its Edited badge without applying competing draft highlight container
+    const incompatibleRow = screen.getByTestId(
+      `cash-flow-row-${editedIncompatibleRule.id}`,
+    );
+    expect(within(incompatibleRow).getByText("Edited")).toBeTruthy();
+    expect(within(incompatibleRow).getByText(/Not replenishable/)).toBeTruthy();
+    expect(String(incompatibleRow.props.className)).not.toContain(
+      "bg-warning-muted/20",
+    );
   });
 });

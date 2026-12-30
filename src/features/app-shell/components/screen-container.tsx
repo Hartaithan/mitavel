@@ -5,6 +5,7 @@ import type {
   HeaderForecastContextVariant,
   ScreenPadding,
 } from "@/features/app-shell/models/layout";
+import { WorkingDraftBar } from "@/features/draft-controls/components/working-draft-bar";
 import { getViewportLayout } from "@/hooks/use-viewport-layout";
 import { Text } from "@/ui/text";
 import { cn } from "@/utils/styles";
@@ -26,6 +27,7 @@ interface ScreenContentProps {
   readonly subtitle?: string;
   readonly headerRight?: ReactNode;
   readonly banner?: ReactNode;
+  readonly standalone: boolean;
   readonly headerContextVariant: HeaderForecastContextVariant | null;
   readonly contentClassName?: string;
   readonly children: ReactNode;
@@ -36,6 +38,7 @@ const ScreenContent: FC<ScreenContentProps> = ({
   subtitle,
   headerRight,
   banner,
+  standalone,
   headerContextVariant,
   contentClassName,
   children,
@@ -85,6 +88,7 @@ const ScreenContent: FC<ScreenContentProps> = ({
           )}
         </View>
       )}
+      {!standalone && <WorkingDraftBar className="mb-5 lg:mb-6" />}
       {banner && <View className="mb-6">{banner}</View>}
       {children}
     </View>
@@ -179,6 +183,7 @@ const ScreenContainer: FC<ScreenContainerProps> = ({
           subtitle={subtitle}
           headerRight={headerRight}
           banner={banner}
+          standalone={standalone}
           headerContextVariant={headerContextVariant}
           contentClassName={contentClassName}
         >

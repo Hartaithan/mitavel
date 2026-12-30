@@ -1,5 +1,6 @@
 import type { ReadModelLifecycleStatus } from "@/database/models/read-model-types";
 import type { PortfolioInstrumentRow } from "@/database/models/repository";
+import { DraftStatusBadge } from "@/features/draft-controls/components/draft-status-badge";
 import type { IdentityIconConfig } from "@/features/portfolio/models/portfolio";
 import {
   buildRolloverSourceInfo,
@@ -123,6 +124,7 @@ export const CardIdentitySection: FC<CardIdentitySectionProps> = ({
               </Text>
             </Badge>
           )}
+          <DraftStatusBadge kind="instrument" id={instrument.id} />
         </View>
         <View className="mt-0.5 flex-row flex-wrap items-center gap-x-1.5">
           <Text className="font-figure text-xs text-foreground-secondary tabular-nums">

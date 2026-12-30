@@ -1,3 +1,6 @@
+import type { CashFlowRuleId } from "@/features/projection-engine/models/cash-flow";
+import type { InstrumentId } from "@/features/projection-engine/models/instrument";
+import { useDraftItemStatus } from "@/hooks/use-portfolio";
 import { useT } from "@/i18n/hooks";
 import type { StaticTranslationKey } from "@/i18n/models/translation";
 import type { DraftItemStatus } from "@/store/models/portfolio";
@@ -31,15 +34,27 @@ const ActiveDraftStatusBadge: FC<ActiveDraftStatusBadgeProps> = ({
   );
 };
 
-interface DraftStatusBadgeProps {
-  readonly status: DraftItemStatus;
+interface InstrumentDraftStatusBadgeProps {
+  readonly kind: "instrument";
+  readonly id: InstrumentId;
   readonly className?: string;
 }
 
+interface CashFlowDraftStatusBadgeProps {
+  readonly kind: "cash_flow";
+  readonly id: CashFlowRuleId;
+  readonly className?: string;
+}
+
+type DraftStatusBadgeProps =
+  InstrumentDraftStatusBadgeProps | CashFlowDraftStatusBadgeProps;
+
 export const DraftStatusBadge: FC<DraftStatusBadgeProps> = ({
-  status,
+  kind,
+  id,
   className,
 }) => {
+  const status = useDraftItemStatus(kind, id);
   if (status === "unchanged") return null;
   return <ActiveDraftStatusBadge status={status} className={className} />;
 };

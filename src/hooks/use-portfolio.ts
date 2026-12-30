@@ -9,6 +9,7 @@ import type {
 } from "@/features/projection-engine/models/instrument";
 import type { PersistenceRecoveryStatus } from "@/store/models/persistence";
 import type {
+  DraftEntityKind,
   DraftItemStatus,
   InstrumentDraftStatus,
   PortfolioSnapshot,
@@ -38,21 +39,31 @@ export const useHorizonMonths = (): number =>
 export const useIsPortfolioDirty = (): boolean =>
   usePortfolioStore((state) => state.isDirty);
 
-// precomputed write-time status lookup; unknown ids default to unchanged
-export const useInstrumentDraftStatus = (
-  instrumentId: InstrumentId,
-): InstrumentDraftStatus =>
-  usePortfolioStore(
-    (state) => state.draftStatusById[instrumentId] ?? "unchanged",
-  );
+type DraftStatusMapKey = "draftStatusById" | "cashFlowDraftStatusById";
+
+const DRAFT_STATUS_MAP_KEYS: Readonly<
+  Record<DraftEntityKind, DraftStatusMapKey>
+> = {
+  instrument: "draftStatusById",
+  cash_flow: "cashFlowDraftStatusById",
+};
 
 // precomputed write-time status lookup; unknown ids default to unchanged
-export const useCashFlowDraftStatus = (
-  ruleId: CashFlowRuleId,
+export const useDraftItemStatus = (
+  kind: DraftEntityKind,
+  id: string,
 ): DraftItemStatus =>
   usePortfolioStore(
-    (state) => state.cashFlowDraftStatusById[ruleId] ?? "unchanged",
+    (state) => state[DRAFT_STATUS_MAP_KEYS[kind]][id] ?? "unchanged",
   );
+
+export const useInstrumentDraftStatus = (
+  instrumentId: InstrumentId,
+): InstrumentDraftStatus => useDraftItemStatus("instrument", instrumentId);
+
+export const useCashFlowDraftStatus = (
+  ruleId: CashFlowRuleId,
+): DraftItemStatus => useDraftItemStatus("cash_flow", ruleId);
 
 export const usePortfolioRecoveryStatus = (): PersistenceRecoveryStatus =>
   usePortfolioStore((state) => state.recoveryStatus);
