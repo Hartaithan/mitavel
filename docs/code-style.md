@@ -133,9 +133,25 @@ type DeleteAvailability = ActionAllowed | ActionBlocked;
 
 Check real callers before adding a new prop or export. If every caller passes the same value, keep the default inside the component; if an export has no external consumer, keep it private. Standard styling extension props (such as `className` on reusable UI or layout components) are exempt from this check.
 
+### Use `PropsWithChildren` and `children` for a single JSX slot
+
+Prefer `PropsWithChildren` (or `interface MyProps extends PropsWithChildren`) over manually typing `readonly children?: ReactNode`, and compose a single trigger or body slot through `children` instead of a named JSX prop (`trigger={...}`).
+
+```tsx
+interface RevertDraftConfirmDialogProps extends PropsWithChildren {
+  readonly onConfirm: () => void;
+}
+
+<RevertDraftConfirmDialog onConfirm={handleConfirmRevert}>
+  <Button variant="secondary">...</Button>
+</RevertDraftConfirmDialog>;
+```
+
 ## State, Effects & Render Cost {#state-and-render-cost}
 
 - Store only independent user input, real measurements, or external signals in state. Derive computed flags from source values.
+- Prefer uncontrolled `<AlertDialog>` + `<AlertDialogTrigger asChild>` over local `useState` for stateless confirmation dialogs triggered by a single control.
+- Guard early `return null` before extra store or i18n subscriptions (`useT`, action selectors) by splitting a thin outer wrapper when a component is frequently hidden or rendered per row.
 - Prefer flex layout, tokens, and `useViewportLayout` over `onLayout` + `setState`.
 - Reserve `useEffect` for synchronizing with external systems; tie form/modal resets to mount-per-session keys.
 - In Zustand, subscribe with primitive selectors or `useShallow` - never return a fresh object literal directly from a selector.
