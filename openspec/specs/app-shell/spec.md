@@ -69,7 +69,7 @@ Each primary destination SHALL expose the calculation anchor date, display curre
 
 ### Requirement: Shared Screen Container and Safe Content Clearance
 
-All primary destination screens SHALL compose a shared screen container that renders a standalone localized title header without category kicker labels, supports optional subtitle, header action, and top banner slots, respects device safe-area insets, and provides clearance for navigation and focused controls on compact viewports.
+All primary destination screens SHALL compose a shared screen container that renders a standalone localized title header without category kicker labels, supports optional subtitle, header action, and top banner slots, automatically surfaces the global working-draft bar directly below the screen title header on non-standalone screens when the working draft is dirty, respects device safe-area insets, and provides clearance for navigation and focused controls on compact viewports.
 
 #### Scenario: Scrolling content clears compact bottom navigation
 
@@ -78,8 +78,13 @@ All primary destination screens SHALL compose a shared screen container that ren
 
 #### Scenario: Future global banners plug into the screen container
 
-- **WHEN** a screen passes a top banner element (such as a future working-draft bar) into the shared screen container
-- **THEN** the banner renders directly below the screen title header without modifying navigation routes or duplicating screen chrome
+- **WHEN** a screen passes a top banner element into the shared screen container
+- **THEN** the banner renders directly below the screen title header (and below the global working-draft bar when unsaved draft changes exist) without modifying navigation routes or duplicating screen chrome
+
+#### Scenario: Global working-draft bar renders automatically on dirty primary screens
+
+- **WHEN** `workingDraft` differs from `savedBaseline` on a primary destination screen (with or without an additional screen-level `banner` prop)
+- **THEN** the shared screen container renders the global working-draft bar directly below the screen title header (and above any screen-level `banner` element) without modifying navigation routes or duplicating screen chrome, while standalone routes such as `+not-found` omit the working-draft bar
 
 #### Scenario: Focus reaches the last action on a compact screen
 
