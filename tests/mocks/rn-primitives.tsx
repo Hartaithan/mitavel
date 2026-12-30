@@ -34,19 +34,31 @@ interface MockAlertDialogRootProps {
 }
 
 const MockAlertDialogRoot = ({
-  open = false,
+  open: controlledOpen,
+  defaultOpen = false,
   onOpenChange,
   children,
-}: MockAlertDialogRootProps) => (
-  <AlertDialogContext.Provider
-    value={{
-      open,
-      onOpenChange: (nextOpen) => onOpenChange?.(nextOpen),
-    }}
-  >
-    {children}
-  </AlertDialogContext.Provider>
-);
+}: MockAlertDialogRootProps) => {
+  const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen);
+  const isControlled = controlledOpen !== undefined;
+  const open = isControlled ? controlledOpen : uncontrolledOpen;
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!isControlled) setUncontrolledOpen(nextOpen);
+    onOpenChange?.(nextOpen);
+  };
+
+  return (
+    <AlertDialogContext.Provider
+      value={{
+        open,
+        onOpenChange: handleOpenChange,
+      }}
+    >
+      {children}
+    </AlertDialogContext.Provider>
+  );
+};
 
 const MockAlertDialogPortal = ({ children }: MockChildrenProps) => (
   <>{children}</>
@@ -89,9 +101,48 @@ const MockAlertDialogDismissButton = ({
   );
 };
 
-const MockAlertDialogTrigger = (props: Record<string, unknown>) => (
-  <Pressable {...props} />
-);
+interface MockAlertDialogTriggerProps extends MockAlertDialogPressProps {
+  readonly asChild?: boolean;
+}
+
+const MockAlertDialogTrigger = ({
+  asChild,
+  onPress,
+  disabled,
+  children,
+  ...props
+}: MockAlertDialogTriggerProps) => {
+  const { onOpenChange } = useAlertDialogRootContext();
+  const handlePress = (ev: unknown) => {
+    if (disabled) return;
+    onOpenChange(true);
+    onPress?.(ev);
+  };
+
+  if (asChild && React.isValidElement<MockAlertDialogPressProps>(children)) {
+    const childOnPress = children.props.onPress;
+    const childDisabled = children.props.disabled;
+    return React.cloneElement(children, {
+      onPress: (ev: unknown) => {
+        if (disabled || childDisabled) return;
+        onOpenChange(true);
+        childOnPress?.(ev);
+        onPress?.(ev);
+      },
+    });
+  }
+
+  return (
+    <Pressable
+      role="button"
+      disabled={disabled}
+      onPress={handlePress}
+      {...props}
+    >
+      {children}
+    </Pressable>
+  );
+};
 
 const MockAlertDialogTitle = (props: Record<string, unknown>) => (
   <Text role="heading" {...props} />
