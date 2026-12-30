@@ -424,4 +424,71 @@ describe("ProjectionCoordinator", () => {
     await coordinator.waitForIdle();
     expect(harness.runProjectionSpy).toHaveBeenCalledTimes(1);
   });
+
+  it("skips simulation on saveDraftAsBaseline and reruns on revertDraftToBaseline only when simulation inputs changed", async () => {
+    const harness = setupHarness();
+    const baselineDeposit = createTermDeposit({ balance: 100_000 });
+    harness.portfolioStore.getState().replacePortfolio(
+      {
+        instruments: [baselineDeposit],
+        cashFlowRules: [],
+        calculationAnchorDate: "2026-10-01",
+        horizonMonths: 12,
+      },
+      { commitAsBaseline: true },
+    );
+
+    const coordinator = harness.createCoordinator();
+    await coordinator.start();
+    harness.runProjectionSpy.mockClear();
+
+    const invalidateSpy = jest.spyOn(harness.queryClient, "invalidateQueries");
+
+    // edit simulation input, then save baseline -> save must not rerun projection
+    harness.portfolioStore
+      .getState()
+      .updateInstrument({ ...baselineDeposit, balance: 250_000 });
+    await coordinator.waitForIdle();
+    expect(harness.runProjectionSpy).toHaveBeenCalledTimes(1);
+
+    harness.runProjectionSpy.mockClear();
+    invalidateSpy.mockClear();
+    harness.portfolioStore.getState().saveDraftAsBaseline();
+    await coordinator.waitForIdle();
+
+    expect(harness.runProjectionSpy).not.toHaveBeenCalled();
+    expect(invalidateSpy).not.toHaveBeenCalled();
+    expect(
+      (await harness.repository.queryPortfolioInstruments()).rows[0]
+        ?.openingBalanceNative,
+    ).toBe(250_000);
+
+    // edit horizonMonths only, then revert -> no simulation rerun
+    harness.portfolioStore.getState().setHorizonMonths(36);
+    await coordinator.waitForIdle();
+    harness.portfolioStore.getState().revertDraftToBaseline();
+    await coordinator.waitForIdle();
+
+    expect(harness.runProjectionSpy).not.toHaveBeenCalled();
+    expect(invalidateSpy).not.toHaveBeenCalled();
+
+    // edit simulation input, then revert -> reruns projection and restores baseline
+    harness.portfolioStore
+      .getState()
+      .updateInstrument({ ...baselineDeposit, balance: 400_000 });
+    await coordinator.waitForIdle();
+    expect(harness.runProjectionSpy).toHaveBeenCalledTimes(1);
+
+    harness.runProjectionSpy.mockClear();
+    invalidateSpy.mockClear();
+    harness.portfolioStore.getState().revertDraftToBaseline();
+    await coordinator.waitForIdle();
+
+    expect(harness.runProjectionSpy).toHaveBeenCalledTimes(1);
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: rmKeys.all });
+    expect(
+      (await harness.repository.queryPortfolioInstruments()).rows[0]
+        ?.openingBalanceNative,
+    ).toBe(250_000);
+  });
 });

@@ -17,4 +17,4 @@
 
 ## 4. Integration Verification
 
-- [ ] 4.1 Verify end-to-end draft persistence across rehydration, save/revert state transitions, and zero regressions across the full suite by running `npm run check`.
+- [x] 4.1 Verify end-to-end draft persistence across rehydration, save/revert state transitions, and zero regressions across the full suite by running `npm run check`.
