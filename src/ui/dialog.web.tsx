@@ -13,6 +13,10 @@ import {
   type DialogProps,
 } from "@/ui/dialog.shared";
 import { cn } from "@/utils/styles";
+import {
+  createModalOutsideDismissHandler,
+  hasOpenWebPopper,
+} from "@/utils/web-popover-dismiss";
 import * as DialogPrimitive from "@rn-primitives/dialog";
 import type { GestureResponderEvent } from "react-native";
 
@@ -40,9 +44,14 @@ const DialogOverlay = ({
 }: DialogOverlayProps) => {
   const { onOpenChange } = DialogPrimitive.useRootContext();
 
+  // close on direct backdrop press unless a nested popper is open (so the click dismisses only the popper first)
   const handleOverlayPress = (event: GestureResponderEvent): void => {
     onPress?.(event);
-    if (event.target === event.currentTarget && !event.isDefaultPrevented()) {
+    if (
+      event.target === event.currentTarget &&
+      !event.isDefaultPrevented() &&
+      !hasOpenWebPopper()
+    ) {
       onOpenChange(false);
     }
   };
@@ -65,12 +74,17 @@ const DialogContent = ({
   portalHost,
   overlayClassName,
   closeLabel,
+  onPointerDownOutside,
   children,
   ...props
 }: DialogContentProps) => (
   <DialogPortal hostName={portalHost}>
     <DialogOverlay className={overlayClassName}>
       <DialogPrimitive.Content
+        // keep dialog open when a backdrop click is meant to dismiss an open nested popper
+        onPointerDownOutside={createModalOutsideDismissHandler(
+          onPointerDownOutside,
+        )}
         className={cn(
           "animate-in fade-in-0 max-md:slide-in-from-bottom-4 md:zoom-in-95 relative flex max-h-[88dvh] w-full flex-col gap-4 rounded-t-3xl border border-b-0 border-glass-border bg-popover px-5 pt-5 pb-safe-offset-5 shadow-lg shadow-black/25 duration-180 motion-reduce:animate-none md:max-w-lg md:rounded-[20px] md:border-b md:p-6",
           className,

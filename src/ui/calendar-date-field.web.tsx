@@ -29,8 +29,12 @@ import { Icon } from "@/ui/icon";
 import { Text } from "@/ui/text";
 import { toLocalCalendarDate } from "@/utils/calendar-date";
 import { cn, mergeClassNames } from "@/utils/styles";
+import {
+  preservePopoverExternalFocus,
+  shouldDismissPopoverOnBlur,
+} from "@/utils/web-popover-dismiss";
+import * as PopoverPrimitive from "@radix-ui/react-popover";
 import * as DialogPrimitive from "@rn-primitives/dialog";
-import * as PopoverPrimitive from "@rn-primitives/popover";
 import {
   Calendar as CalendarIcon,
   ChevronDown,
@@ -38,39 +42,41 @@ import {
   X,
 } from "lucide-react-native";
 import * as React from "react";
-import {
-  Pressable,
-  StyleSheet,
-  View,
-  type GestureResponderEvent,
-} from "react-native";
+import { Pressable, View, type GestureResponderEvent } from "react-native";
 
-const WebPresentationContext = React.createContext<boolean | undefined>(
-  undefined,
-);
-
-const useWebIsMobile = (): boolean => {
-  const isMobile = React.useContext(WebPresentationContext);
-  if (isMobile === undefined) {
-    throw new Error("useWebIsMobile must be used within a CalendarDateField");
-  }
-  return isMobile;
-};
-
-interface PopoverOpenSyncProps {
-  readonly open: boolean;
+interface WebCalendarContextValue {
+  readonly isMobile: boolean;
+  readonly triggerRef: React.RefObject<HTMLElement | null>;
 }
 
-const PopoverOpenSync = ({ open }: PopoverOpenSyncProps) => {
-  const { open: popoverOpen, onOpenChange } = PopoverPrimitive.useRootContext();
+const WebCalendarContext = React.createContext<
+  WebCalendarContextValue | undefined
+>(undefined);
 
-  React.useEffect(() => {
-    if (popoverOpen !== open) {
-      onOpenChange(open);
-    }
-  }, [open, popoverOpen, onOpenChange]);
+const useWebCalendarContext = (): WebCalendarContextValue => {
+  const context = React.useContext(WebCalendarContext);
+  if (context === undefined) {
+    throw new Error(
+      "useWebCalendarContext must be used within a CalendarDateField",
+    );
+  }
+  return context;
+};
 
-  return null;
+const assignTriggerRef = (
+  triggerRef: React.RefObject<HTMLElement | null>,
+  forwardedRef: CalendarDateFieldTriggerProps["ref"],
+  node: React.ComponentRef<typeof Pressable> | null,
+): void => {
+  triggerRef.current =
+    typeof HTMLElement !== "undefined" && node instanceof HTMLElement
+      ? node
+      : null;
+  if (typeof forwardedRef === "function") {
+    forwardedRef(node);
+  } else if (forwardedRef) {
+    forwardedRef.current = node;
+  }
 };
 
 const CalendarDateField = ({
@@ -90,6 +96,7 @@ const CalendarDateField = ({
   ...props
 }: CalendarDateFieldProps) => {
   const { isMobile } = useViewportLayout();
+  const triggerRef = React.useRef<HTMLElement | null>(null);
   const contextValue = useCalendarDateFieldState({
     value,
     onChange,
@@ -107,29 +114,25 @@ const CalendarDateField = ({
 
   if (isMobile) {
     return (
-      <WebPresentationContext.Provider value={true}>
+      <WebCalendarContext.Provider value={{ isMobile: true, triggerRef }}>
         <CalendarDateFieldContext.Provider value={contextValue}>
           <View className={cn("w-full", className)} {...props} />
         </CalendarDateFieldContext.Provider>
-      </WebPresentationContext.Provider>
+      </WebCalendarContext.Provider>
     );
   }
 
-  const handlePopoverOpenChange = (nextOpen: boolean) => {
-    if (disabled && nextOpen) return;
-    if (nextOpen === contextValue.open) return;
-    contextValue.setOpen(nextOpen);
-  };
-
   return (
-    <WebPresentationContext.Provider value={false}>
-      <PopoverPrimitive.Root onOpenChange={handlePopoverOpenChange}>
-        <PopoverOpenSync open={contextValue.open} />
+    <WebCalendarContext.Provider value={{ isMobile: false, triggerRef }}>
+      <PopoverPrimitive.Root
+        open={contextValue.open}
+        onOpenChange={contextValue.setOpen}
+      >
         <CalendarDateFieldContext.Provider value={contextValue}>
           <View className={cn("w-full", className)} {...props} />
         </CalendarDateFieldContext.Provider>
       </PopoverPrimitive.Root>
-    </WebPresentationContext.Provider>
+    </WebCalendarContext.Provider>
   );
 };
 
@@ -174,53 +177,37 @@ const CalendarTriggerButton = ({
 );
 
 const CalendarDateFieldTrigger = ({
-  className,
-  children,
+  ref,
   disabled: propDisabled,
   onPress,
-  role = "button",
-  "aria-expanded": ariaExpanded,
   ...props
 }: CalendarDateFieldTriggerProps) => {
-  const isMobile = useWebIsMobile();
+  const { isMobile, triggerRef } = useWebCalendarContext();
   const { open, setOpen, disabled } = useCalendarDateField();
   const isDisabled = Boolean(disabled || propDisabled);
 
   const handlePress = (event: GestureResponderEvent) => {
     if (isDisabled) return;
-    if (isMobile) setOpen(!open);
+    setOpen(!open);
     onPress?.(event);
   };
 
-  if (isMobile) {
-    return (
-      <CalendarTriggerButton
-        open={open}
-        isDisabled={isDisabled}
-        role={role}
-        aria-expanded={ariaExpanded}
-        onPress={handlePress}
-        className={className}
-        {...props}
-      >
-        {children}
-      </CalendarTriggerButton>
-    );
-  }
+  const handleRef = (node: React.ComponentRef<typeof Pressable> | null) => {
+    assignTriggerRef(triggerRef, ref, node);
+  };
+
+  const buttonProps = {
+    ...props,
+    ref: handleRef,
+    open,
+    isDisabled,
+    onPress: handlePress,
+  };
+  if (isMobile) return <CalendarTriggerButton {...buttonProps} />;
 
   return (
     <PopoverPrimitive.Trigger asChild disabled={isDisabled}>
-      <CalendarTriggerButton
-        open={open}
-        isDisabled={isDisabled}
-        role={role}
-        aria-expanded={ariaExpanded}
-        onPress={handlePress}
-        className={className}
-        {...props}
-      >
-        {children}
-      </CalendarTriggerButton>
+      <CalendarTriggerButton {...buttonProps} />
     </PopoverPrimitive.Trigger>
   );
 };
@@ -353,22 +340,9 @@ interface CalendarWebContentSharedProps extends React.ComponentProps<
   readonly title: string | undefined;
   readonly todayLabel: string | undefined;
   readonly todayDisabled: boolean;
-  readonly portalHost?: string;
   readonly onSelect: CalendarSingleProps["onChange"];
   readonly onTodayPress: () => void;
 }
-
-type PopoverContentStyle = React.ComponentProps<
-  typeof PopoverPrimitive.Content
->["style"];
-
-const toPopoverStyle = (
-  style: CalendarWebContentSharedProps["style"],
-): PopoverContentStyle => {
-  if (!style) return undefined;
-  const flattened = StyleSheet.flatten(style);
-  return (flattened ?? undefined) as PopoverContentStyle;
-};
 
 const CalendarPopoverContent = ({
   value,
@@ -380,62 +354,77 @@ const CalendarPopoverContent = ({
   title,
   todayLabel,
   todayDisabled,
-  portalHost,
   onSelect,
   onTodayPress,
   className,
-  style,
   ...props
 }: CalendarWebContentSharedProps) => {
+  const { setOpen } = useCalendarDateField();
+  const { triggerRef } = useWebCalendarContext();
   const hasHeader = title !== undefined || todayLabel !== undefined;
+
+  // close when focus moves to an outside control (Pressable stops click propagation and breaks radix's deferred dismiss)
+  const handleBlur: React.FocusEventHandler<HTMLDivElement> = (event) => {
+    if (shouldDismissPopoverOnBlur(event, triggerRef.current)) setOpen(false);
+  };
+
+  // keep focus on the clicked sibling/external control instead of letting radix refocus the calendar trigger
+  const handleCloseAutoFocus = (event: Event) => {
+    preservePopoverExternalFocus(event, triggerRef.current);
+  };
+
   return (
-    <PopoverPrimitive.Portal hostName={portalHost}>
+    <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
         align="start"
         side="bottom"
         sideOffset={6}
         avoidCollisions
-        style={toPopoverStyle(style)}
-        className={cn(
-          "animate-in fade-in-0 zoom-in-95 pointer-events-auto max-h-[min(var(--radix-popover-content-available-height),calc(100dvh-24px))] w-70 overflow-y-auto rounded-xl border border-glass-border bg-popover p-3 shadow-xl shadow-black/40 outline-hidden motion-reduce:animate-none",
-          Z_INDEX.popover,
-          className,
-        )}
-        {...props}
+        onBlur={handleBlur}
+        onCloseAutoFocus={handleCloseAutoFocus}
       >
-        {hasHeader && (
-          <View className="mb-1.5 flex-row items-center justify-between gap-2 border-b border-border-subtle pb-1.5">
-            <View className="min-w-0 flex-1">
-              {title !== undefined && (
-                <Text
-                  numberOfLines={2}
-                  className="font-sans-semibold text-xs leading-4 text-muted-foreground"
-                >
-                  {title}
-                </Text>
+        <View
+          className={cn(
+            "animate-in fade-in-0 zoom-in-95 pointer-events-auto max-h-[min(var(--radix-popover-content-available-height),calc(100dvh-24px))] w-70 overflow-y-auto rounded-xl border border-glass-border bg-popover p-3 shadow-xl shadow-black/40 outline-hidden motion-reduce:animate-none",
+            Z_INDEX.popover,
+            className,
+          )}
+          {...props}
+        >
+          {hasHeader && (
+            <View className="mb-1.5 flex-row items-center justify-between gap-2 border-b border-border-subtle pb-1.5">
+              <View className="min-w-0 flex-1">
+                {title !== undefined && (
+                  <Text
+                    numberOfLines={2}
+                    className="font-sans-semibold text-xs leading-4 text-muted-foreground"
+                  >
+                    {title}
+                  </Text>
+                )}
+              </View>
+              {todayLabel !== undefined && (
+                <CalendarTodayButton
+                  label={todayLabel}
+                  disabled={todayDisabled}
+                  compact
+                  onPress={onTodayPress}
+                />
               )}
             </View>
-            {todayLabel !== undefined && (
-              <CalendarTodayButton
-                label={todayLabel}
-                disabled={todayDisabled}
-                compact
-                onPress={onTodayPress}
-              />
-            )}
-          </View>
-        )}
-        <WebCalendarGrid
-          value={value}
-          minDate={minDate}
-          maxDate={maxDate}
-          locale={locale}
-          firstDayOfWeek={firstDayOfWeek}
-          calendarProps={calendarProps}
-          containerHeight={POPOVER_CALENDAR_CONTAINER_HEIGHT}
-          weekdaysHeight={POPOVER_CALENDAR_WEEKDAYS_HEIGHT}
-          onSelect={onSelect}
-        />
+          )}
+          <WebCalendarGrid
+            value={value}
+            minDate={minDate}
+            maxDate={maxDate}
+            locale={locale}
+            firstDayOfWeek={firstDayOfWeek}
+            calendarProps={calendarProps}
+            containerHeight={POPOVER_CALENDAR_CONTAINER_HEIGHT}
+            weekdaysHeight={POPOVER_CALENDAR_WEEKDAYS_HEIGHT}
+            onSelect={onSelect}
+          />
+        </View>
       </PopoverPrimitive.Content>
     </PopoverPrimitive.Portal>
   );
@@ -445,6 +434,7 @@ interface CalendarMobileSheetContentProps extends CalendarWebContentSharedProps 
   readonly open: boolean;
   readonly onOpenChange: CalendarDateOpenChangeHandler;
   readonly closeLabel: string | undefined;
+  readonly portalHost?: string;
 }
 
 const CalendarMobileSheetContent = ({
@@ -546,7 +536,7 @@ const CalendarDateFieldContent = ({
   className,
   ...props
 }: CalendarDateFieldContentProps) => {
-  const isMobile = useWebIsMobile();
+  const { isMobile } = useWebCalendarContext();
   const {
     value,
     open,
@@ -600,7 +590,6 @@ const CalendarDateFieldContent = ({
       title={title}
       todayLabel={todayLabel}
       todayDisabled={todayDisabled}
-      portalHost={portalHost}
       onSelect={handleSelect}
       onTodayPress={handleTodayPress}
       className={className}
