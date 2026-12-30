@@ -22,8 +22,25 @@ export const en = {
   },
   draft: {
     unsavedChanges: "Unsaved draft changes",
+    liveProjectionActive: "Live projection active",
     saveBaseline: "Save baseline",
     revert: "Revert",
+    badges: {
+      new: "New",
+      edited: "Edited",
+    },
+    revertDialog: {
+      title: "Revert draft changes?",
+      description:
+        "All unsaved edits to instruments, cash-flow rules, and forecast settings will be discarded and restored to the last saved baseline.",
+      confirm: "Revert changes",
+    },
+    toast: {
+      saved: "Baseline saved",
+      reverted: "Draft reverted to saved baseline",
+      storageUnavailable:
+        "Applied in memory, but device storage is unavailable",
+    },
   },
   datePicker: {
     pickDate: "Pick a date",

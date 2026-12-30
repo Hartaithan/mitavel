@@ -49,14 +49,14 @@ Design references:
 Organize draft UI in a dedicated feature slice following `AGENTS.md` and `docs/code-style.md`:
 
 - `src/features/draft-controls/components/working-draft-bar.tsx`:
-  - Subscribes directly to `useIsPortfolioDirty()` and `useDraftActions()` (narrow selectors; returns `null` when `!isDirty` so clean screens pay zero layout cost).
-  - Maps `design/mockups/shared/kit.js` (`renderWorkingDraftBar`) onto Uniwind + RNR primitives:
+  - Subscribes only to `useIsPortfolioDirty()` at the outer boundary (returning `null` when `!isDirty` so clean screens pay zero layout or extra subscription cost), delegating the dirty bar content to an internal component using `useDraftActions()` and `useT()`.
+  - Maps `design/mockups/shared/kit.js` (`renderWorkingDraftBar`) onto Uniwind + RNR `Banner` subcomponents:
     - Root: `Banner` (`variant="warning"`, `role="status"`, `className="flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between"`).
-    - Leading status group: `AlertTriangle` icon (`size={17}`, `text-warning`) + title (`draft.unsavedChanges`, `font-sans-semibold text-sm text-warning`) + subtitle (`draft.liveProjectionActive`, `text-xs text-foreground-secondary`).
-    - Trailing action group (`flex-row flex-wrap items-stretch gap-2 sm:shrink-0`):
-      - `Revert` button: `Button` (`variant="secondary"`, `min-h-11 flex-1 sm:flex-none lg:h-9 lg:min-h-9`, `RotateCcw` icon) -> opens `RevertDraftConfirmDialog`.
-      - `Save baseline` button: `Button` (`bg-chip-active web:hover:bg-foreground active:opacity-90`, `min-h-11 flex-1 sm:flex-none lg:h-9 lg:min-h-9`, `Save` icon with `text-chip-active-foreground`) -> invokes `saveDraftAsBaseline()` and emits `toast.error(t("draft.toast.storageUnavailable"))` if `usePortfolioStore.getState().storageUnavailable` is `true`, otherwise `toast.success(t("draft.toast.saved"))`.
-  - Mounts `RevertDraftConfirmDialog` only while open (`isRevertDialogOpen` boolean), following the modal-session pattern.
+    - Leading status group: `BannerIcon` (`AlertTriangle` via warning tone) + `BannerContent` with `BannerTitle` (`draft.unsavedChanges`) and `BannerDescription` (`draft.liveProjectionActive`).
+    - Trailing action group (`BannerAction` with `flex-wrap items-stretch self-stretch sm:self-center`):
+      - `Revert` button wrapped in `RevertDraftConfirmDialog`'s `AlertDialogTrigger asChild`: `Button` (`variant="secondary"`, `h-auto min-h-11 flex-1 sm:h-auto sm:flex-none lg:min-h-9`, `RotateCcw` icon).
+      - `Save baseline` button: `Button` (`bg-chip-active web:hover:bg-foreground active:opacity-90`, `h-auto min-h-11 flex-1 sm:h-auto sm:flex-none lg:min-h-9`, `Save` icon with `text-chip-active-foreground`) -> invokes `saveDraftAsBaseline()` and emits `toast.error(t("draft.toast.storageUnavailable"))` if `usePortfolioStore.getState().storageUnavailable` is `true`, otherwise `toast.success(t("draft.toast.saved"))`.
+  - Uses an uncontrolled `RevertDraftConfirmDialog` triggered directly by `AlertDialogTrigger asChild` (content mounts only while open inside `AlertDialogContent`).
 - `src/features/draft-controls/components/revert-draft-confirm-dialog.tsx`:
   - Uses `AlertDialog` (`src/ui/alert-dialog.tsx` / `alert-dialog.web.tsx`) with localized title (`draft.revertDialog.title`), description (`draft.revertDialog.description`), `Cancel` button (`common.cancel`), and destructive confirm button (`draft.revertDialog.confirm`, `variant="destructive"`).
   - On confirm: calls `onConfirm()` (`revertDraftToBaseline()`, closes dialog, and emits `toast.error(t("draft.toast.storageUnavailable"))` if `usePortfolioStore.getState().storageUnavailable` is `true`, otherwise `toast.success(t("draft.toast.reverted"))`).
