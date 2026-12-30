@@ -2,7 +2,7 @@ import { cn } from "@/utils/styles";
 import { cva } from "class-variance-authority";
 
 const formControlVariants = cva(
-  "min-h-11 rounded-xl border border-input bg-secondary/55 px-3 font-sans-medium text-base text-foreground shadow-none lg:min-h-10 lg:text-sm web:transition-colors web:hover:border-subtle-foreground web:focus-visible:border-ring web:focus-visible:ring-2 web:focus-visible:ring-ring/40 web:motion-reduce:transition-none",
+  "min-h-11 rounded-xl border border-input bg-secondary/55 px-3 font-sans-medium text-sm text-foreground shadow-none lg:min-h-10 web:transition-colors web:hover:border-subtle-foreground web:focus-visible:border-ring web:focus-visible:ring-2 web:focus-visible:ring-ring/40 web:motion-reduce:transition-none",
   {
     variants: {
       invalid: {

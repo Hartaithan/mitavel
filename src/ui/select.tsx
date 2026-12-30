@@ -191,7 +191,7 @@ const SelectValue = ({
     <Text
       numberOfLines={1}
       className={cn(
-        "min-w-0 flex-1 font-sans-medium text-base text-foreground lg:text-sm",
+        "min-w-0 flex-1 font-sans-medium text-sm text-foreground",
         !value && "text-muted-foreground",
         className,
       )}

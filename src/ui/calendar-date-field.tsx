@@ -133,7 +133,7 @@ const CalendarDateFieldValue = ({
   return (
     <Text
       className={cn(
-        "font-sans-medium text-base leading-5 text-foreground lg:text-sm",
+        "font-sans-medium text-sm leading-5 text-foreground",
         !value && "text-muted-foreground",
         className,
       )}

@@ -91,7 +91,7 @@ export const InstrumentFilterBar: FC<InstrumentFilterBarProps> = ({
           testID="portfolio-search-input"
           className={getFormControlClassName(
             false,
-            "h-11 pr-9 pl-9 font-sans text-base lg:h-10 lg:text-sm",
+            "h-11 pr-9 pl-9 font-sans lg:h-10",
           )}
           placeholder={t("portfolio.filters.searchPlaceholder")}
           value={searchQuery}

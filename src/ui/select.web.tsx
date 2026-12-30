@@ -62,7 +62,7 @@ const SelectValue = ({ ref, className, ...props }: SelectValueProps) => {
     <SelectPrimitive.Value
       ref={ref}
       className={cn(
-        "line-clamp-1 flex flex-row items-center gap-2 font-sans-medium text-base text-foreground lg:text-sm",
+        "line-clamp-1 flex flex-row items-center gap-2 font-sans-medium text-sm text-foreground",
         !value && "text-muted-foreground",
         className,
       )}
@@ -91,7 +91,7 @@ const SelectTrigger = ({
       disabled={isDisabled}
       className={cn(
         selectTriggerVariants({ size, disabled: isDisabled }),
-        "w-fit cursor-pointer text-base whitespace-nowrap transition-colors outline-none hover:border-subtle-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed aria-invalid:border-negative aria-invalid:ring-negative/30 data-[state=open]:border-ring motion-reduce:transition-none lg:text-sm [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        "w-fit cursor-pointer text-sm whitespace-nowrap transition-colors outline-none hover:border-subtle-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed aria-invalid:border-negative aria-invalid:ring-negative/30 data-[state=open]:border-ring motion-reduce:transition-none [&_svg]:pointer-events-none [&_svg]:shrink-0",
         className,
       )}
       {...props}
