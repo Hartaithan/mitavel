@@ -274,6 +274,52 @@ describe("computeDraftStatusById and computeDraftDirtyState", () => {
         "sav-edited": "edited",
         "sav-new": "new",
       },
+      cashFlowDraftStatusById: {},
+    });
+  });
+
+  it("classifies new, edited, unchanged, and reverted-to-baseline cash-flow rules", () => {
+    const baseline = createBaseSnapshot();
+    const newRule: CashFlowRule = {
+      id: "rule-new",
+      direction: "contribution",
+      targetInstrumentId: "bank-e-savings",
+      amount: 5_000,
+      schedule: { kind: "one_off", date: "2027-02-01" },
+    };
+    const editedWorkingDraft: PortfolioSnapshot = {
+      ...baseline,
+      cashFlowRules: [
+        { ...baseline.cashFlowRules[0], amount: 30_000 },
+        { ...baseline.cashFlowRules[1], name: undefined },
+        newRule,
+      ],
+    };
+
+    const editedResult = computeDraftDirtyState(editedWorkingDraft, baseline);
+    expect(editedResult.isDirty).toBe(true);
+    expect(editedResult.cashFlowDraftStatusById).toEqual({
+      "rule-1": "edited",
+      "rule-2": "unchanged",
+      "rule-new": "new",
+    });
+
+    const revertedToBaselineDraft: PortfolioSnapshot = {
+      ...baseline,
+      cashFlowRules: [
+        { ...baseline.cashFlowRules[0], amount: 25_000 },
+        { ...baseline.cashFlowRules[1], name: undefined },
+      ],
+    };
+
+    const revertedResult = computeDraftDirtyState(
+      revertedToBaselineDraft,
+      baseline,
+    );
+    expect(revertedResult.isDirty).toBe(false);
+    expect(revertedResult.cashFlowDraftStatusById).toEqual({
+      "rule-1": "unchanged",
+      "rule-2": "unchanged",
     });
   });
 
@@ -298,6 +344,7 @@ describe("computeDraftStatusById and computeDraftDirtyState", () => {
       draftStatusById: {
         "dep-1": "unchanged",
       },
+      cashFlowDraftStatusById: {},
     });
   });
 
@@ -307,12 +354,17 @@ describe("computeDraftStatusById and computeDraftDirtyState", () => {
     for (const instrument of baseline.instruments) {
       expectedStatuses[instrument.id] = "unchanged";
     }
+    const expectedRuleStatuses: Record<string, "unchanged"> = {
+      "rule-1": "unchanged",
+      "rule-2": "unchanged",
+    };
 
     expect(
       computeDraftDirtyState({ ...baseline, horizonMonths: 24 }, baseline),
     ).toEqual({
       isDirty: true,
       draftStatusById: expectedStatuses,
+      cashFlowDraftStatusById: expectedRuleStatuses,
     });
 
     expect(
@@ -323,6 +375,7 @@ describe("computeDraftStatusById and computeDraftDirtyState", () => {
     ).toEqual({
       isDirty: true,
       draftStatusById: expectedStatuses,
+      cashFlowDraftStatusById: expectedRuleStatuses,
     });
 
     expect(
@@ -333,6 +386,9 @@ describe("computeDraftStatusById and computeDraftDirtyState", () => {
     ).toEqual({
       isDirty: true,
       draftStatusById: expectedStatuses,
+      cashFlowDraftStatusById: {
+        "rule-1": "unchanged",
+      },
     });
   });
 
@@ -343,6 +399,9 @@ describe("computeDraftStatusById and computeDraftDirtyState", () => {
     expect(result.isDirty).toBe(false);
     expect(Object.values(result.draftStatusById)).toEqual(
       baseline.instruments.map(() => "unchanged"),
+    );
+    expect(Object.values(result.cashFlowDraftStatusById)).toEqual(
+      baseline.cashFlowRules.map(() => "unchanged"),
     );
   });
 });

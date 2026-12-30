@@ -3,6 +3,7 @@ import type { ProjectionInstrument } from "@/features/projection-engine/models/i
 import { PORTFOLIO_STORAGE_KEY } from "@/store/constants/persistence";
 import type { CalendarDateClock } from "@/store/models/persistence";
 import type {
+  DraftDirtyState,
   PersistedPortfolioData,
   PersistedPortfolioEnvelope,
   PortfolioSnapshot,
@@ -28,8 +29,9 @@ import {
 } from "@/store/utils/portfolio-defaults";
 import {
   arePortfolioSnapshotsEqual,
+  computeCashFlowDraftStatusById,
   computeDraftDirtyState,
-  type DraftDirtyState,
+  computeDraftStatusById,
 } from "@/store/utils/snapshot-equality";
 import type { StoreApi, UseBoundStore } from "zustand";
 import { create } from "zustand";
@@ -57,10 +59,9 @@ interface PortfolioStoreRuntime {
 type PortfolioActionSlice = Omit<
   PortfolioState,
   | keyof PersistedPortfolioData
+  | keyof DraftDirtyState
   | "recoveryStatus"
   | "storageUnavailable"
-  | "isDirty"
-  | "draftStatusById"
 >;
 
 const createDefaultPortfolioEnvelope = (
@@ -149,18 +150,21 @@ const persistPortfolioEnvelope = (
     },
   }).storageUnavailable;
 
+// recompute only the status map whose collection reference changed
 const resolveUpdatedDirtyState = (
   workingDraft: PortfolioSnapshot,
   state: PortfolioState,
-): DraftDirtyState => {
-  if (workingDraft.instruments === state.workingDraft.instruments) {
-    return {
-      isDirty: !arePortfolioSnapshotsEqual(workingDraft, state.savedBaseline),
-      draftStatusById: state.draftStatusById,
-    };
-  }
-  return computeDraftDirtyState(workingDraft, state.savedBaseline);
-};
+): DraftDirtyState => ({
+  isDirty: !arePortfolioSnapshotsEqual(workingDraft, state.savedBaseline),
+  draftStatusById:
+    workingDraft.instruments === state.workingDraft.instruments
+      ? state.draftStatusById
+      : computeDraftStatusById(workingDraft, state.savedBaseline),
+  cashFlowDraftStatusById:
+    workingDraft.cashFlowRules === state.workingDraft.cashFlowRules
+      ? state.cashFlowDraftStatusById
+      : computeCashFlowDraftStatusById(workingDraft, state.savedBaseline),
+});
 
 const createPortfolioActions = ({
   set,
@@ -226,6 +230,7 @@ const createPortfolioActions = ({
     const candidate = buildCandidate(state.workingDraft);
     if (candidate === null) return;
     const validated = validatePortfolioSnapshot(candidate);
+    // keep untouched collection references so incremental dirty checks can skip them
     const workingDraft: PortfolioSnapshot = {
       ...validated,
       instruments:
@@ -368,8 +373,7 @@ export const createPortfolioStore = (
   return create<PortfolioState>()((set, get) => ({
     savedBaseline: initial.data.savedBaseline,
     workingDraft: initial.data.workingDraft,
-    isDirty: initialDirtyState.isDirty,
-    draftStatusById: initialDirtyState.draftStatusById,
+    ...initialDirtyState,
     recoveryStatus: initial.recoveryStatus,
     storageUnavailable: initial.storageUnavailable,
     ...createPortfolioActions({

@@ -103,6 +103,7 @@ describe("createPortfolioStore hydration, persistence, and recovery", () => {
     expect(state.workingDraft).toEqual(state.savedBaseline);
     expect(state.isDirty).toBe(false);
     expect(state.draftStatusById).toEqual({});
+    expect(state.cashFlowDraftStatusById).toEqual({});
     expect(state.recoveryStatus).toEqual(RECOVERY_STATUS_NONE);
     expect(state.storageUnavailable).toBe(false);
     expect(usePortfolioStore.getState().workingDraft.horizonMonths).toBe(
@@ -120,9 +121,29 @@ describe("createPortfolioStore hydration, persistence, and recovery", () => {
       maturityDate: "2027-01-01",
     });
 
+    const baselineRule = {
+      id: "rule-1",
+      direction: "contribution" as const,
+      targetInstrumentId: "dep-1",
+      amount: 10_000,
+      schedule: { kind: "one_off" as const, date: "2026-11-01" as const },
+    };
+    const addedRule = {
+      id: "rule-2",
+      direction: "contribution" as const,
+      targetInstrumentId: "dep-1",
+      amount: 5_000,
+      schedule: { kind: "one_off" as const, date: "2026-12-01" as const },
+    };
+
     firstStore.getState().addInstrument(deposit);
+    firstStore.getState().addCashFlowRule(baselineRule);
     firstStore.getState().saveDraftAsBaseline();
     firstStore.getState().updateInstrument({ ...deposit, annualRate: 0.15 });
+    firstStore
+      .getState()
+      .updateCashFlowRule({ ...baselineRule, amount: 15_000 });
+    firstStore.getState().addCashFlowRule(addedRule);
     firstStore.getState().flushPersistence();
 
     const rehydrated = createTestStore(sharedStorage);
@@ -135,6 +156,10 @@ describe("createPortfolioStore hydration, persistence, and recovery", () => {
     expect(rehydrated.getState().isDirty).toBe(true);
     expect(rehydrated.getState().draftStatusById).toEqual({
       "dep-1": "edited",
+    });
+    expect(rehydrated.getState().cashFlowDraftStatusById).toEqual({
+      "rule-1": "edited",
+      "rule-2": "new",
     });
     expect(rehydrated.getState().recoveryStatus).toEqual(RECOVERY_STATUS_NONE);
   });
@@ -552,6 +577,103 @@ describe("precomputed dirty state and debounced persistence", () => {
     store.getState().resetPortfolio();
     expect(store.getState().isDirty).toBe(false);
     expect(store.getState().draftStatusById).toEqual({});
+    expect(store.getState().cashFlowDraftStatusById).toEqual({});
+  });
+
+  it("updates cashFlowDraftStatusById synchronously and preserves unchanged status map references", () => {
+    const store = createTestStore();
+    const savings = createSavingsAccount({
+      id: "sav-1",
+      startDate: "2026-01-01",
+      balanceAnchorDate: "2026-10-01",
+    });
+    const baseRule = {
+      id: "rule-1",
+      direction: "contribution" as const,
+      targetInstrumentId: "sav-1",
+      amount: 10_000,
+      schedule: { kind: "one_off" as const, date: "2026-11-01" as const },
+    };
+    const untouchedRule = {
+      id: "rule-2",
+      direction: "withdrawal" as const,
+      targetInstrumentId: "sav-1",
+      amount: 2_000,
+      schedule: { kind: "one_off" as const, date: "2026-12-01" as const },
+    };
+    const addedRule = {
+      id: "rule-3",
+      direction: "contribution" as const,
+      targetInstrumentId: "sav-1",
+      amount: 5_000,
+      schedule: { kind: "one_off" as const, date: "2027-01-01" as const },
+    };
+
+    store.getState().replacePortfolio(
+      {
+        instruments: [savings],
+        cashFlowRules: [baseRule, untouchedRule],
+        calculationAnchorDate: FIXED_TODAY,
+        horizonMonths: DEFAULT_HORIZON_MONTHS,
+      },
+      { commitAsBaseline: true },
+    );
+
+    const initialInstrumentMap = store.getState().draftStatusById;
+    expect(store.getState().cashFlowDraftStatusById).toEqual({
+      "rule-1": "unchanged",
+      "rule-2": "unchanged",
+    });
+
+    store.getState().addCashFlowRule(addedRule);
+    store.getState().updateCashFlowRule({ ...baseRule, amount: 12_000 });
+    expect(store.getState().isDirty).toBe(true);
+    expect(store.getState().cashFlowDraftStatusById).toEqual({
+      "rule-1": "edited",
+      "rule-2": "unchanged",
+      "rule-3": "new",
+    });
+    expect(store.getState().draftStatusById).toBe(initialInstrumentMap);
+
+    const editedCashFlowMap = store.getState().cashFlowDraftStatusById;
+    store.getState().setHorizonMonths(36);
+    expect(store.getState().draftStatusById).toBe(initialInstrumentMap);
+    expect(store.getState().cashFlowDraftStatusById).toBe(editedCashFlowMap);
+
+    store.getState().overrideInstrumentBalance("sav-1", 80_000, "2026-10-01");
+    expect(store.getState().cashFlowDraftStatusById).toBe(editedCashFlowMap);
+    expect(store.getState().draftStatusById).toEqual({ "sav-1": "edited" });
+
+    store.getState().saveDraftAsBaseline();
+    expect(store.getState().isDirty).toBe(false);
+    expect(store.getState().cashFlowDraftStatusById).toEqual({
+      "rule-1": "unchanged",
+      "rule-2": "unchanged",
+      "rule-3": "unchanged",
+    });
+
+    store.getState().removeCashFlowRule("rule-3");
+    expect(store.getState().isDirty).toBe(true);
+    expect(store.getState().cashFlowDraftStatusById).toEqual({
+      "rule-1": "unchanged",
+      "rule-2": "unchanged",
+    });
+
+    store.getState().revertDraftToBaseline();
+    expect(store.getState().isDirty).toBe(false);
+    expect(store.getState().cashFlowDraftStatusById).toEqual({
+      "rule-1": "unchanged",
+      "rule-2": "unchanged",
+      "rule-3": "unchanged",
+    });
+
+    store.getState().updateCashFlowRule({ ...baseRule, amount: 15_000 });
+    expect(store.getState().cashFlowDraftStatusById["rule-1"]).toBe("edited");
+    store.getState().updateCashFlowRule({ ...baseRule, amount: 12_000 });
+    expect(store.getState().isDirty).toBe(false);
+    expect(store.getState().cashFlowDraftStatusById["rule-1"]).toBe(
+      "unchanged",
+    );
   });
 
   it("coalesces rapid workingDraft mutations into a single debounced write", () => {

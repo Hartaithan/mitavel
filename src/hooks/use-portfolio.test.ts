@@ -1,5 +1,6 @@
 import {
   useCalculationAnchorDate,
+  useCashFlowDraftStatus,
   useCashFlowRules,
   useClearPortfolioRecoveryStatus,
   useDraftActions,
@@ -251,6 +252,62 @@ describe("usePortfolio hooks", () => {
         .overrideInstrumentBalance("dep-1", 300_000, today);
     });
     expect(depositStatus.getValue()).toBe("edited");
+
+    flushPortfolioPersistence();
+  });
+
+  it("tracks per-cash-flow draft status via useCashFlowDraftStatus", async () => {
+    const today =
+      usePortfolioStore.getState().workingDraft.calculationAnchorDate;
+    const ruleStatus = await renderHookWithCount(() =>
+      useCashFlowDraftStatus("rule-1"),
+    );
+    const missingStatus = await renderHookWithCount(() =>
+      useCashFlowDraftStatus("missing-rule"),
+    );
+    const portfolioActions = await renderHookWithCount(usePortfolioActions);
+    const draftActions = await renderHookWithCount(useDraftActions);
+
+    expect(ruleStatus.getValue()).toBe("unchanged");
+    expect(missingStatus.getValue()).toBe("unchanged");
+
+    const savings = createSavingsAccount({
+      id: "sav-1",
+      startDate: today,
+      balanceAnchorDate: today,
+    });
+    const rule = {
+      id: "rule-1",
+      direction: "contribution" as const,
+      targetInstrumentId: "sav-1",
+      amount: 10_000,
+      schedule: { kind: "one_off" as const, date: today },
+    };
+
+    await act(() => {
+      portfolioActions.getValue().addInstrument(savings);
+      portfolioActions.getValue().addCashFlowRule(rule);
+    });
+    expect(ruleStatus.getValue()).toBe("new");
+    expect(missingStatus.getValue()).toBe("unchanged");
+    expect(missingStatus.getRenderCount()).toBe(1);
+
+    await act(() => {
+      draftActions.getValue().saveDraftAsBaseline();
+    });
+    expect(ruleStatus.getValue()).toBe("unchanged");
+
+    await act(() => {
+      portfolioActions
+        .getValue()
+        .updateCashFlowRule({ ...rule, amount: 20_000 });
+    });
+    expect(ruleStatus.getValue()).toBe("edited");
+
+    await act(() => {
+      draftActions.getValue().revertDraftToBaseline();
+    });
+    expect(ruleStatus.getValue()).toBe("unchanged");
 
     flushPortfolioPersistence();
   });

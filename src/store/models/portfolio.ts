@@ -1,5 +1,8 @@
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
-import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
+import type {
+  CashFlowRule,
+  CashFlowRuleId,
+} from "@/features/projection-engine/models/cash-flow";
 import type {
   InstrumentId,
   ProjectionInstrument,
@@ -27,11 +30,24 @@ export interface PersistedPortfolioEnvelope extends PersistedPortfolioData {
   readonly schemaVersion: typeof PORTFOLIO_SCHEMA_VERSION;
 }
 
-export type InstrumentDraftStatus = "unchanged" | "new" | "edited";
+export type DraftItemStatus = "unchanged" | "new" | "edited";
+
+export type InstrumentDraftStatus = DraftItemStatus;
 
 export type InstrumentDraftStatusMap = Readonly<
-  Record<InstrumentId, InstrumentDraftStatus>
+  Record<InstrumentId, DraftItemStatus>
 >;
+
+export type CashFlowDraftStatusMap = Readonly<
+  Record<CashFlowRuleId, DraftItemStatus>
+>;
+
+// precomputed write-time slice embedded in PortfolioState for UI selectors
+export interface DraftDirtyState {
+  readonly isDirty: boolean;
+  readonly draftStatusById: InstrumentDraftStatusMap;
+  readonly cashFlowDraftStatusById: CashFlowDraftStatusMap;
+}
 
 export interface ReplacePortfolioOptions {
   readonly commitAsBaseline?: boolean;
@@ -43,11 +59,8 @@ export interface PortfolioStoreOptions {
   readonly persistenceDebounceMs?: number;
 }
 
-export interface PortfolioState extends PersistenceStatusSlice {
-  readonly savedBaseline: PortfolioSnapshot;
-  readonly workingDraft: PortfolioSnapshot;
-  readonly isDirty: boolean;
-  readonly draftStatusById: InstrumentDraftStatusMap;
+export interface PortfolioState
+  extends PersistedPortfolioData, DraftDirtyState, PersistenceStatusSlice {
   readonly flushPersistence: () => void;
   readonly saveDraftAsBaseline: () => void;
   readonly revertDraftToBaseline: () => void;

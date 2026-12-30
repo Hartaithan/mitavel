@@ -1,16 +1,23 @@
 import type {
-  InstrumentId,
-  ProjectionInstrument,
-} from "@/features/projection-engine/models/instrument";
-import type {
-  InstrumentDraftStatus,
+  CashFlowDraftStatusMap,
+  DraftDirtyState,
+  DraftItemStatus,
   InstrumentDraftStatusMap,
   PortfolioSnapshot,
 } from "@/store/models/portfolio";
 import { isPlainObject } from "@/utils/guards";
 
 type PlainRecord = Readonly<Record<string, unknown>>;
-type MutableDraftStatusMap = Record<InstrumentId, InstrumentDraftStatus>;
+type MutableDraftStatusMap = Record<string, DraftItemStatus>;
+
+interface Identifiable {
+  readonly id: string;
+}
+
+interface CollectionComparison {
+  readonly statusById: Readonly<Record<string, DraftItemStatus>>;
+  readonly isEqual: boolean;
+}
 
 const areArraysEqual = (
   left: readonly unknown[],
@@ -61,69 +68,83 @@ export const arePortfolioSnapshotsEqual = (
   right: PortfolioSnapshot,
 ): boolean => areValuesEqual(left, right);
 
-interface InstrumentComparison {
-  readonly draftStatusById: InstrumentDraftStatusMap;
-  readonly instrumentsEqual: boolean;
-}
-
-const analyzeInstruments = (
-  workingInstruments: readonly ProjectionInstrument[],
-  baselineInstruments: readonly ProjectionInstrument[],
-): InstrumentComparison => {
-  const baselineById = new Map<InstrumentId, ProjectionInstrument>();
-  for (const instrument of baselineInstruments) {
-    baselineById.set(instrument.id, instrument);
+// classify items by id and treat order changes or removals as dirty
+const analyzeCollectionById = <T extends Identifiable>(
+  workingItems: readonly T[],
+  baselineItems: readonly T[],
+): CollectionComparison => {
+  const baselineById = new Map<string, T>();
+  for (const item of baselineItems) {
+    baselineById.set(item.id, item);
   }
 
   const statusById: MutableDraftStatusMap = {};
-  let instrumentsEqual =
-    workingInstruments.length === baselineInstruments.length;
+  let isEqual = workingItems.length === baselineItems.length;
 
-  for (let index = 0; index < workingInstruments.length; index += 1) {
-    const instrument = workingInstruments[index];
-    const baselineInstrument = baselineById.get(instrument.id);
-    if (baselineInstrument === undefined) {
-      statusById[instrument.id] = "new";
-      instrumentsEqual = false;
+  for (let index = 0; index < workingItems.length; index += 1) {
+    const item = workingItems[index];
+    const baselineItem = baselineById.get(item.id);
+    if (baselineItem === undefined) {
+      statusById[item.id] = "new";
+      isEqual = false;
       continue;
     }
-    const isUnchanged = areValuesEqual(instrument, baselineInstrument);
-    statusById[instrument.id] = isUnchanged ? "unchanged" : "edited";
-    if (!isUnchanged || baselineInstruments[index]?.id !== instrument.id) {
-      instrumentsEqual = false;
+    const isUnchanged = areValuesEqual(item, baselineItem);
+    statusById[item.id] = isUnchanged ? "unchanged" : "edited";
+    // order changes still dirty the snapshot even when every item matches
+    if (!isUnchanged || baselineItems[index]?.id !== item.id) {
+      isEqual = false;
     }
   }
 
-  return { draftStatusById: statusById, instrumentsEqual };
+  return { statusById, isEqual };
+};
+
+// compare remaining top-level fields so new scalar snapshot keys are not missed
+const areSnapshotScalarFieldsEqual = (
+  left: PortfolioSnapshot,
+  right: PortfolioSnapshot,
+): boolean => {
+  const { instruments: _li, cashFlowRules: _lr, ...leftRest } = left;
+  const { instruments: _ri, cashFlowRules: _rr, ...rightRest } = right;
+  return areObjectsEqual(leftRest, rightRest);
 };
 
 export const computeDraftStatusById = (
   workingDraft: PortfolioSnapshot,
   savedBaseline: PortfolioSnapshot,
 ): InstrumentDraftStatusMap =>
-  analyzeInstruments(workingDraft.instruments, savedBaseline.instruments)
-    .draftStatusById;
+  analyzeCollectionById(workingDraft.instruments, savedBaseline.instruments)
+    .statusById;
 
-export interface DraftDirtyState {
-  readonly isDirty: boolean;
-  readonly draftStatusById: InstrumentDraftStatusMap;
-}
+export const computeCashFlowDraftStatusById = (
+  workingDraft: PortfolioSnapshot,
+  savedBaseline: PortfolioSnapshot,
+): CashFlowDraftStatusMap =>
+  analyzeCollectionById(workingDraft.cashFlowRules, savedBaseline.cashFlowRules)
+    .statusById;
 
+// full dirty recomputation used on hydration and baseline lifecycle commits
 export const computeDraftDirtyState = (
   workingDraft: PortfolioSnapshot,
   savedBaseline: PortfolioSnapshot,
 ): DraftDirtyState => {
-  const { draftStatusById, instrumentsEqual } = analyzeInstruments(
+  const instruments = analyzeCollectionById(
     workingDraft.instruments,
     savedBaseline.instruments,
   );
-  if (!instrumentsEqual) {
-    return { isDirty: true, draftStatusById };
-  }
-  const { instruments: _workingInstruments, ...restWorking } = workingDraft;
-  const { instruments: _baselineInstruments, ...restBaseline } = savedBaseline;
+  const cashFlows = analyzeCollectionById(
+    workingDraft.cashFlowRules,
+    savedBaseline.cashFlowRules,
+  );
+  const isDirty =
+    !instruments.isEqual ||
+    !cashFlows.isEqual ||
+    !areSnapshotScalarFieldsEqual(workingDraft, savedBaseline);
+
   return {
-    isDirty: !areObjectsEqual(restWorking, restBaseline),
-    draftStatusById,
+    isDirty,
+    draftStatusById: instruments.statusById,
+    cashFlowDraftStatusById: cashFlows.statusById,
   };
 };

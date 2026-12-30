@@ -1,11 +1,15 @@
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
-import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
+import type {
+  CashFlowRule,
+  CashFlowRuleId,
+} from "@/features/projection-engine/models/cash-flow";
 import type {
   InstrumentId,
   ProjectionInstrument,
 } from "@/features/projection-engine/models/instrument";
 import type { PersistenceRecoveryStatus } from "@/store/models/persistence";
 import type {
+  DraftItemStatus,
   InstrumentDraftStatus,
   PortfolioSnapshot,
   PortfolioState,
@@ -34,11 +38,20 @@ export const useHorizonMonths = (): number =>
 export const useIsPortfolioDirty = (): boolean =>
   usePortfolioStore((state) => state.isDirty);
 
+// precomputed write-time status lookup; unknown ids default to unchanged
 export const useInstrumentDraftStatus = (
   instrumentId: InstrumentId,
 ): InstrumentDraftStatus =>
   usePortfolioStore(
     (state) => state.draftStatusById[instrumentId] ?? "unchanged",
+  );
+
+// precomputed write-time status lookup; unknown ids default to unchanged
+export const useCashFlowDraftStatus = (
+  ruleId: CashFlowRuleId,
+): DraftItemStatus =>
+  usePortfolioStore(
+    (state) => state.cashFlowDraftStatusById[ruleId] ?? "unchanged",
   );
 
 export const usePortfolioRecoveryStatus = (): PersistenceRecoveryStatus =>
