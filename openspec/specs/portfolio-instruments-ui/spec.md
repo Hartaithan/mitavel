@@ -169,7 +169,7 @@ The Portfolio screen SHALL trigger localized transient toast notifications via t
 
 ### Requirement: Localization and Empty Portfolio Fallback
 
-All Portfolio labels, badges, summaries, date pickers, and validation errors SHALL render in the active application locale (`en` or `ru`) with locale-aware currency, rate, and calendar date formatting, and an empty portfolio SHALL display a usable fallback with an `Add Instrument` action.
+All Portfolio labels, badges, summaries, date pickers, and validation errors SHALL render in the active application locale (`en` or `ru`) with locale-aware currency, rate, and calendar date formatting, and an empty portfolio SHALL display a usable fallback with `Add first instrument` and `Import JSON backup` actions.
 
 #### Scenario: Rendering Portfolio UI in Russian locale
 
@@ -179,7 +179,7 @@ All Portfolio labels, badges, summaries, date pickers, and validation errors SHA
 #### Scenario: Rendering an empty portfolio before onboarding polish
 
 - **WHEN** `workingDraft.instruments` is empty
-- **THEN** the Portfolio screen displays zeroed summary metrics and a clear empty fallback prompt with an `Add Instrument` button that opens the Add Instrument form
+- **THEN** the Portfolio screen displays zeroed summary metrics and a clear empty fallback prompt with an `Add first instrument` button that opens the Add Instrument form and an `Import JSON backup` button that triggers the shared backup-import entry point feedback
 
 ### Requirement: Active Capital Allocation by Currency
 
