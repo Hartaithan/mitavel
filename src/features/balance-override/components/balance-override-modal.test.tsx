@@ -56,24 +56,13 @@ jest.mock("@rn-primitives/slot", () =>
     .createSlotMock(),
 );
 
-interface MockDateFieldProps {
-  readonly label: string;
-  readonly value: string;
-  readonly error?: { readonly key: string };
-}
-
-jest.mock("@/features/form/components/form-date-field", () => {
-  const rn = jest.requireActual<typeof import("react-native")>("react-native");
-  return {
-    FormDateField: ({ label, value, error }: MockDateFieldProps) => (
-      <rn.View>
-        <rn.Text>{label}</rn.Text>
-        <rn.Text>{value}</rn.Text>
-        {error !== undefined && <rn.Text>{error.key}</rn.Text>}
-      </rn.View>
-    ),
-  };
-});
+jest.mock("@/features/form/components/form-date-field", () =>
+  jest
+    .requireActual<typeof import("../../../../tests/mocks/form-fields")>(
+      "../../../../tests/mocks/form-fields",
+    )
+    .createFormDateFieldMock(),
+);
 
 jest.mock("@/ui/keyboard-accessory", () => ({
   KeyboardAccessory: () => null,
@@ -87,12 +76,13 @@ jest.mock("uniwind", () =>
     .createUniwindMock(),
 );
 
-jest.mock("lucide-react-native", () => ({
-  AlertCircle: () => null,
-  AlertTriangle: () => null,
-  CheckCircle2: () => null,
-  Info: () => null,
-}));
+jest.mock("lucide-react-native", () =>
+  jest
+    .requireActual<typeof import("../../../../tests/mocks/lucide")>(
+      "../../../../tests/mocks/lucide",
+    )
+    .createLucideIconsMock(),
+);
 
 beforeEach(() => {
   mockOverrideInstrumentBalance.mockReset();

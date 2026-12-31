@@ -104,68 +104,21 @@ jest.mock("@rn-primitives/toggle-group", () =>
     .createToggleGroupMock(),
 );
 
-interface MockSelectOptionItem {
-  readonly value: string;
-  readonly label?: string;
-  readonly labelKey?: string;
-}
+jest.mock("@/features/form/components/form-select-field", () =>
+  jest
+    .requireActual<typeof import("../../../../tests/mocks/form-fields")>(
+      "../../../../tests/mocks/form-fields",
+    )
+    .createFormSelectFieldMock(),
+);
 
-interface MockSelectOptions {
-  readonly items: readonly MockSelectOptionItem[];
-}
-
-interface MockSelectError {
-  readonly key: string;
-}
-
-interface MockSelectFieldProps {
-  readonly label: string;
-  readonly options: MockSelectOptions;
-  readonly onValueChange: (val: string) => void;
-  readonly error?: MockSelectError;
-}
-
-jest.mock("@/features/form/components/form-select-field", () => {
-  const rn = jest.requireActual<typeof import("react-native")>("react-native");
-  return {
-    FormSelectField: ({
-      label,
-      options,
-      onValueChange,
-      error,
-    }: MockSelectFieldProps) => (
-      <rn.View>
-        <rn.Text>{label}</rn.Text>
-        {options.items.map((item) => (
-          <rn.Pressable
-            key={item.value}
-            onPress={() => onValueChange(item.value)}
-          >
-            <rn.Text>{item.label ?? item.labelKey}</rn.Text>
-          </rn.Pressable>
-        ))}
-        {error !== undefined && <rn.Text>{error.key}</rn.Text>}
-      </rn.View>
-    ),
-  };
-});
-
-interface MockDateFieldProps {
-  readonly label: string;
-  readonly value: string;
-}
-
-jest.mock("@/features/form/components/form-date-field", () => {
-  const rn = jest.requireActual<typeof import("react-native")>("react-native");
-  return {
-    FormDateField: ({ label, value }: MockDateFieldProps) => (
-      <rn.View>
-        <rn.Text>{label}</rn.Text>
-        <rn.Text>{value}</rn.Text>
-      </rn.View>
-    ),
-  };
-});
+jest.mock("@/features/form/components/form-date-field", () =>
+  jest
+    .requireActual<typeof import("../../../../tests/mocks/form-fields")>(
+      "../../../../tests/mocks/form-fields",
+    )
+    .createFormDateFieldMock(),
+);
 
 jest.mock("@/ui/keyboard-accessory", () => ({
   KeyboardAccessory: () => null,
@@ -179,13 +132,13 @@ jest.mock("uniwind", () =>
     .createUniwindMock(),
 );
 
-jest.mock("lucide-react-native", () => ({
-  AlertCircle: () => null,
-  AlertTriangle: () => null,
-  CheckCircle2: () => null,
-  Info: () => null,
-  Trash2: () => null,
-}));
+jest.mock("lucide-react-native", () =>
+  jest
+    .requireActual<typeof import("../../../../tests/mocks/lucide")>(
+      "../../../../tests/mocks/lucide",
+    )
+    .createLucideIconsMock(),
+);
 
 const existingRule: CashFlowRule = {
   id: "cf-1",

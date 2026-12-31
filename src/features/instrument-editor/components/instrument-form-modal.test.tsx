@@ -132,132 +132,37 @@ jest.mock("@rn-primitives/toggle-group", () =>
     .createToggleGroupMock(),
 );
 
-interface MockCollapsibleProps {
-  readonly open: boolean;
-  readonly onOpenChange: (open: boolean) => void;
-  readonly children?: React.ReactNode;
-}
+jest.mock("@/ui/collapsible", () =>
+  jest
+    .requireActual<typeof import("../../../../tests/mocks/form-fields")>(
+      "../../../../tests/mocks/form-fields",
+    )
+    .createCollapsibleMock(),
+);
 
-interface MockCollapsibleTriggerProps {
-  readonly children?: React.ReactNode;
-}
+jest.mock("@/ui/switch", () =>
+  jest
+    .requireActual<typeof import("../../../../tests/mocks/form-fields")>(
+      "../../../../tests/mocks/form-fields",
+    )
+    .createSwitchMock(),
+);
 
-interface MockCollapsibleContentProps {
-  readonly children?: React.ReactNode;
-}
+jest.mock("@/features/form/components/form-select-field", () =>
+  jest
+    .requireActual<typeof import("../../../../tests/mocks/form-fields")>(
+      "../../../../tests/mocks/form-fields",
+    )
+    .createFormSelectFieldMock(),
+);
 
-jest.mock("@/ui/collapsible", () => {
-  const react = jest.requireActual<typeof import("react")>("react");
-  const rn = jest.requireActual<typeof import("react-native")>("react-native");
-  const Ctx = react.createContext<{ open: boolean; toggle: () => void }>({
-    open: false,
-    toggle: () => {},
-  });
-  return {
-    Collapsible: ({ open, onOpenChange, children }: MockCollapsibleProps) => (
-      <Ctx.Provider value={{ open, toggle: () => onOpenChange(!open) }}>
-        <rn.View>{children}</rn.View>
-      </Ctx.Provider>
-    ),
-    CollapsibleTrigger: ({ children }: MockCollapsibleTriggerProps) => {
-      const { toggle } = react.useContext(Ctx);
-      return <rn.Pressable onPress={toggle}>{children}</rn.Pressable>;
-    },
-    CollapsibleContent: ({ children }: MockCollapsibleContentProps) => {
-      const { open } = react.useContext(Ctx);
-      return open ? <rn.View>{children}</rn.View> : null;
-    },
-  };
-});
-
-interface MockSwitchProps {
-  readonly checked: boolean;
-  readonly onCheckedChange: (checked: boolean) => void;
-}
-
-jest.mock("@/ui/switch", () => {
-  const rn = jest.requireActual<typeof import("react-native")>("react-native");
-  return {
-    Switch: ({ checked, onCheckedChange }: MockSwitchProps) => (
-      <rn.Pressable
-        accessibilityRole="switch"
-        accessibilityState={{ checked }}
-        onPress={() => onCheckedChange(!checked)}
-      />
-    ),
-  };
-});
-
-interface MockSelectOptionItem {
-  readonly value: string;
-  readonly label?: string;
-  readonly labelKey?: string;
-}
-
-interface MockSelectOptions {
-  readonly items: readonly MockSelectOptionItem[];
-}
-
-interface MockSelectFieldProps {
-  readonly label: string;
-  readonly options: MockSelectOptions;
-  readonly onValueChange: (val: string) => void;
-  readonly description?: string;
-  readonly error?: { readonly key: string };
-}
-
-jest.mock("@/features/form/components/form-select-field", () => {
-  const rn = jest.requireActual<typeof import("react-native")>("react-native");
-  return {
-    FormSelectField: ({
-      label,
-      options,
-      onValueChange,
-      description,
-      error,
-    }: MockSelectFieldProps) => (
-      <rn.View>
-        <rn.Text>{label}</rn.Text>
-        {options.items.map((item) => (
-          <rn.Pressable
-            key={`${label}-${item.value}`}
-            onPress={() => onValueChange(item.value)}
-          >
-            <rn.Text>{item.label ?? item.labelKey}</rn.Text>
-          </rn.Pressable>
-        ))}
-        {description !== undefined && <rn.Text>{description}</rn.Text>}
-        {error !== undefined && <rn.Text>{error.key}</rn.Text>}
-      </rn.View>
-    ),
-  };
-});
-
-interface MockDateFieldProps {
-  readonly label: string;
-  readonly value: string;
-  readonly disabled?: boolean;
-  readonly description?: string;
-}
-
-jest.mock("@/features/form/components/form-date-field", () => {
-  const rn = jest.requireActual<typeof import("react-native")>("react-native");
-  return {
-    FormDateField: ({
-      label,
-      value,
-      disabled,
-      description,
-    }: MockDateFieldProps) => (
-      <rn.View>
-        <rn.Text>{label}</rn.Text>
-        <rn.Text>{value}</rn.Text>
-        {disabled && <rn.Text>{`${label}:disabled`}</rn.Text>}
-        {description !== undefined && <rn.Text>{description}</rn.Text>}
-      </rn.View>
-    ),
-  };
-});
+jest.mock("@/features/form/components/form-date-field", () =>
+  jest
+    .requireActual<typeof import("../../../../tests/mocks/form-fields")>(
+      "../../../../tests/mocks/form-fields",
+    )
+    .createFormDateFieldMock(),
+);
 
 jest.mock("@/ui/keyboard-accessory", () => ({
   KeyboardAccessory: () => null,
@@ -271,15 +176,13 @@ jest.mock("uniwind", () =>
     .createUniwindMock(),
 );
 
-jest.mock("lucide-react-native", () => ({
-  AlertCircle: () => null,
-  AlertTriangle: () => null,
-  CheckCircle2: () => null,
-  ChevronDown: () => null,
-  ChevronUp: () => null,
-  Info: () => null,
-  Trash2: () => null,
-}));
+jest.mock("lucide-react-native", () =>
+  jest
+    .requireActual<typeof import("../../../../tests/mocks/lucide")>(
+      "../../../../tests/mocks/lucide",
+    )
+    .createLucideIconsMock(),
+);
 
 beforeEach(() => {
   mockAddInstrument.mockReset();
