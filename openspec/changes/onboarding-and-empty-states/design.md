@@ -55,7 +55,7 @@ Design system and mockup references:
 
 ### 2. Shared `ImportBackupButton` Component in `src/components/`
 
-- **Decision**: Create `src/components/import-backup-button.tsx` rendering the secondary `Button` (`variant="secondary"`, `Upload` icon, `t("backup.importButton")`, `className` override support) whose press handler calls `toast.info(t("backup.importComingSoon"))` with a `// todo(app-settings-and-backup)` comment. Consume it directly in `OverviewOnboardingEmptyState` and `EmptyPortfolioFallback`.
+- **Decision**: Create `src/components/import-backup-button.tsx` rendering the secondary `Button` (`variant="secondary"`, `Upload` icon, `t("backup.importButton")`, `className` override support) whose press handler calls `toast.info(...)` with a temporary English placeholder message and a `// todo(app-settings-and-backup)` comment (avoiding a throwaway translation key). Consume it directly in `OverviewOnboardingEmptyState` and `EmptyPortfolioFallback`.
 - **Rationale**: Keeps `src/utils/` strictly pure (per `AGENTS.md` layer boundaries, `src/utils/` must not import React/UI/toast), avoids duplicating button markup/styles/toast wiring across Overview and Portfolio, avoids prop-drilling an identical `onImportBackup` callback through `PortfolioScreen -> InstrumentsSection -> EmptyPortfolioFallback`, and gives `app-settings-and-backup` a single replacement point later.
 - **Alternatives considered**: Navigating to `/settings` (rejected because Settings is currently a placeholder screen; user requested a temporary toast with a `TODO`), or placing a helper in `src/utils/` (rejected due to purity boundary).
 
@@ -98,14 +98,14 @@ Design system and mockup references:
 
 Add keys to `src/i18n/locales/en.ts` and `src/i18n/locales/ru.ts` (parity enforced by `src/i18n/i18n.test.ts`):
 
-- `backup`: `{ importButton, importComingSoon }`
+- `backup`: `{ importButton }`
 - `errorBoundary`: `{ title, description, retry }`
 - `overview`: `{ header: { emptySubtitle }, empty: { title, description, addFirstInstrument, highlights: { taxAndInflationTitle, taxAndInflationDescription, maturityAlertsTitle, maturityAlertsDescription, expenseCoverageTitle, expenseCoverageDescription } } }`
 - `maturities`: `{ header: { emptySubtitle }, empty: { title, description, addTermDeposit } }`
 
 ## Risks / Trade-offs
 
-- [Temporary `Import JSON backup` toast before step 22] -> Clearly localized as coming soon in `en` and `ru`, marked with `// todo(app-settings-and-backup)` in `src/components/import-backup-button.tsx`, and isolated to one component so `app-settings-and-backup` swaps it cleanly without touching Overview or Portfolio.
+- [Temporary `Import JSON backup` toast before step 22] -> Emits a temporary English placeholder toast marked with `// todo(app-settings-and-backup)` in `src/components/import-backup-button.tsx` (without adding a throwaway i18n key), isolated to one component so `app-settings-and-backup` swaps it cleanly without touching Overview or Portfolio.
 - [Creating a savings account from Maturities empty state] -> Because `InstrumentFormModal` allows switching instrument kind from `Term Deposit` to `Savings`, submitting a savings account saves it cleanly to `workingDraft` while Maturities continues showing the no-upcoming-maturities empty state (covered by spec scenario and test).
 - [Root `ErrorBoundary` rendering outside `RootProvider`] -> Keeping `AppErrorBoundary` independent of `ScreenContainer`, `SafeAreaProvider`, and React contexts ensures it never secondary-crashes during provider failures.
 - [Non-empty Overview and Maturities remain placeholders until steps 16 and 17] -> Keeping both branches explicit with `shell.placeholders.*` and `TODO` markers lets `projection-dashboard` and `maturity-planning-ui` replace only the non-empty branch without touching empty states or routes.

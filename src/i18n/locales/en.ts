@@ -99,6 +99,48 @@ export const en = {
     description: "The page you are looking for does not exist or was moved.",
     backToOverview: "Back to Overview",
   },
+  backup: {
+    importButton: "Import JSON backup",
+  },
+  errorBoundary: {
+    title: "Something went wrong",
+    description:
+      "An unexpected error interrupted this screen. Your local data remains safely stored on this device.",
+    retry: "Try again",
+  },
+  overview: {
+    header: {
+      emptySubtitle: "Simulator-first portfolio forecast",
+    },
+    empty: {
+      title: "Start projecting your passive income",
+      description:
+        "Add your term deposits and savings accounts to simulate compound growth, maturity rollovers, taxes, and real purchasing power - all stored locally on your device.",
+      addFirstInstrument: "Add first instrument",
+      highlights: {
+        taxAndInflationTitle: "Tax & Real Inflation",
+        taxAndInflationDescription:
+          "Compare nominal, after-tax, official, and personal real yield side by side.",
+        maturityAlertsTitle: "Maturity Drop-Off Alerts",
+        maturityAlertsDescription:
+          "Spot deposits maturing to 0% idle cash early and plan rollovers with before/after deltas.",
+        expenseCoverageTitle: "Expense Coverage",
+        expenseCoverageDescription:
+          "Track how much of your monthly living target is covered by passive income today and ahead.",
+      },
+    },
+  },
+  maturities: {
+    header: {
+      emptySubtitle: "No fixed-term deposits maturing",
+    },
+    empty: {
+      title: "No upcoming deposit maturities",
+      description:
+        "Your portfolio currently has no upcoming fixed-term deposits. Add a term deposit to track drop-off risk and plan successor rollovers here.",
+      addTermDeposit: "Add term deposit",
+    },
+  },
   portfolio: {
     header: {
       title: "Portfolio",

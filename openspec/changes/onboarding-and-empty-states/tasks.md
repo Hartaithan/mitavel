@@ -2,7 +2,7 @@
 
 ## 1. Shared Localization and Backup Import Entry Point
 
-- [ ] 1.1 Add `backup`, `errorBoundary`, `overview`, and `maturities` keys to `src/i18n/locales/en.ts` and `src/i18n/locales/ru.ts`, create `src/components/import-backup-button.tsx` emitting `toast.info(t("backup.importComingSoon"))` with a `// todo(app-settings-and-backup)` comment, add `src/components/import-backup-button.test.tsx` verifying `en`/`ru` labels and toast emission, and verify `src/i18n/i18n.test.ts` and `npm run check` pass.
+- [x] 1.1 Add `backup`, `errorBoundary`, `overview`, and `maturities` keys to `src/i18n/locales/en.ts` and `src/i18n/locales/ru.ts`, create `src/components/import-backup-button.tsx` emitting a temporary English `toast.info(...)` placeholder with a `// todo(app-settings-and-backup)` comment, add `src/components/import-backup-button.test.tsx` verifying `en`/`ru` labels and toast emission, and verify `src/i18n/i18n.test.ts` and `npm run check` pass.
 
 ## 2. Overview First-Run Onboarding
 

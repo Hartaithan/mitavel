@@ -74,21 +74,21 @@ Activating `Add term deposit` in the Maturities empty state SHALL open the Add I
 
 ### Requirement: Temporary Backup Import Entry Point Feedback
 
-Activating `Import JSON backup` SHALL emit a localized informational toast indicating that JSON backup import is not yet available and will arrive with backup settings, without mutating `workingDraft` or navigating away.
+Activating `Import JSON backup` SHALL emit a temporary English informational toast indicating that JSON backup import is not yet available and will arrive with backup settings, without mutating `workingDraft` or navigating away.
 
 #### Scenario: Activating Import JSON backup before backup settings are implemented
 
 - **WHEN** the user activates `Import JSON backup` on Overview or Portfolio
-- **THEN** a localized informational toast notifies the user that JSON backup import is coming soon, the user remains on the current screen, and `workingDraft` is unchanged
+- **THEN** a temporary informational toast notifies the user that JSON backup import is coming soon, the user remains on the current screen, and `workingDraft` is unchanged
 
 ### Requirement: Localization, Draft Continuity, and Accessibility of Empty States
 
-All Overview onboarding copy, highlights, Maturities empty-state copy, header subtitles, action labels, and backup-import notices SHALL resolve through the active locale (`en` default, `ru` supported), expose accessible button controls and heading semantics that accommodate longer Russian copy without clipping or overlapping across compact and desktop viewports, and preserve global working-draft bar visibility whenever `workingDraft` differs from `savedBaseline`.
+All Overview onboarding copy, highlights, Maturities empty-state copy, header subtitles, and action labels SHALL resolve through the active locale (`en` default, `ru` supported), expose accessible button controls and heading semantics that accommodate longer Russian copy without clipping or overlapping across compact and desktop viewports, and preserve global working-draft bar visibility whenever `workingDraft` differs from `savedBaseline`.
 
 #### Scenario: Rendering Overview and Maturities empty states in Russian
 
 - **WHEN** the active locale is `ru` and the portfolio is empty on compact or desktop viewports
-- **THEN** the Overview onboarding state, capability highlights, Maturities empty state, and temporary backup-import toast render in Russian with accessible button controls and without overlapping or clipping text
+- **THEN** the Overview onboarding state, capability highlights, and Maturities empty state render in Russian with accessible button controls and without overlapping or clipping text
 
 #### Scenario: Preserving working-draft bar when all instruments are removed in a draft
 
