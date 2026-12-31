@@ -46,18 +46,21 @@ jest.mock("react-native-safe-area-context", () => ({
 
 jest.mock("uniwind", () => ({
   withUniwind: (Component: React.ComponentType<unknown>) => Component,
-  useCSSVariable: (vars: readonly string[]) =>
-    vars.map((name) => {
-      const palette: Record<string, string> = {
-        "--color-glow-mid": "#371107",
-        "--color-glow-outer": "#1b0c08",
-        "--color-background": "#070708",
-        "--color-primary": "#fc6b20",
-        "--color-ring": "#ff9a61",
-        "--color-muted-foreground": "#b7b3b0",
-      };
-      return palette[name] ?? "#ffffff";
-    }),
+  useCSSVariable: (nameOrVars: string | readonly string[]) => {
+    const palette: Record<string, string> = {
+      "--color-glow-core": "#531903",
+      "--color-glow-mid": "#371107",
+      "--color-glow-outer": "#1b0c08",
+      "--color-background": "#070708",
+      "--color-primary": "#fc6b20",
+      "--color-ring": "#ff9a61",
+      "--color-muted-foreground": "#b7b3b0",
+    };
+    const resolve = (name: string) => palette[name] ?? "#ffffff";
+    return Array.isArray(nameOrVars)
+      ? nameOrVars.map(resolve)
+      : resolve(nameOrVars as string);
+  },
 }));
 
 jest.mock("@rn-primitives/slot", () => ({
@@ -95,6 +98,7 @@ jest.mock("@/ui/toast", () => ({
 jest.mock("lucide-react-native", () => ({
   AlertCircle: () => null,
   AlertTriangle: () => null,
+  ArrowLeft: () => null,
   CalendarClock: () => null,
   CheckCircle2: () => null,
   Info: () => null,
@@ -334,7 +338,7 @@ describe("app-shell components", () => {
     expect(screen.getByText("1 USD = 95,5 RUB")).toBeTruthy();
   });
 
-  it("preserves standalone recovery background and omits desktop header context on NotFoundScreen", async () => {
+  it("renders 404 recovery hero in en and ru with standalone background and no header context", async () => {
     mockWindowDimensions = { width: 1280, height: 800, scale: 2, fontScale: 1 };
     await render(<NotFoundScreen />);
 
@@ -346,6 +350,42 @@ describe("app-shell components", () => {
     ).toContain("bg-background");
     expect(screen.queryByTestId("header-forecast-context-inline")).toBeNull();
     expect(screen.queryByTestId("header-forecast-context-stacked")).toBeNull();
+
+    expect(screen.getByTestId("not-found-hero")).toBeTruthy();
+    expect(
+      screen.getByTestId("recovery-hero-glow-copper", {
+        includeHiddenElements: true,
+      }),
+    ).toBeTruthy();
+    expect(screen.getByText("404")).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Page not found" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "The page you are looking for does not exist or was moved.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Back to Overview" }),
+    ).toBeTruthy();
+
+    await act(async () => {
+      useSettingsStore.getState().setLocale("ru");
+    });
+
+    expect(screen.getByText("404")).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Страница не найдена" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Запрошенная страница не существует или была перемещена.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Вернуться в Обзор" }),
+    ).toBeTruthy();
   });
 
   it("renders WorkingDraftBar on dirty primary screens above custom banners and omits it when clean or standalone", async () => {

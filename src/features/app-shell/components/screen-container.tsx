@@ -128,6 +128,7 @@ interface ScreenContainerProps {
   readonly subtitle?: string;
   readonly headerRight?: ReactNode;
   readonly banner?: ReactNode;
+  readonly backdrop?: ReactNode;
   readonly scrollable?: boolean;
   readonly standalone?: boolean;
   readonly showAmbientGlow?: boolean;
@@ -142,6 +143,7 @@ const ScreenContainer: FC<ScreenContainerProps> = ({
   subtitle,
   headerRight,
   banner,
+  backdrop,
   scrollable = true,
   standalone = false,
   showAmbientGlow = standalone,
@@ -177,6 +179,7 @@ const ScreenContainer: FC<ScreenContainerProps> = ({
       )}
     >
       {showAmbientGlow && <AmbientGlow />}
+      {backdrop}
       <ScreenBody scrollable={scrollable} padding={padding}>
         <ScreenContent
           title={title}

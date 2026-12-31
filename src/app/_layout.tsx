@@ -36,4 +36,6 @@ const RootLayout: FC = () => {
   );
 };
 
+export { AppErrorBoundary as ErrorBoundary } from "@/features/app-shell/components/error-boundary-screen";
+
 export default RootLayout;
