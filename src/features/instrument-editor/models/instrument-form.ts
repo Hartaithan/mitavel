@@ -77,6 +77,11 @@ export interface InstrumentFieldMeta {
   readonly resetOnKindChange?: boolean;
 }
 
+export interface InstrumentFormModalHandle {
+  readonly open: (instrument?: ProjectionInstrument) => void;
+  readonly close: () => void;
+}
+
 export interface InstrumentFormState {
   readonly id: InstrumentId;
   readonly isEdit: boolean;
