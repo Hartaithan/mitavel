@@ -10,7 +10,7 @@
 
 ## 3. Portfolio Empty State Alignment
 
-- [ ] 3.1 Update `EmptyPortfolioFallback` in `src/features/portfolio/components/empty-states.tsx` to render `ImportBackupButton` alongside `Add first instrument` with responsive compact/desktop button layout while preserving zeroed summary, no-matches fallback, and cash-flow rules empty/orphaned fallbacks; update `src/features/portfolio/components/screen.test.tsx` to assert `Import JSON backup` visibility, toast behavior, and `ru` localization, and verify `npm run check` passes.
+- [x] 3.1 Update `EmptyPortfolioFallback` in `src/features/portfolio/components/empty-states.tsx` to render `ImportBackupButton` alongside `Add first instrument` with responsive compact/desktop button layout while preserving zeroed summary, no-matches fallback, and cash-flow rules empty/orphaned fallbacks; update `src/features/portfolio/components/screen.test.tsx` to assert `Import JSON backup` visibility, toast behavior, and `ru` localization, and verify `npm run check` passes.
 
 ## 4. Maturities Dedicated Empty State
 

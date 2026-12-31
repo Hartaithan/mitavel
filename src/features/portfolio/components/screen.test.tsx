@@ -16,6 +16,7 @@ import type { PortfolioModalState } from "@/features/portfolio/models/portfolio"
 import type { CashFlowRule } from "@/features/projection-engine/models/cash-flow";
 import type { ProjectionInstrument } from "@/features/projection-engine/models/instrument";
 import type { ReadModelStatus } from "@/features/read-model/models/status";
+import { getI18n } from "@/i18n/i18n";
 import { usePortfolioStore } from "@/store/portfolio";
 import { useSettingsStore } from "@/store/settings";
 import {
@@ -55,8 +56,11 @@ jest.mock("@/ui/native-only-animated-view", () => ({
   NativeOnlyAnimatedView: ({ children }: PropsWithChildren) => <>{children}</>,
 }));
 
+const mockToastInfo = jest.fn();
+
 jest.mock("@/ui/toast", () => ({
   toast: {
+    info: (...args: unknown[]) => mockToastInfo(...args),
     success: jest.fn(),
     error: jest.fn(),
   },
@@ -97,6 +101,7 @@ jest.mock("lucide-react-native", () => ({
   Search: () => null,
   SearchX: () => null,
   SlidersHorizontal: () => null,
+  Upload: () => null,
   Wallet: () => null,
   X: () => null,
 }));
@@ -367,6 +372,7 @@ jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () =>
 
 describe("PortfolioScreen", () => {
   beforeEach(() => {
+    mockToastInfo.mockReset();
     mockWindowDimensions = createWindowSize({ scale: 2 });
     lastModalState = { kind: "closed" };
     mockReadModelState.filterInstruments = undefined;
@@ -487,9 +493,69 @@ describe("PortfolioScreen", () => {
     expect(screen.getByText("No active capital")).toBeTruthy();
     expect(screen.getByTestId("portfolio-empty-fallback")).toBeTruthy();
     expect(screen.getByText("Add first instrument")).toBeTruthy();
+    expect(screen.getByText("Import JSON backup")).toBeTruthy();
     expect(screen.getByText("1 rule")).toBeTruthy();
     expect(screen.getByTestId("cash-flows-section")).toBeTruthy();
     expect(screen.getByText(/Missing target/)).toBeTruthy();
+  });
+
+  it("shows Import JSON backup feedback without mutating draft and renders empty state in Russian", async () => {
+    const prev = usePortfolioStore.getState().workingDraft;
+    usePortfolioStore.setState({
+      workingDraft: {
+        ...prev,
+        calculationAnchorDate: ANCHOR_DATE,
+        instruments: [],
+        cashFlowRules: [],
+      },
+    });
+    setReadyPopulatedQueries();
+
+    const draftBefore = usePortfolioStore.getState().workingDraft;
+    const { rerender } = await render(<PortfolioScreen />);
+
+    const importButton = screen.getByRole("button", {
+      name: "Import JSON backup",
+    });
+    await fireEvent.press(importButton);
+
+    expect(mockToastInfo).toHaveBeenCalledTimes(1);
+    expect(mockToastInfo).toHaveBeenCalledWith(
+      "JSON backup import is coming soon with backup settings.",
+    );
+    expect(usePortfolioStore.getState().workingDraft).toBe(draftBefore);
+    expect(lastModalState).toEqual({ kind: "closed" });
+
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Add first instrument" }),
+    );
+    expect(lastModalState).toEqual({ kind: "create" });
+
+    await act(() => {
+      useSettingsStore.getState().setLocale("ru");
+    });
+    await rerender(<PortfolioScreen />);
+
+    const ru = getI18n("ru");
+    expect(
+      screen.getByText(ru.t("portfolio.empty.noInstrumentsTitle")),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", {
+        name: ru.t("portfolio.empty.addFirstInstrument"),
+      }),
+    ).toBeTruthy();
+
+    const ruImportButton = screen.getByRole("button", {
+      name: ru.t("backup.importButton"),
+    });
+    await fireEvent.press(ruImportButton);
+
+    expect(mockToastInfo).toHaveBeenCalledTimes(2);
+    expect(mockToastInfo).toHaveBeenLastCalledWith(
+      "JSON backup import is coming soon with backup settings.",
+    );
+    expect(usePortfolioStore.getState().workingDraft).toBe(draftBefore);
   });
 
   it("handles pending, retained-snapshot refresh, stale-sync, and read-error transitions without false zeros, stale currency relabeling or draft mutation", async () => {

@@ -1,3 +1,4 @@
+import { ImportBackupButton } from "@/components/import-backup-button";
 import { useT } from "@/i18n/hooks";
 import {
   Banner,
@@ -80,14 +81,19 @@ export const EmptyPortfolioFallback: FC<EmptyPortfolioFallbackProps> = ({
       <EmptyStateDescription>
         {t("portfolio.empty.noInstrumentsDescription")}
       </EmptyStateDescription>
-      <EmptyStateActions>
+      <EmptyStateActions className="w-full flex-col sm:w-auto sm:flex-row">
         <Button
-          className="min-h-11 rounded-xl px-5 lg:h-10 lg:min-h-10"
+          className="h-auto min-h-11 w-full rounded-xl px-5 sm:h-auto sm:w-auto lg:h-10 lg:min-h-10"
           onPress={onAddInstrument}
         >
-          <Icon as={Plus} className="size-4 text-primary-foreground" />
+          <Icon
+            as={Plus}
+            aria-hidden={true}
+            className="size-4 text-primary-foreground"
+          />
           <Text>{t("portfolio.empty.addFirstInstrument")}</Text>
         </Button>
+        <ImportBackupButton className="h-auto w-full sm:h-auto sm:w-auto lg:h-10" />
       </EmptyStateActions>
     </EmptyState>
   );
