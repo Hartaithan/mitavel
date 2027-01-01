@@ -24,6 +24,10 @@ import {
   diffDays,
   toMonthKey,
 } from "@/features/projection-engine/utils/calendar-date";
+import {
+  computeEffectiveYield,
+  type EffectiveYieldResult,
+} from "@/features/projection-engine/utils/effective-yield";
 import { computeHorizonSummaryWithModes } from "@/features/read-model/modifiers/horizon-summary";
 
 const EMPTY_MATURITY_EVENTS: readonly MaturityEventRow[] = [];
@@ -118,8 +122,24 @@ export const hasUrgentMaturityIndicator = (
   bellEvents: readonly MaturityEventRow[],
 ): boolean => summary.idleCapital > 0 || bellEvents.length > 0;
 
-const getOpeningCapital = (summary: PortfolioSummaryReadModel): number =>
-  summary.totalActiveCapital + summary.idleCapital;
+export const getPortfolioTotalCapital = (
+  summary: PortfolioSummaryReadModel,
+): number => summary.totalActiveCapital + summary.idleCapital;
+
+export const hasActivePortfolioCapital = (
+  summary: PortfolioSummaryReadModel,
+): boolean =>
+  summary.totalActiveCapital > 0 && summary.perCurrencyRates.length > 0;
+
+// single source of truth for overview effective yield defaults until tax/inflation modes land
+export const computeOverviewEffectiveYield = (
+  summary: PortfolioSummaryReadModel,
+): EffectiveYieldResult =>
+  computeEffectiveYield({
+    nominalAnnualRate: summary.weightedNominalRate,
+    afterTaxEnabled: false,
+    inflationBasis: "off",
+  });
 
 // return null when invested capital is non-positive to avoid division by zero or NaN
 const computeEarnedPctOnInvested = (
@@ -160,7 +180,7 @@ export const buildCapitalSeries = (
   anchorDate: CalendarDate,
   maturityEventsByMonth: ReadonlyMap<number, readonly MaturityEventRow[]>,
 ): readonly ProjectionChartPoint[] => {
-  const openingCapital = getOpeningCapital(summary);
+  const openingCapital = getPortfolioTotalCapital(summary);
   const points: ProjectionChartPoint[] = [
     createChartPoint({
       index: 0,
@@ -227,7 +247,7 @@ export const buildHorizonSummary = (
   rows: readonly ForecastSeriesRow[],
   anchorDate: CalendarDate,
 ): ProjectionHorizonSummaryData => {
-  const openingCapitalDisplay = getOpeningCapital(summary);
+  const openingCapitalDisplay = getPortfolioTotalCapital(summary);
 
   if (rows.length === 0) {
     return {

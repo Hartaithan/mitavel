@@ -13,8 +13,8 @@
 
 ## 3. Header Actions, Hero KPIs & Effective Yield Sheet
 
-- [ ] 3.1 Implement `OverviewHeaderActions`, `ForecastBackdrop`, and `OverviewHeroBalance` under `src/features/overview/components/` (`router.push("/portfolio")`, `router.push("/maturities")`, >=44px touch targets below `1024px`, urgent bell dot, `useThemeColor` + `toSvgId` + percentage `Stop` offsets, `currencyDisplay: "code"` 2-decimal hero balance, and signed monthly income without literal `+` on zero) with co-located tests; verify with `npm run check`.
-- [ ] 3.2 Implement `OverviewEffectiveYieldLine` and `EffectiveYieldSheet` under `src/features/overview/components/` (adaptive mobile/desktop inline yield, `SheetModal` mounted only while open, `computeEffectiveYield` with inactive defaults, generic Fisher note without hardcoded rates, `useCurrencyConverter().convert(...)` per-currency balances, FX context, and zero-active-capital handling) with co-located tests including sheet dismiss/focus behavior and `en`/`ru` localization; verify with `npm run check`.
+- [x] 3.1 Implement `OverviewHeaderActions`, `ForecastBackdrop`, and `OverviewHeroBalance` under `src/features/overview/components/` (`router.push("/portfolio")`, `router.push("/maturities")`, >=44px touch targets below `1024px`, urgent bell dot, `useThemeColor` + `toSvgId` + percentage `Stop` offsets, `currencyDisplay: "code"` 2-decimal hero balance, and signed monthly income without literal `+` on zero) with co-located tests; verify with `npm run check`.
+- [x] 3.2 Implement `OverviewEffectiveYieldLine` and `EffectiveYieldSheet` under `src/features/overview/components/` (adaptive mobile/desktop inline yield, `SheetModal` mounted only while open, `computeEffectiveYield` with inactive defaults, generic Fisher note without hardcoded rates, `useCurrencyConverter().convert(...)` per-currency balances, FX context, and zero-active-capital handling) with co-located tests including sheet dismiss/focus behavior and `en`/`ru` localization; verify with `npm run check`.
 
 ## 4. Interactive D3 + SVG Projection Chart & Horizon Summary
 

@@ -22,6 +22,7 @@ export const createReactNativeSvgMock = () => {
     G: createSvgElement("G"),
     Line: createSvgElement("Line"),
     LinearGradient: createSvgElement("LinearGradient"),
+    Mask: createSvgElement("Mask"),
     Path: createSvgElement("Path"),
     RadialGradient: createSvgElement("RadialGradient"),
     Rect: createSvgElement("Rect"),

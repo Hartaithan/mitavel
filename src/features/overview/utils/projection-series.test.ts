@@ -13,6 +13,9 @@ import {
   buildHorizonSummary,
   buildMonthlySeries,
   computeMaturityQueryEndDate,
+  computeOverviewEffectiveYield,
+  getPortfolioTotalCapital,
+  hasActivePortfolioCapital,
   hasUrgentMaturityIndicator,
   isUrgentMaturityOutcome,
   splitMaturityEvents,
@@ -519,6 +522,51 @@ describe("buildHorizonSummary", () => {
       earnedPctOnInvested: 0,
       endingIdleCapitalDisplay: 50_000,
       hasIdleCapitalWarning: true,
+    });
+  });
+});
+
+describe("overview summary helpers", () => {
+  it("sums active and idle capital as total portfolio capital", () => {
+    expect(
+      getPortfolioTotalCapital(
+        makeSummary({ totalActiveCapital: 400_000, idleCapital: 50_000 }),
+      ),
+    ).toBe(450_000);
+  });
+
+  it("checks both positive active capital and non-empty per-currency rates", () => {
+    const rate = {
+      currency: "RUB" as const,
+      weightedRate: 0.14,
+      totalBalanceNative: 100_000,
+      activeCapitalShare: 1,
+    };
+
+    expect(
+      hasActivePortfolioCapital(
+        makeSummary({ totalActiveCapital: 100_000, perCurrencyRates: [rate] }),
+      ),
+    ).toBe(true);
+    expect(
+      hasActivePortfolioCapital(
+        makeSummary({ totalActiveCapital: 0, perCurrencyRates: [rate] }),
+      ),
+    ).toBe(false);
+    expect(
+      hasActivePortfolioCapital(
+        makeSummary({ totalActiveCapital: 100_000, perCurrencyRates: [] }),
+      ),
+    ).toBe(false);
+  });
+
+  it("computes effective yield with inactive tax and inflation defaults", () => {
+    expect(
+      computeOverviewEffectiveYield(makeSummary({ weightedNominalRate: 0.15 })),
+    ).toEqual({
+      nominalAnnualRate: 0.15,
+      afterTaxAnnualRate: 0.15,
+      realAnnualRate: 0.15,
     });
   });
 });
