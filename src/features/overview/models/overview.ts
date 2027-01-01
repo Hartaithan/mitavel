@@ -1,4 +1,5 @@
 import type {
+  ForecastSeriesRow,
   MaturityEventRow,
   PortfolioSummaryReadModel,
 } from "@/database/models/repository";
@@ -112,12 +113,6 @@ export interface ProjectionBubblePosition {
   readonly anchorX: number;
 }
 
-export interface ProjectionScrubState {
-  readonly horizonMonths: number;
-  readonly chartMetric: ProjectionMetric;
-  readonly index: number;
-}
-
 export type ScrubberStepDirection = "increment" | "decrement";
 
 export interface ProjectionChartScrubberProps {
@@ -138,19 +133,25 @@ export interface OverviewMaturitiesState {
 
 export interface OverviewForecastLoadingState {
   readonly kind: "loading";
+  readonly hasUrgentMaturity: boolean;
 }
 
 export interface OverviewForecastErrorState {
   readonly kind: "error";
+  readonly hasUrgentMaturity: boolean;
 }
 
 export interface OverviewForecastReadyState {
   readonly kind: "ready";
+  readonly hasUrgentMaturity: boolean;
   readonly anchorDate: CalendarDate;
   readonly horizonMonths: number;
   readonly summary: PortfolioSummaryReadModel;
-  readonly endMonthKey: string;
-  readonly points: readonly ProjectionChartPoint[];
+  readonly forecastRows: readonly ForecastSeriesRow[];
+  readonly maturityEventsByMonth: ReadonlyMap<
+    number,
+    readonly MaturityEventRow[]
+  >;
   readonly horizonSummary: ProjectionHorizonSummaryData;
   readonly isStaleError: boolean;
 }

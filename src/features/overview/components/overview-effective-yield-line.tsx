@@ -1,4 +1,5 @@
 import type { PortfolioSummaryReadModel } from "@/database/models/repository";
+import { EffectiveYieldSheet } from "@/features/overview/components/effective-yield-sheet";
 import { formatPerCurrencyRatesInline } from "@/features/overview/utils/overview-format";
 import {
   computeOverviewEffectiveYield,
@@ -11,25 +12,25 @@ import { Text } from "@/ui/text";
 import { cn } from "@/utils/styles";
 import { Info } from "lucide-react-native";
 import type { FC, PropsWithChildren } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, type PressableProps, View } from "react-native";
 
-interface YieldTriggerButtonProps extends PropsWithChildren {
-  readonly onPress: () => void;
+interface YieldTriggerButtonProps
+  extends Omit<PressableProps, "children">, PropsWithChildren {
   readonly label: string;
   readonly className?: string;
 }
 
 const YieldTriggerButton: FC<YieldTriggerButtonProps> = ({
-  onPress,
   label,
   className,
   children,
+  ...pressableProps
 }) => (
   <Pressable
     testID="effective-yield-trigger"
     accessibilityRole="button"
     accessibilityLabel={label}
-    onPress={onPress}
+    {...pressableProps}
     className={cn(
       "rounded-md active:opacity-75 web:cursor-pointer web:transition-colors web:outline-none web:focus-visible:ring-2 web:focus-visible:ring-ring web:motion-reduce:transition-none",
       className,
@@ -41,12 +42,11 @@ const YieldTriggerButton: FC<YieldTriggerButtonProps> = ({
 
 interface OverviewEffectiveYieldLineProps {
   readonly summary: PortfolioSummaryReadModel;
-  readonly onOpenSheet: () => void;
 }
 
 export const OverviewEffectiveYieldLine: FC<
   OverviewEffectiveYieldLineProps
-> = ({ summary, onOpenSheet }) => {
+> = ({ summary }) => {
   const i18n = useI18n();
   const { t, formatters } = i18n;
   const { isDesktop } = useViewportLayout();
@@ -71,25 +71,26 @@ export const OverviewEffectiveYieldLine: FC<
 
   if (!isDesktop) {
     return (
-      <YieldTriggerButton
-        onPress={onOpenSheet}
-        label={openBreakdownLabel}
-        className="min-h-11 flex-row flex-wrap items-center gap-1.5 py-1"
-      >
-        <Text className="font-figure text-[13px] text-foreground tabular-nums">
-          {nominalLabel}
-        </Text>
-        {hasCurrencyRates && (
-          <Text className="text-xs text-muted-foreground tabular-nums">
-            {`(${currencyRatesText})`}
+      <EffectiveYieldSheet summary={summary}>
+        <YieldTriggerButton
+          label={openBreakdownLabel}
+          className="min-h-11 flex-row flex-wrap items-center gap-1.5 py-1"
+        >
+          <Text className="font-figure text-[13px] text-foreground tabular-nums">
+            {nominalLabel}
           </Text>
-        )}
-        <Icon
-          as={Info}
-          aria-hidden={true}
-          className="size-3.5 shrink-0 text-muted-foreground"
-        />
-      </YieldTriggerButton>
+          {hasCurrencyRates && (
+            <Text className="text-xs text-muted-foreground tabular-nums">
+              {`(${currencyRatesText})`}
+            </Text>
+          )}
+          <Icon
+            as={Info}
+            aria-hidden={true}
+            className="size-3.5 shrink-0 text-muted-foreground"
+          />
+        </YieldTriggerButton>
+      </EffectiveYieldSheet>
     );
   }
 
@@ -98,22 +99,23 @@ export const OverviewEffectiveYieldLine: FC<
       <Text className="font-figure text-[13px] text-foreground-secondary tabular-nums">
         {nominalLabel}
       </Text>
-      <YieldTriggerButton
-        onPress={onOpenSheet}
-        label={openBreakdownLabel}
-        className="group min-h-8 min-w-8 flex-row items-center justify-center gap-1 px-1"
-      >
-        {hasCurrencyRates && (
-          <Text className="text-[13px] text-foreground-secondary tabular-nums web:group-hover:text-ring">
-            {currencyRatesText}
-          </Text>
-        )}
-        <Icon
-          as={Info}
-          aria-hidden={true}
-          className="size-3.5 shrink-0 text-foreground-secondary web:group-hover:text-ring"
-        />
-      </YieldTriggerButton>
+      <EffectiveYieldSheet summary={summary}>
+        <YieldTriggerButton
+          label={openBreakdownLabel}
+          className="group min-h-8 min-w-8 flex-row items-center justify-center gap-1 px-1"
+        >
+          {hasCurrencyRates && (
+            <Text className="text-[13px] text-foreground-secondary tabular-nums web:group-hover:text-ring">
+              {currencyRatesText}
+            </Text>
+          )}
+          <Icon
+            as={Info}
+            aria-hidden={true}
+            className="size-3.5 shrink-0 text-foreground-secondary web:group-hover:text-ring"
+          />
+        </YieldTriggerButton>
+      </EffectiveYieldSheet>
     </View>
   );
 };

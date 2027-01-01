@@ -5,8 +5,7 @@ import { OverviewEffectiveYieldLine } from "@/features/overview/components/overv
 import { usePortfolioStore } from "@/store/portfolio";
 import { useSettingsStore } from "@/store/settings";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { useState, type FC } from "react";
-import { View } from "react-native";
+import { Pressable } from "react-native";
 
 let mockWindowDimensions = createWindowSize({ width: 390 });
 
@@ -21,15 +20,35 @@ jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () =>
 jest.mock("@/ui/sheet-modal", () => {
   const React = jest.requireActual<typeof import("react")>("react");
   const {
-    Pressable,
+    Pressable: RNPressable,
     Text,
     View: RNView,
   } = jest.requireActual<typeof import("react-native")>("react-native");
 
-  const CloseContext = React.createContext<(() => void) | undefined>(undefined);
+  interface MockSheetContextValue {
+    readonly open: boolean;
+    readonly setOpen: (open: boolean) => void;
+  }
+
+  const SheetContext = React.createContext<MockSheetContextValue>({
+    open: false,
+    setOpen: () => undefined,
+  });
 
   interface MockSheetModalProps {
+    readonly open?: boolean;
+    readonly defaultOpen?: boolean;
     readonly onOpenChange?: (open: boolean) => void;
+    readonly children?: React.ReactNode;
+  }
+
+  interface MockTriggerChildProps {
+    readonly onPress?: (event: unknown) => void;
+  }
+
+  interface MockTriggerProps {
+    readonly asChild?: boolean;
+    readonly onPress?: (event: unknown) => void;
     readonly children?: React.ReactNode;
   }
 
@@ -43,16 +62,59 @@ jest.mock("@/ui/sheet-modal", () => {
   }
 
   return {
-    SheetModal: ({ onOpenChange, children }: MockSheetModalProps) => (
-      <CloseContext.Provider value={() => onOpenChange?.(false)}>
-        <RNView>{children}</RNView>
-      </CloseContext.Provider>
-    ),
-    SheetModalContent: ({ children, className }: MockChildrenProps) => (
-      <RNView testID="sheet-modal-content" className={className}>
-        {children}
-      </RNView>
-    ),
+    SheetModal: ({
+      open: controlledOpen,
+      defaultOpen = false,
+      onOpenChange,
+      children,
+    }: MockSheetModalProps) => {
+      const [uncontrolledOpen, setUncontrolledOpen] =
+        React.useState(defaultOpen);
+      const isControlled = controlledOpen !== undefined;
+      const open = isControlled ? controlledOpen : uncontrolledOpen;
+      const setOpen = (nextOpen: boolean): void => {
+        if (!isControlled) setUncontrolledOpen(nextOpen);
+        onOpenChange?.(nextOpen);
+      };
+
+      return (
+        <SheetContext.Provider value={{ open, setOpen }}>
+          <RNView>{children}</RNView>
+        </SheetContext.Provider>
+      );
+    },
+    SheetModalTrigger: ({ asChild, onPress, children }: MockTriggerProps) => {
+      const { setOpen } = React.useContext(SheetContext);
+      if (asChild && React.isValidElement<MockTriggerChildProps>(children)) {
+        const childOnPress = children.props.onPress;
+        return React.cloneElement(children, {
+          onPress: (ev: unknown) => {
+            setOpen(true);
+            childOnPress?.(ev);
+            onPress?.(ev);
+          },
+        });
+      }
+      return (
+        <RNPressable
+          onPress={(ev: unknown) => {
+            setOpen(true);
+            onPress?.(ev);
+          }}
+        >
+          {children}
+        </RNPressable>
+      );
+    },
+    SheetModalContent: ({ children, className }: MockChildrenProps) => {
+      const { open } = React.useContext(SheetContext);
+      if (!open) return null;
+      return (
+        <RNView testID="sheet-modal-content" className={className}>
+          {children}
+        </RNView>
+      );
+    },
     SheetModalHeader: ({ children }: MockChildrenProps) => (
       <RNView>{children}</RNView>
     ),
@@ -63,12 +125,12 @@ jest.mock("@/ui/sheet-modal", () => {
       <Text>{children}</Text>
     ),
     SheetModalClose: ({ accessibilityLabel }: MockCloseProps) => {
-      const close = React.useContext(CloseContext);
+      const { setOpen } = React.useContext(SheetContext);
       return (
-        <Pressable
+        <RNPressable
           testID="sheet-modal-close"
           accessibilityLabel={accessibilityLabel}
-          onPress={() => close?.()}
+          onPress={() => setOpen(false)}
         />
       );
     },
@@ -171,28 +233,15 @@ const SUMMARY_ZERO: PortfolioSummaryReadModel = {
   perCurrencyRates: [],
 };
 
-interface InteractiveOverviewHarnessProps {
-  readonly summary: PortfolioSummaryReadModel;
-}
-
-const InteractiveOverviewHarness: FC<InteractiveOverviewHarnessProps> = ({
-  summary,
-}) => {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <View>
-      <OverviewEffectiveYieldLine
-        summary={summary}
-        onOpenSheet={() => setOpen(true)}
-      />
-      <EffectiveYieldSheet
-        open={open}
-        onOpenChange={setOpen}
-        summary={summary}
-      />
-    </View>
+const renderAndOpenSheet = async (
+  summary: PortfolioSummaryReadModel,
+): Promise<void> => {
+  await render(
+    <EffectiveYieldSheet summary={summary}>
+      <Pressable testID="yield-sheet-trigger" />
+    </EffectiveYieldSheet>,
   );
+  await fireEvent.press(screen.getByTestId("yield-sheet-trigger"));
 };
 
 describe("EffectiveYieldSheet", () => {
@@ -213,30 +262,27 @@ describe("EffectiveYieldSheet", () => {
     });
   });
 
-  it("does not render sheet body when open is false", async () => {
+  it("does not mount sheet content until triggered and applies desktop width class when open", async () => {
     await render(
-      <EffectiveYieldSheet
-        open={false}
-        onOpenChange={jest.fn()}
-        summary={SUMMARY_RUB}
-      />,
+      <EffectiveYieldSheet summary={SUMMARY_RUB}>
+        <Pressable testID="yield-sheet-trigger" />
+      </EffectiveYieldSheet>,
     );
+
+    expect(screen.queryByTestId("sheet-modal-content")).toBeNull();
+    expect(screen.queryByText("Effective Portfolio Yield")).toBeNull();
+    expect(screen.queryByText("Weighted nominal yield")).toBeNull();
+
+    await fireEvent.press(screen.getByTestId("yield-sheet-trigger"));
 
     const content = screen.getByTestId("sheet-modal-content");
     expect(content.props.className).toContain("lg:max-w-md");
     expect(content.props.className).not.toContain("sm:max-w-md");
-    expect(screen.queryByText("Effective Portfolio Yield")).toBeNull();
-    expect(screen.queryByText("Weighted nominal yield")).toBeNull();
+    expect(screen.getByText("Effective Portfolio Yield")).toBeTruthy();
   });
 
   it("renders Fisher breakdown, generic Fisher note, converted per-currency balances and RUB FX context", async () => {
-    await render(
-      <EffectiveYieldSheet
-        open
-        onOpenChange={jest.fn()}
-        summary={SUMMARY_RUB}
-      />,
-    );
+    await renderAndOpenSheet(SUMMARY_RUB);
 
     expect(screen.getByText("Effective Portfolio Yield")).toBeTruthy();
     expect(
@@ -266,13 +312,7 @@ describe("EffectiveYieldSheet", () => {
   });
 
   it("formats FX context and converted balances for USD display currency", async () => {
-    await render(
-      <EffectiveYieldSheet
-        open
-        onOpenChange={jest.fn()}
-        summary={SUMMARY_USD}
-      />,
-    );
+    await renderAndOpenSheet(SUMMARY_USD);
 
     expect(
       screen.getByText("Weighted by active balance · 1 RUB = 0.0111 USD"),
@@ -282,13 +322,7 @@ describe("EffectiveYieldSheet", () => {
   });
 
   it("omits FX pairs in subtitle for a single-currency active portfolio", async () => {
-    await render(
-      <EffectiveYieldSheet
-        open
-        onOpenChange={jest.fn()}
-        summary={SUMMARY_SINGLE_RUB}
-      />,
-    );
+    await renderAndOpenSheet(SUMMARY_SINGLE_RUB);
 
     expect(screen.getByText("Weighted by active balance")).toBeTruthy();
     expect(screen.queryByText(/1 USD =|1 RUB =/)).toBeNull();
@@ -298,13 +332,7 @@ describe("EffectiveYieldSheet", () => {
   });
 
   it("updates FX context and converted balances when manual FX rate changes", async () => {
-    await render(
-      <EffectiveYieldSheet
-        open
-        onOpenChange={jest.fn()}
-        summary={SUMMARY_RUB}
-      />,
-    );
+    await renderAndOpenSheet(SUMMARY_RUB);
 
     expect(
       screen.getByText("Weighted by active balance · 1 USD = 90 RUB"),
@@ -322,13 +350,7 @@ describe("EffectiveYieldSheet", () => {
   });
 
   it("handles zero active capital without division by zero or currency rows", async () => {
-    await render(
-      <EffectiveYieldSheet
-        open
-        onOpenChange={jest.fn()}
-        summary={SUMMARY_ZERO}
-      />,
-    );
+    await renderAndOpenSheet(SUMMARY_ZERO);
 
     expect(screen.getAllByText("0.00% p.a.")).toHaveLength(3);
     expect(screen.getByText("Weighted by active balance")).toBeTruthy();
@@ -341,7 +363,7 @@ describe("EffectiveYieldSheet", () => {
   it("opens from OverviewEffectiveYieldLine and dismisses cleanly without mutating workingDraft", async () => {
     const initialDraft = usePortfolioStore.getState().workingDraft;
 
-    await render(<InteractiveOverviewHarness summary={SUMMARY_RUB} />);
+    await render(<OverviewEffectiveYieldLine summary={SUMMARY_RUB} />);
 
     expect(screen.queryByText("Effective Portfolio Yield")).toBeNull();
 
@@ -355,13 +377,7 @@ describe("EffectiveYieldSheet", () => {
   });
 
   it("localizes sheet content in en and ru", async () => {
-    await render(
-      <EffectiveYieldSheet
-        open
-        onOpenChange={jest.fn()}
-        summary={SUMMARY_RUB}
-      />,
-    );
+    await renderAndOpenSheet(SUMMARY_RUB);
 
     expect(screen.getByText("Effective Portfolio Yield")).toBeTruthy();
     expect(screen.getByText("After-tax (off)")).toBeTruthy();

@@ -3,6 +3,8 @@ import {
   formatCompactChartAmount,
   formatHorizonLabel,
   formatMonthKeyLabel,
+  normalizeDisplayedZero,
+  resolveSignedToneClass,
 } from "@/features/overview/utils/overview-format";
 import { useI18n } from "@/i18n/hooks";
 import type { CurrencyCode } from "@/models/currency";
@@ -16,12 +18,6 @@ import { Text } from "@/ui/text";
 import { cn } from "@/utils/styles";
 import type { FC } from "react";
 import { View } from "react-native";
-
-const resolveEarnedToneClass = (amount: number): string => {
-  if (amount > 0) return "text-positive";
-  if (amount < 0) return "text-negative";
-  return "text-foreground-secondary";
-};
 
 interface ProjectionHorizonSummaryProps {
   readonly summary: ProjectionHorizonSummaryData;
@@ -41,17 +37,17 @@ export const ProjectionHorizonSummary: FC<ProjectionHorizonSummaryProps> = ({
     displayCurrency,
     { maximumFractionDigits: 0 },
   );
-  const displayedEarned =
-    Math.abs(summary.earnedInterestDisplay) < 0.5
-      ? 0
-      : summary.earnedInterestDisplay;
+  const displayedEarned = normalizeDisplayedZero(summary.earnedInterestDisplay);
   const earnedCompactText = formatCompactChartAmount(
     i18n,
     displayedEarned,
     1,
     true,
   );
-  const earnedToneClass = resolveEarnedToneClass(displayedEarned);
+  const earnedToneClass = resolveSignedToneClass(
+    displayedEarned,
+    "text-foreground-secondary",
+  );
   const investedCapitalText = formatters.formatCurrency(
     summary.investedCapitalDisplay,
     displayCurrency,

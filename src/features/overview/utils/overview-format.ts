@@ -32,6 +32,20 @@ const formatMaturityEvent = (i18n: I18n, event: MaturityEventRow): string =>
     name: event.instrumentName,
   });
 
+export const normalizeDisplayedZero = (
+  amount: number,
+  threshold = 0.5,
+): number => (Math.abs(amount) < threshold ? 0 : amount);
+
+export const resolveSignedToneClass = (
+  amount: number,
+  neutralClass: string,
+): string => {
+  if (amount > 0) return "text-positive";
+  if (amount < 0) return "text-negative";
+  return neutralClass;
+};
+
 // append day 01 so YYYY-MM month keys pass strict ISO calendar date validation
 export const formatMonthKeyLabel = (i18n: I18n, monthKey: string): string =>
   i18n.formatters.formatCalendarDate(`${monthKey}-01`, "monthYear");
@@ -175,7 +189,7 @@ export const formatScrubberValueText = (
 ): string => {
   const date = formatMonthKeyLabel(i18n, point.monthKey);
   const value = i18n.formatters.formatCurrency(
-    point.primaryValue,
+    normalizeDisplayedZero(point.primaryValue),
     displayCurrency,
     { maximumFractionDigits: 0 },
   );

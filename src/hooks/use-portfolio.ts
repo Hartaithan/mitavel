@@ -27,6 +27,9 @@ export const useSavedBaseline = (): PortfolioSnapshot =>
 export const useInstruments = (): readonly ProjectionInstrument[] =>
   usePortfolioStore((state) => state.workingDraft.instruments);
 
+export const useInstrumentCount = (): number =>
+  usePortfolioStore((state) => state.workingDraft.instruments.length);
+
 export const useCashFlowRules = (): readonly CashFlowRule[] =>
   usePortfolioStore((state) => state.workingDraft.cashFlowRules);
 

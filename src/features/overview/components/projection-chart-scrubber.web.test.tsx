@@ -13,6 +13,7 @@ interface ScrubberInputProps {
   readonly max?: number;
   readonly step?: number;
   readonly value?: number;
+  readonly disabled?: boolean;
   readonly className?: string;
   readonly style?: Readonly<Record<string, ScrubberStyleValue>>;
   readonly "aria-label"?: string;
@@ -62,6 +63,7 @@ describe("ProjectionChartScrubber (web)", () => {
     expect(input.props.max).toBe(4);
     expect(input.props.step).toBe(1);
     expect(input.props.value).toBe(2);
+    expect(input.props.disabled).toBe(false);
     expect(input.props["aria-label"]).toBe("Forecast scrubber");
     expect(input.props["aria-valuetext"]).toBe("Mar 2026: $12,000");
     expect(input.props["aria-describedby"]).toBe("chart-summary-id");
@@ -134,6 +136,8 @@ describe("ProjectionChartScrubber (web)", () => {
     expect(input.props.min).toBe(0);
     expect(input.props.max).toBe(0);
     expect(input.props.value).toBe(0);
+    expect(input.props.disabled).toBe(true);
+    expect(String(input.props.className)).toContain("disabled:cursor-default");
 
     await fireEvent(input as never, "change", {
       currentTarget: { value: "1" },

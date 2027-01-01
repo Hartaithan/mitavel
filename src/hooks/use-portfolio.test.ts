@@ -5,6 +5,7 @@ import {
   useClearPortfolioRecoveryStatus,
   useDraftActions,
   useHorizonMonths,
+  useInstrumentCount,
   useInstrumentDraftStatus,
   useInstruments,
   useIsPortfolioDirty,
@@ -308,6 +309,46 @@ describe("usePortfolio hooks", () => {
       draftActions.getValue().revertDraftToBaseline();
     });
     expect(ruleStatus.getValue()).toBe("unchanged");
+
+    flushPortfolioPersistence();
+  });
+
+  it("tracks primitive instrument count without re-rendering on non-count edits", async () => {
+    const today =
+      usePortfolioStore.getState().workingDraft.calculationAnchorDate;
+    const count = await renderHookWithCount(useInstrumentCount);
+    const portfolioActions = await renderHookWithCount(usePortfolioActions);
+
+    expect(count.getValue()).toBe(0);
+    expect(count.getRenderCount()).toBe(1);
+
+    const deposit = createTermDeposit({
+      id: "dep-1",
+      startDate: today,
+      balanceAnchorDate: today,
+      maturityDate: "2028-01-01",
+    });
+
+    await act(() => {
+      portfolioActions.getValue().addInstrument(deposit);
+    });
+    expect(count.getValue()).toBe(1);
+    expect(count.getRenderCount()).toBe(2);
+
+    await act(() => {
+      portfolioActions
+        .getValue()
+        .overrideInstrumentBalance("dep-1", 400_000, today);
+      portfolioActions.getValue().setHorizonMonths(36);
+    });
+    expect(count.getValue()).toBe(1);
+    expect(count.getRenderCount()).toBe(2);
+
+    await act(() => {
+      portfolioActions.getValue().removeInstrument("dep-1");
+    });
+    expect(count.getValue()).toBe(0);
+    expect(count.getRenderCount()).toBe(3);
 
     flushPortfolioPersistence();
   });

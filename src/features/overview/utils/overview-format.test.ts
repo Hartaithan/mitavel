@@ -14,6 +14,8 @@ import {
   formatPointComparisonText,
   formatPointEventSummary,
   formatScrubberValueText,
+  normalizeDisplayedZero,
+  resolveSignedToneClass,
 } from "@/features/overview/utils/overview-format";
 import { getI18n } from "@/i18n/i18n";
 import type { CurrencyCode } from "@/models/currency";
@@ -291,6 +293,44 @@ describe("formatScrubberValueText", () => {
     });
     expect(formatScrubberValueText(ru, point, "RUB")).toBe(
       `${ruDate}, ${ruVal}`,
+    );
+  });
+
+  it("normalizes near-zero negative primaryValue to unsigned zero", () => {
+    const nearZero = makePoint({ monthKey: "2027-06", primaryValue: -0.2 });
+    const enDate = formatMonthKeyLabel(en, "2027-06");
+    const enZero = en.formatters.formatCurrency(0, "USD", {
+      maximumFractionDigits: 0,
+    });
+    expect(formatScrubberValueText(en, nearZero, "USD")).toBe(
+      `${enDate}, ${enZero}`,
+    );
+  });
+});
+
+describe("normalizeDisplayedZero and resolveSignedToneClass", () => {
+  it("normalizes values strictly inside the threshold to unsigned 0", () => {
+    expect(Object.is(normalizeDisplayedZero(-0.49), 0)).toBe(true);
+    expect(Object.is(normalizeDisplayedZero(-0), 0)).toBe(true);
+    expect(Object.is(normalizeDisplayedZero(0.49), 0)).toBe(true);
+    expect(normalizeDisplayedZero(0.5)).toBe(0.5);
+    expect(normalizeDisplayedZero(-0.5)).toBe(-0.5);
+    expect(normalizeDisplayedZero(0.05, 0.1)).toBe(0);
+    expect(normalizeDisplayedZero(0.1, 0.1)).toBe(0.1);
+  });
+
+  it("maps positive, negative, and zero values to tone classes", () => {
+    expect(resolveSignedToneClass(10, "text-muted-foreground")).toBe(
+      "text-positive",
+    );
+    expect(resolveSignedToneClass(-10, "text-muted-foreground")).toBe(
+      "text-negative",
+    );
+    expect(resolveSignedToneClass(0, "text-muted-foreground")).toBe(
+      "text-muted-foreground",
+    );
+    expect(resolveSignedToneClass(0, "text-foreground-secondary")).toBe(
+      "text-foreground-secondary",
     );
   });
 });

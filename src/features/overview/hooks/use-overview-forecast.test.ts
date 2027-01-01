@@ -101,11 +101,13 @@ const MATURITY_EVENT: MaturityEventRow = {
 
 const setupMocks = (options?: {
   readonly status?: ReadModelStatus;
+  readonly horizonMonths?: number;
   readonly summary?: MockQueryState<PortfolioSummaryReadModel>;
   readonly forecast?: MockQueryState<ForecastSeriesReadModel>;
+  readonly hasUrgentMaturity?: boolean;
 }): void => {
   mockUseCalculationAnchorDate.mockReturnValue("2026-02-01" as CalendarDate);
-  mockUseHorizonMonths.mockReturnValue(2);
+  mockUseHorizonMonths.mockReturnValue(options?.horizonMonths ?? 2);
   mockUseReadModelStatus.mockReturnValue(options?.status ?? "ready");
   mockUsePortfolioSummary.mockReturnValue(
     (options?.summary ?? makeQuery(SUMMARY_FIXTURE)) as never,
@@ -115,7 +117,7 @@ const setupMocks = (options?: {
   );
   mockUseOverviewMaturities.mockReturnValue({
     byMonth: new Map([[1, [MATURITY_EVENT]]]),
-    hasUrgentMaturity: true,
+    hasUrgentMaturity: options?.hasUrgentMaturity ?? true,
   });
 };
 
@@ -124,90 +126,115 @@ describe("useOverviewForecast", () => {
     jest.clearAllMocks();
   });
 
-  it("builds only the requested series (capital vs monthly accrued/paid) and attaches maturity events", async () => {
+  it("returns aligned forecast rows, maturity map, horizon summary, and urgent maturity flag", async () => {
     setupMocks();
 
-    const capital = await renderHook(() =>
-      useOverviewForecast("capital", "accrued"),
-    );
-    expect(capital.result.current.kind).toBe("ready");
-    if (capital.result.current.kind !== "ready") return;
-    expect(capital.result.current.points).toHaveLength(3);
-    expect(capital.result.current.points[1].maturityEvents).toEqual([
+    const { result } = await renderHook(() => useOverviewForecast());
+    expect(result.current.kind).toBe("ready");
+    if (result.current.kind !== "ready") return;
+    expect(result.current.hasUrgentMaturity).toBe(true);
+    expect(result.current.forecastRows).toBe(FORECAST_ROWS);
+    expect(result.current.maturityEventsByMonth.get(1)).toEqual([
       MATURITY_EVENT,
     ]);
-    expect(capital.result.current.endMonthKey).toBe("2026-04");
-    expect(capital.result.current.horizonSummary.earnedInterestDisplay).toBe(
-      25_000,
-    );
-    expect(capital.result.current.isStaleError).toBe(false);
-
-    const monthlyPaid = await renderHook(() =>
-      useOverviewForecast("monthly", "paid"),
-    );
-    expect(monthlyPaid.result.current.kind).toBe("ready");
-    if (monthlyPaid.result.current.kind !== "ready") return;
-    expect(monthlyPaid.result.current.points).toHaveLength(2);
-    expect(monthlyPaid.result.current.points[0].primaryValue).toBe(0);
-    expect(monthlyPaid.result.current.points[0].comparisonValue).toBe(12_500);
-    expect(monthlyPaid.result.current.points[1].primaryValue).toBe(25_000);
+    expect(result.current.horizonSummary.endMonthKey).toBe("2026-04");
+    expect(result.current.horizonSummary.earnedInterestDisplay).toBe(25_000);
+    expect(result.current.isStaleError).toBe(false);
+    expect(mockUseOverviewMaturities).toHaveBeenCalledWith(SUMMARY_FIXTURE, 2);
   });
 
-  it("returns error immediately when readModelStatus is error", async () => {
-    setupMocks({ status: "error" });
+  it("passes placeholder forecast row count as chartHorizonMonths when horizon shrinks", async () => {
+    const summaryWithIdle = { ...SUMMARY_FIXTURE, idleCapital: 50_000 };
+    setupMocks({
+      horizonMonths: 1,
+      summary: makeQuery(summaryWithIdle),
+      forecast: makeQuery(FORECAST_FIXTURE),
+    });
 
-    const { result } = await renderHook(() =>
-      useOverviewForecast("capital", "accrued"),
-    );
+    const { result } = await renderHook(() => useOverviewForecast());
 
-    expect(result.current).toEqual({ kind: "error" });
+    expect(result.current.kind).toBe("ready");
+    expect(mockUseOverviewMaturities).toHaveBeenCalledWith(summaryWithIdle, 2);
   });
 
-  it("returns loading while initial core queries are pending without data", async () => {
+  it("returns loading when summary and forecast display currencies temporarily mismatch", async () => {
+    setupMocks({
+      summary: makeQuery({ ...SUMMARY_FIXTURE, displayCurrency: "USD" }),
+      forecast: makeQuery({ ...FORECAST_FIXTURE, displayCurrency: "RUB" }),
+      hasUrgentMaturity: true,
+    });
+
+    const { result } = await renderHook(() => useOverviewForecast());
+
+    expect(result.current).toEqual({
+      kind: "loading",
+      hasUrgentMaturity: true,
+    });
+  });
+
+  it("returns error immediately when readModelStatus is error while preserving hasUrgentMaturity", async () => {
+    setupMocks({ status: "error", hasUrgentMaturity: true });
+
+    const { result } = await renderHook(() => useOverviewForecast());
+
+    expect(result.current).toEqual({
+      kind: "error",
+      hasUrgentMaturity: true,
+    });
+  });
+
+  it("returns loading while initial core queries are pending without data and preserves hasUrgentMaturity", async () => {
     setupMocks({
       summary: makeQuery<PortfolioSummaryReadModel>(undefined),
       forecast: makeQuery<ForecastSeriesReadModel>(undefined),
+      hasUrgentMaturity: false,
     });
 
-    const { result } = await renderHook(() =>
-      useOverviewForecast("capital", "accrued"),
-    );
+    const { result } = await renderHook(() => useOverviewForecast());
 
-    expect(result.current).toEqual({ kind: "loading" });
+    expect(result.current).toEqual({
+      kind: "loading",
+      hasUrgentMaturity: false,
+    });
+    expect(mockUseOverviewMaturities).toHaveBeenCalledWith(undefined, 2);
   });
 
   it("returns error when core queries fail without cached data or forecast rows are empty", async () => {
     setupMocks({
       summary: makeQuery<PortfolioSummaryReadModel>(undefined, true),
+      hasUrgentMaturity: false,
     });
-    const failed = await renderHook(() =>
-      useOverviewForecast("capital", "accrued"),
-    );
-    expect(failed.result.current).toEqual({ kind: "error" });
+    const failed = await renderHook(() => useOverviewForecast());
+    expect(failed.result.current).toEqual({
+      kind: "error",
+      hasUrgentMaturity: false,
+    });
 
     setupMocks({
       forecast: makeQuery<ForecastSeriesReadModel>({
         displayCurrency: "RUB",
         rows: [],
       }),
+      hasUrgentMaturity: true,
     });
-    const empty = await renderHook(() =>
-      useOverviewForecast("capital", "accrued"),
-    );
-    expect(empty.result.current).toEqual({ kind: "error" });
+    const empty = await renderHook(() => useOverviewForecast());
+    expect(empty.result.current).toEqual({
+      kind: "error",
+      hasUrgentMaturity: true,
+    });
   });
 
   it("keeps ready state with isStaleError true during refetch errors with cached data", async () => {
     setupMocks({
       forecast: makeQuery(FORECAST_FIXTURE, true),
+      hasUrgentMaturity: false,
     });
 
-    const { result } = await renderHook(() =>
-      useOverviewForecast("capital", "accrued"),
-    );
+    const { result } = await renderHook(() => useOverviewForecast());
 
     expect(result.current.kind).toBe("ready");
     if (result.current.kind !== "ready") return;
     expect(result.current.isStaleError).toBe(true);
+    expect(result.current.hasUrgentMaturity).toBe(false);
   });
 });

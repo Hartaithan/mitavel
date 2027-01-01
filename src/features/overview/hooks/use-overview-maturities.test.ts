@@ -7,7 +7,6 @@ import { useOverviewMaturities } from "@/features/overview/hooks/use-overview-ma
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type { InstrumentId } from "@/features/projection-engine/models/instrument";
 import { useMaturityEvents } from "@/features/read-model/hooks/use-maturity-events";
-import { usePortfolioSummary } from "@/features/read-model/hooks/use-portfolio-summary";
 import {
   useCalculationAnchorDate,
   useHorizonMonths,
@@ -15,11 +14,9 @@ import {
 import { renderHook } from "@testing-library/react-native";
 
 jest.mock("@/features/read-model/hooks/use-maturity-events");
-jest.mock("@/features/read-model/hooks/use-portfolio-summary");
 jest.mock("@/hooks/use-portfolio");
 
 const mockUseMaturityEvents = jest.mocked(useMaturityEvents);
-const mockUsePortfolioSummary = jest.mocked(usePortfolioSummary);
 const mockUseCalculationAnchorDate = jest.mocked(useCalculationAnchorDate);
 const mockUseHorizonMonths = jest.mocked(useHorizonMonths);
 
@@ -55,10 +52,6 @@ describe("useOverviewMaturities", () => {
     jest.clearAllMocks();
     mockUseCalculationAnchorDate.mockReturnValue("2026-02-01" as CalendarDate);
     mockUseHorizonMonths.mockReturnValue(1);
-    mockUsePortfolioSummary.mockReturnValue({
-      data: makeSummary(0),
-      isError: false,
-    } as never);
   });
 
   it("extends February 1-month query to 30 days, groups chart events by month, and flags urgent maturities", async () => {
@@ -88,17 +81,36 @@ describe("useOverviewMaturities", () => {
     expect(result.current.byMonth.has(2)).toBe(false);
   });
 
-  it("flags urgent bell when idleCapital is positive even without urgent maturity events", async () => {
-    mockUsePortfolioSummary.mockReturnValue({
-      data: makeSummary(50_000),
+  it("uses chartHorizonMonths override to preserve events matching placeholder forecast rows", async () => {
+    mockUseHorizonMonths.mockReturnValue(12);
+    const lateEvent = makeEvent({
+      id: 3,
+      date: "2027-05-15" as CalendarDate,
+      monthIndex: 15,
+      actionKind: "rollover",
+    });
+    mockUseMaturityEvents.mockReturnValue({
+      data: { displayCurrency: "RUB", rows: [lateEvent] },
       isError: false,
     } as never);
+
+    const { result } = await renderHook(() =>
+      useOverviewMaturities(makeSummary(0), 18),
+    );
+
+    expect(result.current.byMonth.get(15)).toEqual([lateEvent]);
+    expect(result.current.hasUrgentMaturity).toBe(false);
+  });
+
+  it("flags urgent bell when idleCapital is positive even without urgent maturity events", async () => {
     mockUseMaturityEvents.mockReturnValue({
       data: { displayCurrency: "RUB", rows: [] },
       isError: false,
     } as never);
 
-    const { result } = await renderHook(() => useOverviewMaturities());
+    const { result } = await renderHook(() =>
+      useOverviewMaturities(makeSummary(50_000)),
+    );
 
     expect(result.current.hasUrgentMaturity).toBe(true);
     expect(result.current.byMonth.size).toBe(0);

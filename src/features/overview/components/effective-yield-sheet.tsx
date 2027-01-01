@@ -19,10 +19,11 @@ import {
   SheetModalDescription,
   SheetModalHeader,
   SheetModalTitle,
+  SheetModalTrigger,
 } from "@/ui/sheet-modal";
 import { Text } from "@/ui/text";
 import { cn } from "@/utils/styles";
-import type { FC } from "react";
+import type { FC, PropsWithChildren } from "react";
 import { View } from "react-native";
 
 const formatAnnualRate = (
@@ -169,10 +170,7 @@ const EffectiveYieldSheetBody: FC<EffectiveYieldSheetBodyProps> = ({
             {t("overview.yield.sheetSubtitle")}
           </SheetModalDescription>
         </View>
-        <SheetModalClose
-          aria-label={t("common.close")}
-          accessibilityLabel={t("common.close")}
-        />
+        <SheetModalClose accessibilityLabel={t("common.close")} />
       </SheetModalHeader>
 
       <SheetModalBody contentContainerClassName="gap-5">
@@ -239,20 +237,18 @@ const EffectiveYieldSheetBody: FC<EffectiveYieldSheetBodyProps> = ({
   );
 };
 
-interface EffectiveYieldSheetProps {
-  readonly open: boolean;
-  readonly onOpenChange: (open: boolean) => void;
+interface EffectiveYieldSheetProps extends PropsWithChildren {
   readonly summary: PortfolioSummaryReadModel;
 }
 
 export const EffectiveYieldSheet: FC<EffectiveYieldSheetProps> = ({
-  open,
-  onOpenChange,
   summary,
+  children,
 }) => (
-  <SheetModal open={open} onOpenChange={onOpenChange}>
+  <SheetModal>
+    <SheetModalTrigger asChild>{children}</SheetModalTrigger>
     <SheetModalContent className="lg:max-w-md">
-      {open && <EffectiveYieldSheetBody summary={summary} />}
+      <EffectiveYieldSheetBody summary={summary} />
     </SheetModalContent>
   </SheetModal>
 );

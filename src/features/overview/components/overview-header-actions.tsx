@@ -71,7 +71,7 @@ export const OverviewHeaderActions: FC<OverviewHeaderActionsProps> = ({
           <View
             testID="overview-header-urgent-dot"
             aria-hidden={true}
-            className="absolute top-2 right-2.5 size-2 rounded-full bg-primary"
+            className="absolute top-2 right-2.5 size-2 rounded-full bg-primary lg:top-1.5 lg:right-2"
           />
         )}
       </HeaderIconButton>

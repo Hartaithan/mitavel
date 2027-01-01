@@ -1,16 +1,6 @@
 import { useOverviewMaturities } from "@/features/overview/hooks/use-overview-maturities";
-import type {
-  MonthlyBasis,
-  OverviewForecastErrorState,
-  OverviewForecastLoadingState,
-  OverviewForecastState,
-  ProjectionMetric,
-} from "@/features/overview/models/overview";
-import {
-  buildCapitalSeries,
-  buildHorizonSummary,
-  buildMonthlySeries,
-} from "@/features/overview/utils/projection-series";
+import type { OverviewForecastState } from "@/features/overview/models/overview";
+import { buildHorizonSummary } from "@/features/overview/utils/projection-series";
 import { useForecastSeries } from "@/features/read-model/hooks/use-forecast-series";
 import { usePortfolioSummary } from "@/features/read-model/hooks/use-portfolio-summary";
 import { useReadModelStatus } from "@/features/read-model/hooks/use-read-model-status";
@@ -19,46 +9,51 @@ import {
   useHorizonMonths,
 } from "@/hooks/use-portfolio";
 
-const LOADING_STATE: OverviewForecastLoadingState = { kind: "loading" };
-const ERROR_STATE: OverviewForecastErrorState = { kind: "error" };
-
-// derive the active chart series, horizon summary, and loading/error status for the forecast slice
-export const useOverviewForecast = (
-  metric: ProjectionMetric,
-  monthlyBasis: MonthlyBasis,
-): OverviewForecastState => {
+// derive aligned forecast rows, horizon summary, maturity buckets, and loading/error status
+export const useOverviewForecast = (): OverviewForecastState => {
   const anchorDate = useCalculationAnchorDate();
   const horizonMonths = useHorizonMonths();
   const readModelStatus = useReadModelStatus();
   const summaryQuery = usePortfolioSummary();
   const forecastQuery = useForecastSeries(horizonMonths);
-  const { byMonth } = useOverviewMaturities();
+  const summary = summaryQuery.data;
+  const forecastData = forecastQuery.data;
+  const forecastRows = forecastData?.rows;
+  const { byMonth, hasUrgentMaturity } = useOverviewMaturities(
+    summary,
+    forecastRows && forecastRows.length > 0
+      ? forecastRows.length
+      : horizonMonths,
+  );
 
   if (readModelStatus === "error") {
-    return ERROR_STATE;
+    return { kind: "error", hasUrgentMaturity };
   }
 
-  const summary = summaryQuery.data;
-  const forecastRows = forecastQuery.data?.rows;
+  const isCurrencyAligned =
+    summary !== undefined &&
+    forecastData !== undefined &&
+    summary.displayCurrency === forecastData.displayCurrency;
 
-  if (summary && forecastRows && forecastRows.length > 0) {
+  if (
+    isCurrencyAligned &&
+    forecastRows !== undefined &&
+    forecastRows.length > 0
+  ) {
     const horizonSummary = buildHorizonSummary(
       summary,
       forecastRows,
       anchorDate,
     );
-    const points =
-      metric === "capital"
-        ? buildCapitalSeries(summary, forecastRows, anchorDate, byMonth)
-        : buildMonthlySeries(forecastRows, monthlyBasis, byMonth);
 
     return {
       kind: "ready",
+      hasUrgentMaturity,
       anchorDate,
       horizonMonths,
       summary,
-      endMonthKey: horizonSummary.endMonthKey,
-      points,
+      forecastRows,
+      maturityEventsByMonth: byMonth,
       horizonSummary,
       isStaleError: summaryQuery.isError || forecastQuery.isError,
     };
@@ -69,8 +64,8 @@ export const useOverviewForecast = (
     forecastQuery.isError ||
     (forecastRows !== undefined && forecastRows.length === 0)
   ) {
-    return ERROR_STATE;
+    return { kind: "error", hasUrgentMaturity };
   }
 
-  return LOADING_STATE;
+  return { kind: "loading", hasUrgentMaturity };
 };

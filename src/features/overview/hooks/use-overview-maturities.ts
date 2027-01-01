@@ -1,4 +1,7 @@
-import type { MaturityEventRow } from "@/database/models/repository";
+import type {
+  MaturityEventRow,
+  PortfolioSummaryReadModel,
+} from "@/database/models/repository";
 import type { OverviewMaturitiesState } from "@/features/overview/models/overview";
 import {
   computeMaturityQueryEndDate,
@@ -6,7 +9,6 @@ import {
   splitMaturityEvents,
 } from "@/features/overview/utils/projection-series";
 import { useMaturityEvents } from "@/features/read-model/hooks/use-maturity-events";
-import { usePortfolioSummary } from "@/features/read-model/hooks/use-portfolio-summary";
 import {
   useCalculationAnchorDate,
   useHorizonMonths,
@@ -15,10 +17,12 @@ import {
 const EMPTY_MATURITY_EVENTS: readonly MaturityEventRow[] = [];
 
 // provide horizon-scoped maturity buckets and the 30-day urgent bell flag, degrading safely on query error
-export const useOverviewMaturities = (): OverviewMaturitiesState => {
+export const useOverviewMaturities = (
+  summary?: PortfolioSummaryReadModel,
+  chartHorizonMonths?: number,
+): OverviewMaturitiesState => {
   const anchorDate = useCalculationAnchorDate();
   const horizonMonths = useHorizonMonths();
-  const summaryQuery = usePortfolioSummary();
   const maturityQuery = useMaturityEvents({
     upToDate: computeMaturityQueryEndDate(anchorDate, horizonMonths),
   });
@@ -29,10 +33,10 @@ export const useOverviewMaturities = (): OverviewMaturitiesState => {
   const { byMonth, forBell } = splitMaturityEvents(
     maturityEvents,
     anchorDate,
-    horizonMonths,
+    chartHorizonMonths ?? horizonMonths,
   );
-  const hasUrgentMaturity = summaryQuery.data
-    ? hasUrgentMaturityIndicator(summaryQuery.data, forBell)
+  const hasUrgentMaturity = summary
+    ? hasUrgentMaturityIndicator(summary, forBell)
     : forBell.length > 0;
 
   return { byMonth, hasUrgentMaturity };

@@ -23,7 +23,7 @@
 
 ## 5. Overview Screen Integration & End-to-End Verification
 
-- [ ] 5.1 Implement `OverviewLoadingSkeleton`, `OverviewErrorFallback`, and `OverviewReadErrorBanner` in `src/features/overview/components/overview-states.tsx`, wire the non-empty Overview layout shell and projection dashboard into `src/features/overview/components/screen.tsx` via `useOverviewMaturities` and `useOverviewForecast` (preserving `OverviewOnboardingEmptyState` + `WorkingDraftBar`), update and expand `src/features/overview/components/screen.test.tsx` covering full Overview flows in `en` and `ru`, and verify with `npm run check`.
+- [x] 5.1 Implement `OverviewLoadingSkeleton`, `OverviewErrorFallback`, and `OverviewReadErrorBanner` in `src/features/overview/components/overview-states.tsx`, wire the non-empty Overview layout shell and projection dashboard into `src/features/overview/components/screen.tsx` via `useOverviewMaturities` and `useOverviewForecast` (preserving `OverviewOnboardingEmptyState` + `WorkingDraftBar`), update and expand `src/features/overview/components/screen.test.tsx` covering full Overview flows in `en` and `ru`, and verify with `npm run check`.
 
 ## Workflow follow-up
 

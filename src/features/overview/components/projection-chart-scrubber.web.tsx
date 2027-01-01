@@ -50,12 +50,13 @@ export const ProjectionChartScrubber: FC<ProjectionChartScrubberProps> = ({
         max={maxIndex}
         step={1}
         value={clampedActiveIndex}
+        disabled={pointCount <= 1}
         onChange={handleChange}
         aria-label={accessibilityLabel}
         aria-valuetext={valueText}
         aria-describedby={describedById}
         style={inputStyle}
-        className="mitavel-chart-scrubber absolute inset-0 m-0 size-full cursor-crosshair touch-pan-y appearance-none opacity-0 outline-none"
+        className="mitavel-chart-scrubber absolute inset-0 m-0 size-full cursor-crosshair touch-pan-y appearance-none opacity-0 outline-none disabled:cursor-default"
       />
     </View>
   );

@@ -1,4 +1,8 @@
 import type { PortfolioSummaryReadModel } from "@/database/models/repository";
+import {
+  normalizeDisplayedZero,
+  resolveSignedToneClass,
+} from "@/features/overview/utils/overview-format";
 import { getPortfolioTotalCapital } from "@/features/overview/utils/projection-series";
 import { useI18n } from "@/i18n/hooks";
 import { Icon } from "@/ui/icon";
@@ -7,12 +11,6 @@ import { cn } from "@/utils/styles";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react-native";
 import type { FC, PropsWithChildren } from "react";
 import { View } from "react-native";
-
-const resolveMonthlyToneClass = (amount: number): string => {
-  if (amount > 0) return "text-positive";
-  if (amount < 0) return "text-negative";
-  return "text-foreground-secondary";
-};
 
 interface OverviewHeroBalanceProps extends PropsWithChildren {
   readonly summary: PortfolioSummaryReadModel;
@@ -35,16 +33,18 @@ export const OverviewHeroBalance: FC<OverviewHeroBalanceProps> = ({
       maximumFractionDigits: 2,
     },
   );
-  const displayedMonthlyIncome =
-    Math.abs(summary.monthlyPassiveIncome) < 0.5
-      ? 0
-      : summary.monthlyPassiveIncome;
+  const displayedMonthlyIncome = normalizeDisplayedZero(
+    summary.monthlyPassiveIncome,
+  );
   const monthlyIncome = formatters.formatCurrency(
     displayedMonthlyIncome,
     summary.displayCurrency,
     { maximumFractionDigits: 0, signed: true },
   );
-  const monthlyToneClass = resolveMonthlyToneClass(displayedMonthlyIncome);
+  const monthlyToneClass = resolveSignedToneClass(
+    displayedMonthlyIncome,
+    "text-foreground-secondary",
+  );
   const monthlyIcon =
     displayedMonthlyIncome < 0 ? ArrowDownRight : ArrowUpRight;
 
