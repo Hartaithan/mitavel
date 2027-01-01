@@ -64,6 +64,36 @@ describe("formatCurrency", () => {
     expect(tinyNeg).not.toMatch(/[-\u2212]/);
     expect(tinyNeg).toContain("0,00");
   });
+
+  it("formats compact currencies in en and ru with 0 default minimumFractionDigits and -0 normalization", () => {
+    const enCompactRub = formatCurrency(4500000, "RUB", "en", {
+      notation: "compact",
+    });
+    expect(enCompactRub).toContain("4.5M");
+    expect(enCompactRub).not.toContain("4.50M");
+    expect(enCompactRub).toContain("₽");
+
+    const enCompactK = formatCurrency(44446, "USD", "en", {
+      notation: "compact",
+      maximumFractionDigits: 1,
+    });
+    expect(enCompactK).toContain("44.4K");
+    expect(enCompactK).toContain("$");
+
+    const ruCompactRub = formatCurrency(4500000, "RUB", "ru", {
+      notation: "compact",
+    });
+    expect(ruCompactRub).toMatch(/4,5[\u00A0\u202F ]млн/);
+    expect(ruCompactRub).not.toContain("4,50");
+    expect(ruCompactRub).toContain("₽");
+
+    const negZeroCompact = formatCurrency(-0, "RUB", "en", {
+      notation: "compact",
+    });
+    expect(negZeroCompact).not.toMatch(/[-\u2212]/);
+    expect(negZeroCompact).toContain("0");
+    expect(negZeroCompact).not.toContain("0.00");
+  });
 });
 
 describe("formatCurrencyParts", () => {
@@ -71,6 +101,7 @@ describe("formatCurrencyParts", () => {
     const partsEn = formatCurrencyParts(4500000.25, "RUB", "en");
     expect(partsEn.integerPart).toBe("4,500,000");
     expect(partsEn.decimalPart).toBe(".25");
+    expect(partsEn.compactPart).toBe("");
     expect(partsEn.currencyPart).toBe("₽");
     expect(partsEn.signPart).toBe("");
     expect(partsEn.formatted).toBe(
@@ -83,7 +114,32 @@ describe("formatCurrencyParts", () => {
     expect(partsSigned.signPart).toMatch(/^[-\u2212]$/);
     expect(partsSigned.integerPart).toMatch(/^4[\u00A0\u202F ]889$/);
     expect(partsSigned.decimalPart).toBe(",50");
+    expect(partsSigned.compactPart).toBe("");
     expect(partsSigned.currencyPart).toBe("$");
+  });
+
+  it("exposes compactPart for compact currency formatting in en and ru", () => {
+    const enParts = formatCurrencyParts(4500000, "RUB", "en", {
+      notation: "compact",
+    });
+    expect(enParts.integerPart).toBe("4");
+    expect(enParts.decimalPart).toBe(".5");
+    expect(enParts.compactPart).toBe("M");
+    expect(enParts.currencyPart).toBe("₽");
+    expect(enParts.formatted).toBe(
+      enParts.parts.map((part) => part.value).join(""),
+    );
+
+    const ruParts = formatCurrencyParts(4500000, "RUB", "ru", {
+      notation: "compact",
+    });
+    expect(ruParts.integerPart).toBe("4");
+    expect(ruParts.decimalPart).toBe(",5");
+    expect(ruParts.compactPart).toContain("млн");
+    expect(ruParts.currencyPart).toBe("₽");
+    expect(ruParts.formatted).toBe(
+      ruParts.parts.map((part) => part.value).join(""),
+    );
   });
 });
 
@@ -99,6 +155,24 @@ describe("formatNumber and formatPercent", () => {
     expect(formatPercent(-0.000049, "en")).toBe("0%");
     expect(formatPercent(-0.00005, "en")).toMatch(/^[-\u2212]0\.01%$/);
     expect(formatPercent(0.113, "en", { signed: true })).toBe("+11.3%");
+  });
+
+  it("formats compact numbers in en and ru while preserving -0 normalization and small values", () => {
+    expect(formatNumber(4500000, "en", { notation: "compact" })).toBe("4.5M");
+    expect(formatNumber(44446, "en", { notation: "compact" })).toBe("44.45K");
+    expect(formatNumber(4500000, "ru", { notation: "compact" })).toMatch(
+      /^4,5[\u00A0\u202F ]млн$/,
+    );
+    expect(formatNumber(-0, "en", { notation: "compact" })).toBe("0");
+    expect(
+      formatNumber(0.4, "en", {
+        notation: "compact",
+        maximumFractionDigits: 1,
+      }),
+    ).toBe("0.4");
+    expect(
+      formatNumber(4500000, "en", { notation: "compact", signed: true }),
+    ).toBe("+4.5M");
   });
 });
 
@@ -246,25 +320,40 @@ describe("Intl.NumberFormat cache reuse", () => {
         ): Intl.NumberFormat => new OriginalNumberFormat(locales, options),
       );
 
-    formatCurrency(1000, "USD", "en", {
-      currencyDisplay: "name",
-      minimumFractionDigits: 3,
-      maximumFractionDigits: 3,
-    });
-    formatCurrency(2500, "USD", "en", {
-      currencyDisplay: "name",
-      minimumFractionDigits: 3,
-      maximumFractionDigits: 3,
-    });
+    try {
+      formatCurrency(1000, "USD", "en", {
+        currencyDisplay: "name",
+        minimumFractionDigits: 3,
+        maximumFractionDigits: 3,
+      });
+      formatCurrency(2500, "USD", "en", {
+        currencyDisplay: "name",
+        minimumFractionDigits: 3,
+        maximumFractionDigits: 3,
+      });
 
-    expect(numberFormatSpy).toHaveBeenCalledTimes(1);
+      expect(numberFormatSpy).toHaveBeenCalledTimes(1);
 
-    formatCurrency(2500, "USD", "en", {
-      currencyDisplay: "name",
-      minimumFractionDigits: 3,
-      maximumFractionDigits: 4,
-    });
+      formatCurrency(2500, "USD", "en", {
+        currencyDisplay: "name",
+        minimumFractionDigits: 3,
+        maximumFractionDigits: 4,
+      });
 
-    expect(numberFormatSpy).toHaveBeenCalledTimes(2);
+      expect(numberFormatSpy).toHaveBeenCalledTimes(2);
+
+      formatNumber(4500000, "en", {
+        notation: "compact",
+        maximumFractionDigits: 3,
+      });
+      formatNumber(1200000, "en", {
+        notation: "compact",
+        maximumFractionDigits: 3,
+      });
+
+      expect(numberFormatSpy).toHaveBeenCalledTimes(3);
+    } finally {
+      numberFormatSpy.mockRestore();
+    }
   });
 });

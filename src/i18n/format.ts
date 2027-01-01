@@ -6,6 +6,7 @@ import type {
   FormatPercentOptions,
   FormattedCurrencyParts,
   LocaleFormatters,
+  NumberNotation,
 } from "@/i18n/models/format";
 import type { Locale } from "@/i18n/models/locale";
 import type { CurrencyCode } from "@/models/currency";
@@ -42,9 +43,11 @@ const normalizeFormattedZero = (
   value: number,
   maximumFractionDigits: number,
   scale = 1,
+  notation: NumberNotation = "standard",
 ): number => {
   if (!Number.isFinite(value)) return value;
   if (Object.is(value, -0) || value === 0) return 0;
+  if (notation === "compact") return value;
 
   const threshold = 0.5 * Math.pow(10, -maximumFractionDigits);
   if (Math.abs(value * scale) < threshold) return 0;
@@ -52,15 +55,23 @@ const normalizeFormattedZero = (
   return value;
 };
 
+interface ResolvedCurrencyFormatter {
+  readonly formatter: Intl.NumberFormat;
+  readonly maxDigits: number;
+  readonly notation: NumberNotation;
+}
+
 const resolveCurrencyFormatter = (
   currency: CurrencyCode,
   locale: Locale,
   options?: FormatCurrencyOptions,
-): { readonly formatter: Intl.NumberFormat; readonly maxDigits: number } => {
+): ResolvedCurrencyFormatter => {
   const { minorUnitDigits } = getCurrencyDefinition(currency);
+  const notation: NumberNotation = options?.notation ?? "standard";
   const maxDigits = options?.maximumFractionDigits ?? minorUnitDigits;
+  const defaultMinDigits = notation === "compact" ? 0 : minorUnitDigits;
   const minDigits = Math.min(
-    options?.minimumFractionDigits ?? minorUnitDigits,
+    options?.minimumFractionDigits ?? defaultMinDigits,
     maxDigits,
   );
   const localeTag = LOCALES[locale].tag;
@@ -69,12 +80,13 @@ const resolveCurrencyFormatter = (
     style: "currency",
     currency,
     currencyDisplay: options?.currencyDisplay ?? "narrowSymbol",
+    notation: notation === "compact" ? "compact" : undefined,
     minimumFractionDigits: minDigits,
     maximumFractionDigits: maxDigits,
     signDisplay: options?.signed ? "exceptZero" : "auto",
   });
 
-  return { formatter, maxDigits };
+  return { formatter, maxDigits, notation };
 };
 
 export const formatCurrency = (
@@ -83,12 +95,12 @@ export const formatCurrency = (
   locale: Locale = DEFAULT_LOCALE,
   options?: FormatCurrencyOptions,
 ): string => {
-  const { formatter, maxDigits } = resolveCurrencyFormatter(
+  const { formatter, maxDigits, notation } = resolveCurrencyFormatter(
     currency,
     locale,
     options,
   );
-  const normalized = normalizeFormattedZero(amount, maxDigits);
+  const normalized = normalizeFormattedZero(amount, maxDigits, 1, notation);
   return formatter.format(normalized);
 };
 
@@ -98,16 +110,17 @@ export const formatCurrencyParts = (
   locale: Locale = DEFAULT_LOCALE,
   options?: FormatCurrencyOptions,
 ): FormattedCurrencyParts => {
-  const { formatter, maxDigits } = resolveCurrencyFormatter(
+  const { formatter, maxDigits, notation } = resolveCurrencyFormatter(
     currency,
     locale,
     options,
   );
-  const normalized = normalizeFormattedZero(amount, maxDigits);
+  const normalized = normalizeFormattedZero(amount, maxDigits, 1, notation);
   const parts = formatter.formatToParts(normalized);
 
   let signPart = "";
   let currencyPart = "";
+  let compactPart = "";
   const integerChunks: string[] = [];
   const decimalChunks: string[] = [];
 
@@ -116,6 +129,8 @@ export const formatCurrencyParts = (
       signPart += part.value;
     } else if (part.type === "currency") {
       currencyPart += part.value;
+    } else if (part.type === "compact") {
+      compactPart += part.value;
     } else if (part.type === "integer" || part.type === "group") {
       integerChunks.push(part.value);
     } else if (part.type === "decimal" || part.type === "fraction") {
@@ -129,6 +144,7 @@ export const formatCurrencyParts = (
     currencyPart,
     integerPart: integerChunks.join(""),
     decimalPart: decimalChunks.join(""),
+    compactPart,
     parts,
   };
 };
@@ -138,19 +154,23 @@ export const formatNumber = (
   locale: Locale = DEFAULT_LOCALE,
   options?: FormatNumberOptions,
 ): string => {
+  const notation: NumberNotation = options?.notation ?? "standard";
   const maxDigits = options?.maximumFractionDigits ?? 2;
   const minDigits = Math.min(options?.minimumFractionDigits ?? 0, maxDigits);
   const localeTag = LOCALES[locale].tag;
 
   const formatter = getNumberFormat(localeTag, {
     style: "decimal",
+    notation: notation === "compact" ? "compact" : undefined,
     minimumFractionDigits: minDigits,
     maximumFractionDigits: maxDigits,
     signDisplay: options?.signed ? "exceptZero" : "auto",
     useGrouping: options?.useGrouping,
   });
 
-  return formatter.format(normalizeFormattedZero(value, maxDigits));
+  return formatter.format(
+    normalizeFormattedZero(value, maxDigits, 1, notation),
+  );
 };
 
 export const formatPercent = (

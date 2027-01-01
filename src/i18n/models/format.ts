@@ -2,8 +2,11 @@ import type { CurrencyCode } from "@/models/currency";
 
 export type CalendarDatePreset = "medium" | "monthYear" | "numeric";
 
+export type NumberNotation = "standard" | "compact";
+
 export interface FormatCurrencyOptions {
   readonly currencyDisplay?: "symbol" | "narrowSymbol" | "code" | "name";
+  readonly notation?: NumberNotation;
   readonly minimumFractionDigits?: number;
   readonly maximumFractionDigits?: number;
   readonly signed?: boolean;
@@ -15,10 +18,12 @@ export interface FormattedCurrencyParts {
   readonly currencyPart: string;
   readonly integerPart: string;
   readonly decimalPart: string;
+  readonly compactPart: string;
   readonly parts: readonly Intl.NumberFormatPart[];
 }
 
 export interface FormatNumberOptions {
+  readonly notation?: NumberNotation;
   readonly minimumFractionDigits?: number;
   readonly maximumFractionDigits?: number;
   readonly signed?: boolean;

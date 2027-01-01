@@ -2,8 +2,8 @@
 
 ## 1. i18n Compact Formatting & Overview Copy
 
-- [ ] 1.1 Add optional `notation?: "standard" | "compact"` to `FormatNumberOptions` and `FormatCurrencyOptions` (`src/i18n/models/format.ts`) and wire it in `src/i18n/format.ts` (reusing the cached `Intl.NumberFormat` pool, defaulting `minimumFractionDigits` to `0` for compact currency, exposing `compactPart` in `formatCurrencyParts`, and preserving `-0` normalization); add unit tests in `src/i18n/format.test.ts` for `en` and `ru` compact numbers, currencies, and parts, and verify with `npm run check`.
-- [ ] 1.2 Add `en` and `ru` Overview projection/hero/yield/chart/summary/error localization keys in `src/i18n/locales/en.ts` and `src/i18n/locales/ru.ts` (reusing existing `templates.forecastRange`, `templates.ratePerAnnum`, `portfolio.summary.perCurrencyRate`, `common.seeAll`, and `counts.*` without duplication); verify parity and static checks with `npm run check`.
+- [x] 1.1 Add optional `notation?: "standard" | "compact"` to `FormatNumberOptions` and `FormatCurrencyOptions` (`src/i18n/models/format.ts`) and wire it in `src/i18n/format.ts` (reusing the cached `Intl.NumberFormat` pool, defaulting `minimumFractionDigits` to `0` for compact currency, exposing `compactPart` in `formatCurrencyParts`, and preserving `-0` normalization); add unit tests in `src/i18n/format.test.ts` for `en` and `ru` compact numbers, currencies, and parts, and verify with `npm run check`.
+- [x] 1.2 Add `en` and `ru` Overview projection/hero/yield/chart/summary/error localization keys in `src/i18n/locales/en.ts` and `src/i18n/locales/ru.ts` (reusing existing `templates.forecastRange`, `templates.ratePerAnnum`, `portfolio.summary.perCurrencyRate`, `common.seeAll`, and `counts.*` without duplication); verify parity and static checks with `npm run check`.
 
 ## 2. Overview Models, Constants & Pure Utilities
 
