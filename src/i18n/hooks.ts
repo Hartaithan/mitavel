@@ -5,6 +5,8 @@ import type { Locale, LocaleDefinition } from "@/i18n/models/locale";
 import type { Translator } from "@/i18n/models/translation";
 import { useSettingsStore } from "@/store/settings";
 
+import "@/i18n/polyfill";
+
 export const useLocale = (): Locale =>
   useSettingsStore((state) => state.locale);
 
