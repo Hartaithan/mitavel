@@ -50,7 +50,7 @@ The translator SHALL interpolate `{{param}}` placeholders verbatim without alter
 
 ### Requirement: Locale-Aware Currency, Number, and Percentage Formatting
 
-The formatting module SHALL provide `Intl.NumberFormat`-backed formatters for currencies, structured currency parts, numbers, and decimal-ratio percentages respecting the active locale's separators and currency symbols, normalizing `-0` (including values rounding to zero) to unsigned `0`, and returning structured integer, decimal, sign, and currency parts for styled KPI rendering.
+The formatting module SHALL provide `Intl.NumberFormat`-backed formatters for currencies, structured currency parts, numbers, and decimal-ratio percentages respecting the active locale's separators and currency symbols, supporting optional standard or compact notation (`notation: "standard" | "compact"`), normalizing `-0` (including values rounding to zero) to unsigned `0`, and returning structured integer, decimal, compact, sign, and currency parts for styled KPI rendering.
 
 #### Scenario: Formatting currencies in English and Russian locales
 
@@ -65,7 +65,12 @@ The formatting module SHALL provide `Intl.NumberFormat`-backed formatters for cu
 #### Scenario: Extracting structured currency parts for Hero KPI rendering
 
 - **WHEN** requesting structured currency parts for a monetary amount
-- **THEN** the result exposes separate `integerPart`, `decimalPart`, `currencyPart`, `signPart`, and raw `Intl.NumberFormatPart` entries without requiring regex parsing by UI components
+- **THEN** the result exposes separate `integerPart`, `decimalPart`, `compactPart`, `currencyPart`, `signPart`, and raw `Intl.NumberFormatPart` entries without requiring regex parsing by UI components
+
+#### Scenario: Formatting compact numbers and currencies in English and Russian
+
+- **WHEN** formatting `4500000` with `notation: "compact"` via `formatNumber`, `formatCurrency`, or `formatCurrencyParts` under `en` and `ru`
+- **THEN** compact suffixes (`M` / `K` in `en`, localized compact suffixes in `ru`) are preserved in both formatted strings and `formatCurrencyParts.compactPart`, default `minimumFractionDigits` is `0` when omitted in compact currency formatting, and `-0` still normalizes to unsigned `0`
 
 #### Scenario: Formatting decimal-ratio percentages
 
