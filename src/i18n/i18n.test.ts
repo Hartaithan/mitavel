@@ -82,11 +82,14 @@ describe("Translator static key overload", () => {
     const ru = getI18n("ru");
     const saveKey: StaticTranslationKey = "common.save";
     const usdKey: StaticTranslationKey = "currencies.USD";
+    const horizonKey: StaticTranslationKey = "overview.chart.horizons.12";
 
     expect(en.t(saveKey)).toBe("Save");
     expect(ru.t(saveKey)).toBe("Сохранить");
     expect(en.t(usdKey)).toBe(en.t("currencies.USD"));
     expect(ru.t(usdKey)).toBe(ru.t("currencies.USD"));
+    expect(en.t(horizonKey)).toBe("1Y");
+    expect(ru.t(horizonKey)).toBe("1Г");
 
     const checkInvalidCalls = (bundle: I18n): void => {
       // @ts-expect-error parameterized key requires params

@@ -35,24 +35,32 @@ type ExtractPluralParams<T extends PluralForms> = ExtractTemplateParams<
   T["other"]
 >;
 
-type FlattenKeys<T, Prefix extends string = ""> = {
-  [K in keyof T & string]: T[K] extends PluralForms
-    ? `${Prefix}${K}`
-    : T[K] extends string
-      ? `${Prefix}${K}`
-      : FlattenKeys<T[K], `${Prefix}${K}.`>;
-}[keyof T & string];
+type FlattenKeys<T, Prefix extends string = ""> = T extends readonly unknown[]
+  ? never
+  : {
+      [K in keyof T & (string | number)]: T[K] extends PluralForms
+        ? `${Prefix}${K}`
+        : T[K] extends string
+          ? `${Prefix}${K}`
+          : FlattenKeys<T[K], `${Prefix}${K}.`>;
+    }[keyof T & (string | number)];
+
+type LookupSegment<T, Key extends string> = Key extends keyof T
+  ? T[Key]
+  : Key extends `${infer Num extends number}`
+    ? Num extends keyof T
+      ? T[Num]
+      : never
+    : never;
 
 type LookupByPath<
   T,
   Path extends string,
 > = Path extends `${infer Head}.${infer Tail}`
-  ? Head extends keyof T
-    ? LookupByPath<T[Head], Tail>
-    : never
-  : Path extends keyof T
-    ? T[Path]
-    : never;
+  ? LookupSegment<T, Head> extends never
+    ? never
+    : LookupByPath<LookupSegment<T, Head>, Tail>
+  : LookupSegment<T, Path>;
 
 export type TranslationKey = FlattenKeys<typeof en>;
 
