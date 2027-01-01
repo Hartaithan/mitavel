@@ -1,4 +1,8 @@
-import type { MaturityEventRow } from "@/database/models/repository";
+import type {
+  MaturityEventRow,
+  PortfolioSummaryReadModel,
+} from "@/database/models/repository";
+import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type { StaticTranslationKey } from "@/i18n/models/translation";
 
 export type ProjectionMetric = "capital" | "monthly";
@@ -124,3 +128,32 @@ export interface ProjectionChartScrubberProps {
   readonly valueText: string;
   readonly describedById?: string;
 }
+
+export interface OverviewMaturitiesState {
+  readonly byMonth: ReadonlyMap<number, readonly MaturityEventRow[]>;
+  readonly hasUrgentMaturity: boolean;
+}
+
+export interface OverviewForecastLoadingState {
+  readonly kind: "loading";
+}
+
+export interface OverviewForecastErrorState {
+  readonly kind: "error";
+}
+
+export interface OverviewForecastReadyState {
+  readonly kind: "ready";
+  readonly anchorDate: CalendarDate;
+  readonly horizonMonths: number;
+  readonly summary: PortfolioSummaryReadModel;
+  readonly endMonthKey: string;
+  readonly points: readonly ProjectionChartPoint[];
+  readonly horizonSummary: ProjectionHorizonSummaryData;
+  readonly isStaleError: boolean;
+}
+
+export type OverviewForecastState =
+  | OverviewForecastLoadingState
+  | OverviewForecastErrorState
+  | OverviewForecastReadyState;

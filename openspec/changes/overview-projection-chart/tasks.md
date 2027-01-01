@@ -9,6 +9,7 @@
 
 - [x] 2.1 Create type-only models in `src/features/overview/models/overview.ts`, horizon/chart constants in `src/features/overview/constants/horizons.ts`, and pure series/maturity/summary helpers in `src/features/overview/utils/projection-series.ts` (reusing `computeHorizonSummaryWithModes` and `diffDays`, building Capital `0..N` with cumulative accrued earned interest and Monthly `1..N`, splitting `maturityEventsForChart` vs `maturityEventsForBell` with February-safe query bound, and handling `investedCapital <= 0` and negative `netContributions`) with unit tests in `src/features/overview/utils/projection-series.test.ts`; verify with `npm run check`.
 - [x] 2.2 Create pure D3 geometry utilities in `src/features/overview/utils/chart-geometry.ts` (1:1 pixel `scaleLinear`, `curveMonotoneX` line/area paths with decorative overscan extensions, zero-span fallback, adaptive non-duplicate Y-ticks, `< 540px` / `< 320px` thinning, scale-side collision check, bubble edge clamping, event pulse geometry, and `points.length === 1` guard) and pure `(i18n: I18n, ...)` formatters in `src/features/overview/utils/overview-format.ts` (including `${monthKey}-01`, multi-event detail formatting, and high-precision USD FX formatting) with co-located unit tests in `chart-geometry.test.ts` and `overview-format.test.ts`; verify with `npm run check`.
+- [x] 2.3 Implement focused Overview read hooks `useOverviewMaturities` (`src/features/overview/hooks/use-overview-maturities.ts`, providing `{ byMonth, hasUrgentMaturity }` with February-safe maturity query bound and graceful degradation) and `useOverviewForecast` (`src/features/overview/hooks/use-overview-forecast.ts`, returning discriminated `OverviewForecastState` with loading/error/stale-error handling, `horizonSummary`, and only the active series for `(metric, monthlyBasis)`) with co-located tests in `use-overview-maturities.test.ts` and `use-overview-forecast.test.ts`; verify with `npm run check`.
 
 ## 3. Header Actions, Hero KPIs & Effective Yield Sheet
 
@@ -22,7 +23,7 @@
 
 ## 5. Overview Screen Integration & End-to-End Verification
 
-- [ ] 5.1 Implement `OverviewLoadingSkeleton`, `OverviewErrorFallback`, and `OverviewReadErrorBanner` in `src/features/overview/components/overview-states.tsx`, wire the non-empty Overview layout shell and projection dashboard into `src/features/overview/components/screen.tsx` (handling `readModelStatus === "error"`, partial `useMaturityEvents` degradation, empty `forecastSeries.rows`, and preserving `OverviewOnboardingEmptyState` + `WorkingDraftBar`), update and expand `src/features/overview/components/screen.test.tsx` covering full Overview flows in `en` and `ru`, and verify with `npm run check`.
+- [ ] 5.1 Implement `OverviewLoadingSkeleton`, `OverviewErrorFallback`, and `OverviewReadErrorBanner` in `src/features/overview/components/overview-states.tsx`, wire the non-empty Overview layout shell and projection dashboard into `src/features/overview/components/screen.tsx` via `useOverviewMaturities` and `useOverviewForecast` (preserving `OverviewOnboardingEmptyState` + `WorkingDraftBar`), update and expand `src/features/overview/components/screen.test.tsx` covering full Overview flows in `en` and `ru`, and verify with `npm run check`.
 
 ## Workflow follow-up
 
