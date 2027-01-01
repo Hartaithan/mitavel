@@ -118,6 +118,8 @@ export interface ProjectionScrubState {
   readonly index: number;
 }
 
+export type ScrubberStepDirection = "increment" | "decrement";
+
 export interface ProjectionChartScrubberProps {
   readonly pointCount: number;
   readonly activeIndex: number;

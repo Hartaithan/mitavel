@@ -69,9 +69,10 @@ describe("OverviewHeroBalance", () => {
     expect(screen.getByTestId("overview-hero-total")).toHaveTextContent(
       "1,300,000.75 RUB",
     );
-    expect(screen.getByTestId("overview-hero-decimal")).toHaveTextContent(
-      ".75",
-    );
+    const decimalText = screen.getByTestId("overview-hero-decimal");
+    expect(decimalText).toHaveTextContent(".75");
+    expect(decimalText.props.className).toContain("text-foreground");
+    expect(decimalText.props.className).not.toContain("text-hero-decimal");
     expect(screen.getByTestId("overview-hero-currency")).toHaveTextContent(
       "RUB",
     );

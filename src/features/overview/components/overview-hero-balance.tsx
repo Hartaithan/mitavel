@@ -69,7 +69,7 @@ export const OverviewHeroBalance: FC<OverviewHeroBalanceProps> = ({
         {totalParts.integerPart}
         <Text
           testID="overview-hero-decimal"
-          className="font-figure text-[26px] text-hero-decimal sm:text-[34px] lg:text-[42px]"
+          className="font-figure text-[26px] text-foreground sm:text-[34px] lg:text-[42px]"
         >
           {totalParts.decimalPart}
         </Text>{" "}

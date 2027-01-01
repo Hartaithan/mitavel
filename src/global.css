@@ -164,4 +164,25 @@
     min-height: 100%;
     width: 100%;
   }
+
+  /* align range slider thumb width to 2 * inset so endpoints match plotted points */
+  .mitavel-chart-scrubber::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: var(--scrubber-thumb-width, 20px);
+    height: 100%;
+  }
+
+  .mitavel-chart-scrubber::-moz-range-thumb {
+    width: var(--scrubber-thumb-width, 20px);
+    height: 100%;
+    border: 0;
+    background: transparent;
+  }
+
+  .mitavel-chart-scrubber-wrap:has(.mitavel-chart-scrubber:focus-visible) {
+    outline: 2px solid var(--token-ring);
+    outline-offset: -2px;
+    border-radius: 8px;
+  }
 }

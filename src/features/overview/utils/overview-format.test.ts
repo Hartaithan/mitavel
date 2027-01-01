@@ -88,13 +88,21 @@ describe("formatHorizonLabel", () => {
 });
 
 describe("formatCompactChartAmount", () => {
-  it("delegates compact currency formatting with precision and sign", () => {
-    expect(formatCompactChartAmount(en, 1_250_000, "USD", 1, true)).toBe(
-      en.formatters.formatCurrency(1_250_000, "USD", {
+  it("delegates compact number formatting with precision and sign", () => {
+    expect(formatCompactChartAmount(en, 1_250_000, 1, true)).toBe(
+      en.formatters.formatNumber(1_250_000, {
         notation: "compact",
         minimumFractionDigits: 0,
         maximumFractionDigits: 1,
         signed: true,
+      }),
+    );
+    expect(formatCompactChartAmount(ru, 4_830_000, 1, false)).toBe(
+      ru.formatters.formatNumber(4_830_000, {
+        notation: "compact",
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 1,
+        signed: false,
       }),
     );
   });
@@ -240,27 +248,27 @@ describe("formatPointEventSummary", () => {
 describe("formatPointComparisonText", () => {
   it("formats invested comparison in capital mode and opposite basis in monthly mode", () => {
     const point = makePoint({ comparisonValue: 50_000 });
-    const expectedAmountEn = formatCompactChartAmount(en, 50_000, "USD", 1);
-    const expectedAmountRu = formatCompactChartAmount(ru, 50_000, "USD", 1);
+    const expectedAmountEn = formatCompactChartAmount(en, 50_000, 1);
+    const expectedAmountRu = formatCompactChartAmount(ru, 50_000, 1);
 
-    expect(
-      formatPointComparisonText(en, point, "capital", "accrued", "USD"),
-    ).toBe(`Invested ${expectedAmountEn}`);
-    expect(
-      formatPointComparisonText(ru, point, "capital", "accrued", "USD"),
-    ).toBe(`Вложено ${expectedAmountRu}`);
+    expect(formatPointComparisonText(en, point, "capital", "accrued")).toBe(
+      `Invested ${expectedAmountEn}`,
+    );
+    expect(formatPointComparisonText(ru, point, "capital", "accrued")).toBe(
+      `Вложено ${expectedAmountRu}`,
+    );
 
-    expect(
-      formatPointComparisonText(en, point, "monthly", "accrued", "USD"),
-    ).toBe(`Paid ${expectedAmountEn}`);
-    expect(formatPointComparisonText(en, point, "monthly", "paid", "USD")).toBe(
+    expect(formatPointComparisonText(en, point, "monthly", "accrued")).toBe(
+      `Paid ${expectedAmountEn}`,
+    );
+    expect(formatPointComparisonText(en, point, "monthly", "paid")).toBe(
       `Accrued ${expectedAmountEn}`,
     );
 
-    expect(
-      formatPointComparisonText(ru, point, "monthly", "accrued", "USD"),
-    ).toBe(`Выплачено ${expectedAmountRu}`);
-    expect(formatPointComparisonText(ru, point, "monthly", "paid", "USD")).toBe(
+    expect(formatPointComparisonText(ru, point, "monthly", "accrued")).toBe(
+      `Выплачено ${expectedAmountRu}`,
+    );
+    expect(formatPointComparisonText(ru, point, "monthly", "paid")).toBe(
       `Начислено ${expectedAmountRu}`,
     );
   });

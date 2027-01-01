@@ -63,11 +63,10 @@ export const formatHorizonLabel = (
 export const formatCompactChartAmount = (
   i18n: I18n,
   amount: number,
-  currency: CurrencyCode,
   maximumFractionDigits = 1,
   signed = false,
 ): string =>
-  i18n.formatters.formatCurrency(amount, currency, {
+  i18n.formatters.formatNumber(amount, {
     notation: "compact",
     minimumFractionDigits: 0,
     maximumFractionDigits,
@@ -151,12 +150,10 @@ export const formatPointComparisonText = (
   point: ProjectionChartPoint,
   metric: ProjectionMetric,
   monthlyBasis: MonthlyBasis,
-  displayCurrency: CurrencyCode,
 ): string => {
   const amount = formatCompactChartAmount(
     i18n,
     point.comparisonValue,
-    displayCurrency,
     1,
     false,
   );
