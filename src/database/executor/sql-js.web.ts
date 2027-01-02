@@ -12,7 +12,13 @@ import type {
   SqlExecutor,
   SqlRunResult,
   SqlTransactionExecutor,
+  WebSnapshotCache,
 } from "@/database/models/sql-executor";
+
+interface SqlJsExecutorOptions {
+  readonly initialBytes?: Uint8Array | null;
+  readonly snapshotCache?: WebSnapshotCache | null;
+}
 
 const isBrowserEnvironment = (): boolean =>
   typeof window !== "undefined" && typeof document !== "undefined";
@@ -120,9 +126,67 @@ const rollbackSafely = (db: Database): void => {
 };
 
 // serialize all database statements and transactions through a single promise mutex
-const wrapWithMutex = (db: Database): SqlExecutor => {
+const wrapWithMutex = (
+  db: Database,
+  snapshotCache: WebSnapshotCache | null,
+): SqlExecutor => {
   const mutex = createPromiseMutex();
+  const persistMutex = createPromiseMutex();
   const txnExecutor = createTransactionExecutor(db);
+  let closed = false;
+  let inTransaction = false;
+  let resetEpoch = 0;
+  let pendingPersist = false;
+  let activePersistPromise: Promise<void> | null = null;
+
+  const exportSnapshot = (): Promise<Uint8Array | null> =>
+    mutex.runExclusive(() => {
+      if (closed || inTransaction) return Promise.resolve(null);
+      return Promise.resolve(db.export());
+    });
+
+  // coalesce rapid snapshot writes and execute IndexedDB persistence outside the sqlite lock
+  const drainPersist = async (): Promise<void> => {
+    while (pendingPersist && !closed) {
+      pendingPersist = false;
+      const epochAtStart = resetEpoch;
+      const bytes = await exportSnapshot();
+      if (bytes === null || closed || resetEpoch !== epochAtStart) {
+        continue;
+      }
+      if (snapshotCache !== null) {
+        await persistMutex.runExclusive(async () => {
+          if (closed || resetEpoch !== epochAtStart) return;
+          await snapshotCache.save(bytes);
+        });
+      }
+    }
+  };
+
+  const persistSnapshot = async (): Promise<void> => {
+    if (closed || snapshotCache === null) return;
+    pendingPersist = true;
+    if (activePersistPromise !== null) {
+      await activePersistPromise;
+      return;
+    }
+    const promise = drainPersist().finally(() => {
+      if (activePersistPromise === promise) {
+        activePersistPromise = null;
+      }
+    });
+    activePersistPromise = promise;
+    await promise;
+  };
+
+  const clearPersistedSnapshot = async (): Promise<void> => {
+    resetEpoch += 1;
+    pendingPersist = false;
+    if (snapshotCache === null) return;
+    await persistMutex.runExclusive(async () => {
+      await snapshotCache.clear();
+    });
+  };
 
   return {
     run: (sql, params) =>
@@ -134,6 +198,7 @@ const wrapWithMutex = (db: Database): SqlExecutor => {
     exec: (sql) => mutex.runExclusive(() => txnExecutor.exec(sql)),
     withExclusiveTransactionAsync: (task) =>
       mutex.runExclusive(async () => {
+        inTransaction = true;
         db.run("BEGIN IMMEDIATE;");
         try {
           const result = await task(txnExecutor);
@@ -142,10 +207,17 @@ const wrapWithMutex = (db: Database): SqlExecutor => {
         } catch (error) {
           rollbackSafely(db);
           throw error;
+        } finally {
+          inTransaction = false;
         }
       }),
+    exportSnapshot,
+    persistSnapshot,
+    clearPersistedSnapshot,
     close: () =>
       mutex.runExclusive(() => {
+        closed = true;
+        pendingPersist = false;
         db.close();
         return Promise.resolve();
       }),
@@ -196,10 +268,45 @@ const getSqlJs = (): Promise<SqlJsStatic> => {
   return cachedSqlJsPromise;
 };
 
-// open a fresh in-memory sql.js database with foreign keys enabled
-export const openSqlJsExecutor = async (): Promise<SqlExecutor> => {
+const tryOpenFromSnapshotBytes = (
+  sqlJs: SqlJsStatic,
+  bytes: Uint8Array,
+): Database | null => {
+  try {
+    const candidate = new sqlJs.Database(bytes);
+    // verify the loaded bytes form a readable sqlite database before exposing it
+    candidate.exec("SELECT name FROM sqlite_master LIMIT 1;");
+    return candidate;
+  } catch {
+    return null;
+  }
+};
+
+const resolveCandidateBytes = async (
+  options: SqlJsExecutorOptions | undefined,
+  snapshotCache: WebSnapshotCache | null,
+): Promise<Uint8Array | null> => {
+  if (options?.initialBytes !== undefined) return options.initialBytes;
+  if (snapshotCache === null) return null;
+  return snapshotCache.load();
+};
+
+// open an in-memory sql.js database, optionally restoring from cached snapshot bytes
+export const openSqlJsExecutor = async (
+  options?: SqlJsExecutorOptions,
+): Promise<SqlExecutor> => {
   const sqlJs = await getSqlJs();
-  const db = new sqlJs.Database();
+  const snapshotCache = options?.snapshotCache ?? null;
+  const candidateBytes = await resolveCandidateBytes(options, snapshotCache);
+
+  let db: Database | null = null;
+  if (candidateBytes !== null && candidateBytes.byteLength > 0) {
+    db = tryOpenFromSnapshotBytes(sqlJs, candidateBytes);
+    if (db === null && snapshotCache !== null) {
+      await snapshotCache.clear();
+    }
+  }
+  db ??= new sqlJs.Database();
   db.run("PRAGMA foreign_keys = ON;");
-  return wrapWithMutex(db);
+  return wrapWithMutex(db, snapshotCache);
 };
