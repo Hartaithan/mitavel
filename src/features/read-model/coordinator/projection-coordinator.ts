@@ -2,6 +2,8 @@ import {
   PROJECTION_ENGINE_VERSION,
   runNativePortfolioProjection,
 } from "@/features/projection-engine/engine/portfolio-projection";
+import { rmKeys } from "@/features/read-model/constants/query-keys";
+import { isRecoverableSqliteError } from "@/features/read-model/coordinator/error-classification";
 import { createPassQueue } from "@/features/read-model/coordinator/pass-queue";
 import {
   createProjectionSync,
@@ -16,7 +18,10 @@ import type {
   ProjectionSync,
   RecoveryGuard,
 } from "@/features/read-model/models/coordinator";
-import type { ReadModelStatusState } from "@/features/read-model/models/status";
+import type {
+  ReadModelScope,
+  ReadModelStatusState,
+} from "@/features/read-model/models/status";
 import { useReadModelStatusStore } from "@/features/read-model/store/status-store";
 import type {
   PortfolioSnapshot,
@@ -27,6 +32,7 @@ import { usePortfolioStore } from "@/store/portfolio";
 import { useSettingsStore } from "@/store/settings";
 import { toError } from "@/utils/errors";
 import { areFxRateTablesEqual } from "@/utils/fx-rates";
+import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import type { StoreApi } from "zustand";
 
 export { READ_MODEL_HORIZON_MONTHS };
@@ -37,7 +43,18 @@ interface MutableCoordinatorSubscriptions {
   settings: (() => void) | null;
 }
 
-// check simulation input references only, ignoring horizonMonths changes
+interface SubscribeStoresDeps {
+  readonly portfolioStore: StoreApi<PortfolioState>;
+  readonly settingsStore: StoreApi<SettingsState>;
+  readonly statusStore: StoreApi<ReadModelStatusState>;
+  readonly queryClient: QueryClient;
+  readonly getDbGeneration: () => number;
+  readonly subscriptions: MutableCoordinatorSubscriptions;
+  readonly queue: PassQueue;
+  readonly onPortfolioReset?: () => Promise<void> | void;
+}
+
+// check simulation input references only, ignoring horizonMonths and baseline metadata changes
 const hasSimulationInputsChanged = (
   next: PortfolioSnapshot,
   prev: PortfolioSnapshot,
@@ -46,34 +63,92 @@ const hasSimulationInputsChanged = (
   next.cashFlowRules !== prev.cashFlowRules ||
   next.calculationAnchorDate !== prev.calculationAnchorDate;
 
-// subscribe to write stores and enqueue simulation or fx-only passes on relevant mutations
-const subscribeStores = (
-  portfolioStore: StoreApi<PortfolioState>,
-  settingsStore: StoreApi<SettingsState>,
-  subscriptions: MutableCoordinatorSubscriptions,
-  queue: PassQueue,
+// cancel in-flight reads and mark keys stale without refetching until sqlite COMMIT completes
+const markPreCommitStale = (
+  queryClient: QueryClient,
+  queryKey: QueryKey,
 ): void => {
+  void queryClient.cancelQueries({ queryKey });
+  void queryClient.invalidateQueries({ queryKey, refetchType: "none" });
+};
+
+// detect reset to a clean empty portfolio so web cache snapshot can be evicted
+const isCleanEmptyReset = (
+  nextState: PortfolioState,
+  prevState: PortfolioState,
+): boolean => {
+  if (nextState.isDirty) return false;
+  if (nextState.workingDraft.instruments.length > 0) return false;
+  if (nextState.workingDraft.cashFlowRules.length > 0) return false;
+  if (prevState.isDirty) return true;
+  if (prevState.workingDraft.instruments.length > 0) return true;
+  return prevState.workingDraft.cashFlowRules.length > 0;
+};
+
+// subscribe to write stores and enqueue scoped passes with pre-COMMIT staleness transitions
+const subscribeStores = ({
+  portfolioStore,
+  settingsStore,
+  statusStore,
+  queryClient,
+  getDbGeneration,
+  subscriptions,
+  queue,
+  onPortfolioReset,
+}: SubscribeStoresDeps): void => {
   subscriptions.portfolio = portfolioStore.subscribe((nextState, prevState) => {
     if (queue.isStopped()) return;
+    if (nextState.draftRevision === prevState.draftRevision) return;
+
+    const generation = getDbGeneration();
     if (
-      !hasSimulationInputsChanged(
-        nextState.workingDraft,
-        prevState.workingDraft,
-      )
+      hasSimulationInputsChanged(nextState.workingDraft, prevState.workingDraft)
     ) {
+      if (isCleanEmptyReset(nextState, prevState)) {
+        void onPortfolioReset?.();
+      }
+      statusStore.getState().setScopeUpdating("draft");
+      statusStore.getState().setScopeUpdating("forecast");
+      markPreCommitStale(queryClient, rmKeys.all);
+      void queue.enqueue("sim");
       return;
     }
-    void queue.enqueue("sim");
+
+    if (
+      nextState.workingDraft.horizonMonths !==
+      prevState.workingDraft.horizonMonths
+    ) {
+      statusStore.getState().setScopeUpdating("draft");
+      markPreCommitStale(queryClient, rmKeys.draft.all);
+      markPreCommitStale(
+        queryClient,
+        rmKeys.fx.forecastSeriesPrefix(generation),
+      );
+      markPreCommitStale(queryClient, rmKeys.fx.overviewPrefix(generation));
+      void queue.enqueue("horizon");
+      return;
+    }
+
+    statusStore.getState().setScopeUpdating("draft");
+    markPreCommitStale(queryClient, rmKeys.draft.all);
+    markPreCommitStale(
+      queryClient,
+      rmKeys.fx.portfolioInstrumentsPrefix(generation),
+    );
+    void queue.enqueue("draft");
   });
 
   subscriptions.settings = settingsStore.subscribe((nextState, prevState) => {
     if (queue.isStopped()) return;
     if (
+      nextState.fxRevision === prevState.fxRevision &&
       nextState.displayCurrency === prevState.displayCurrency &&
       areFxRateTablesEqual(nextState.fxRates, prevState.fxRates)
     ) {
       return;
     }
+    statusStore.getState().setScopeUpdating("fx");
+    markPreCommitStale(queryClient, rmKeys.fx.all);
     void queue.enqueue("fx");
   });
 };
@@ -96,7 +171,7 @@ const executePass = async (
       await sync.runInit();
       return;
     case "update":
-      await sync.runUpdate(pass.syncFx, pass.syncSim);
+      await sync.runUpdate(pass);
   }
 };
 
@@ -110,6 +185,7 @@ export const createProjectionCoordinator = (
     options.statusStore ?? useReadModelStatusStore;
   const runProjection = options.runProjection ?? runNativePortfolioProjection;
   const engineVersion = options.engineVersion ?? PROJECTION_ENGINE_VERSION;
+  const getDbGeneration = options.getDbGeneration ?? (() => 0);
 
   const recoveryGuard = createRecoveryGuard();
   const subscriptions: MutableCoordinatorSubscriptions = {
@@ -128,6 +204,13 @@ export const createProjectionCoordinator = (
     },
   });
 
+  const onProjectionCommitted =
+    options.onProjectionCommitted ??
+    (() => options.repository.persistSnapshot?.());
+  const onPortfolioReset =
+    options.onPortfolioReset ??
+    (() => options.repository.clearPersistedSnapshot?.());
+
   sync = createProjectionSync({
     repository: options.repository,
     queryClient: options.queryClient,
@@ -137,6 +220,9 @@ export const createProjectionCoordinator = (
     runProjection,
     engineVersion,
     isStopped: () => queue.isStopped(),
+    getDbGeneration,
+    onBeforeRecreate: options.onBeforeRecreate,
+    onProjectionCommitted,
   });
 
   const activeSync = sync;
@@ -146,7 +232,16 @@ export const createProjectionCoordinator = (
     if (queue.isStopped()) return;
     if (!subscriptions.subscribed) {
       subscriptions.subscribed = true;
-      subscribeStores(portfolioStore, settingsStore, subscriptions, queue);
+      subscribeStores({
+        portfolioStore,
+        settingsStore,
+        statusStore,
+        queryClient: options.queryClient,
+        getDbGeneration,
+        subscriptions,
+        queue,
+        onPortfolioReset,
+      });
     }
     if (queue.isDraining()) {
       await queue.waitForIdle();
@@ -165,9 +260,10 @@ export const createProjectionCoordinator = (
     subscriptions.settings = null;
   };
 
-  // trigger a single rebuild pass on query failure; transition to error on a second consecutive failure
-  const recoverFromCorruption = async (): Promise<void> => {
+  // trigger a single rebuild pass on recoverable query failure; ignore cancellations and parameter errors
+  const recoverFromCorruption = async (error?: unknown): Promise<void> => {
     if (queue.isStopped()) return;
+    if (!isRecoverableSqliteError(error)) return;
     if (recoveryGuard.isRecovering()) {
       await queue.waitForIdle();
       return;
@@ -182,6 +278,26 @@ export const createProjectionCoordinator = (
     await queue.enqueue("recover");
   };
 
+  // retry only the failed scope without re-issuing write commands
+  const retryScope = async (scope: ReadModelScope): Promise<void> => {
+    if (queue.isStopped()) return;
+    if (!activeSync.isInitialized()) {
+      await queue.enqueue("init");
+      return;
+    }
+    statusStore.getState().setScopeHydrating(scope);
+    switch (scope) {
+      case "fx":
+        await queue.enqueue("fx");
+        return;
+      case "draft":
+        await queue.enqueue("draft");
+        return;
+      case "forecast":
+        await queue.enqueue("sim");
+    }
+  };
+
   // reset the consecutive-failure recovery guard after a successful read-model query
   const notifyQuerySuccess = (): void => {
     if (queue.isStopped()) return;
@@ -192,6 +308,7 @@ export const createProjectionCoordinator = (
     start,
     stop,
     recoverFromCorruption,
+    retryScope,
     notifyQuerySuccess,
     waitForIdle: queue.waitForIdle,
   };

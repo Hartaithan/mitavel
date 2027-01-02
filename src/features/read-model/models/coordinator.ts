@@ -3,7 +3,10 @@ import type {
   NativePortfolioProjectionInput,
   NativePortfolioProjectionResult,
 } from "@/features/projection-engine/models/portfolio-projection";
-import type { ReadModelStatusState } from "@/features/read-model/models/status";
+import type {
+  ReadModelScope,
+  ReadModelStatusState,
+} from "@/features/read-model/models/status";
 import type { PortfolioState } from "@/store/models/portfolio";
 import type { SettingsState } from "@/store/models/settings";
 import type { QueryClient } from "@tanstack/react-query";
@@ -21,12 +24,17 @@ export interface ProjectionCoordinatorOptions {
   readonly statusStore?: StoreApi<ReadModelStatusState>;
   readonly runProjection?: RunProjectionFn;
   readonly engineVersion?: number;
+  readonly getDbGeneration?: () => number;
+  readonly onBeforeRecreate?: () => Promise<void> | void;
+  readonly onProjectionCommitted?: () => Promise<void> | void;
+  readonly onPortfolioReset?: () => Promise<void> | void;
 }
 
 export interface ProjectionCoordinator {
   readonly start: () => Promise<void>;
   readonly stop: () => void;
-  readonly recoverFromCorruption: () => Promise<void>;
+  readonly recoverFromCorruption: (error?: unknown) => Promise<void>;
+  readonly retryScope: (scope: ReadModelScope) => Promise<void>;
   readonly notifyQuerySuccess: () => void;
   readonly waitForIdle: () => Promise<void>;
 }
@@ -34,6 +42,8 @@ export interface ProjectionCoordinator {
 export interface ReadModelContextValue {
   readonly repository: ReadModelRepository | null;
   readonly coordinator: ProjectionCoordinator | null;
+  readonly generation: number;
+  readonly retryScope: (scope: ReadModelScope) => Promise<void>;
 }
 
 interface RecoverPass {
@@ -44,15 +54,18 @@ interface InitPass {
   readonly kind: "init";
 }
 
-interface UpdatePass {
+export interface UpdatePass {
   readonly kind: "update";
   readonly syncFx: boolean;
+  readonly syncDraft: boolean;
+  readonly syncHorizon: boolean;
   readonly syncSim: boolean;
 }
 
 export type CoordinatorPass = RecoverPass | InitPass | UpdatePass;
 
-export type PassRequestKind = "recover" | "init" | "fx" | "sim";
+export type PassRequestKind =
+  "recover" | "init" | "fx" | "draft" | "horizon" | "sim";
 
 export interface PassQueue {
   readonly enqueue: (kind: PassRequestKind) => Promise<void>;
@@ -74,5 +87,5 @@ export interface ProjectionSync {
   readonly isInitialized: () => boolean;
   readonly runInit: () => Promise<void>;
   readonly runRecovery: () => Promise<void>;
-  readonly runUpdate: (syncFx: boolean, syncSim: boolean) => Promise<void>;
+  readonly runUpdate: (pass: UpdatePass) => Promise<void>;
 }

@@ -1,13 +1,28 @@
-import { isReadModelQueryKey } from "@/features/read-model/constants/query-keys";
+import {
+  getReadModelQueryGeneration,
+  isReadModelQueryKey,
+} from "@/features/read-model/constants/query-keys";
 import { QueryCache, QueryClient } from "@tanstack/react-query";
 
 interface ReadModelQueryCallbacks {
+  readonly generation?: number;
   readonly onError?: (error: unknown) => void;
   readonly onSuccess?: () => void;
 }
 
 let queryClient: QueryClient | null = null;
 let activeCallbacks: ReadModelQueryCallbacks | null = null;
+
+// ignore callbacks from queries belonging to a previous database generation
+const isGenerationMatch = (
+  callbacks: ReadModelQueryCallbacks,
+  queryKey: readonly unknown[],
+): boolean => {
+  if (callbacks.generation === undefined) return true;
+  const queryGeneration = getReadModelQueryGeneration(queryKey);
+  if (queryGeneration === null) return true;
+  return queryGeneration === callbacks.generation;
+};
 
 // bind read-model error recovery and success callbacks and return a safe unregister hook
 export const registerReadModelQueryCallbacks = (
@@ -35,12 +50,14 @@ export const createAppQueryClient = (
       onError: (error, query) => {
         if (!isReadModelQueryKey(query.queryKey)) return;
         const callbacks = options?.getCallbacks?.() ?? activeCallbacks;
-        callbacks?.onError?.(error);
+        if (!callbacks || !isGenerationMatch(callbacks, query.queryKey)) return;
+        callbacks.onError?.(error);
       },
       onSuccess: (_data, query) => {
         if (!isReadModelQueryKey(query.queryKey)) return;
         const callbacks = options?.getCallbacks?.() ?? activeCallbacks;
-        callbacks?.onSuccess?.();
+        if (!callbacks || !isGenerationMatch(callbacks, query.queryKey)) return;
+        callbacks.onSuccess?.();
       },
     }),
     defaultOptions: {

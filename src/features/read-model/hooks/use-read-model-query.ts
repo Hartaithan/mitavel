@@ -1,8 +1,9 @@
 import type { ReadModelRepository } from "@/database/models/repository";
 import { useReadModelRepository } from "@/features/read-model/hooks/use-read-model-context";
-import { useReadModelStatus } from "@/features/read-model/hooks/use-read-model-status";
+import { useReadModelGate } from "@/features/read-model/hooks/use-read-model-status";
+import type { ReadModelScope } from "@/features/read-model/models/status";
 import {
-  keepPreviousData,
+  skipToken,
   useQuery,
   type QueryKey,
   type UseQueryResult,
@@ -10,28 +11,27 @@ import {
 import { useIsFocused } from "expo-router";
 
 interface UseReadModelQueryOptions<TData> {
+  readonly scope?: ReadModelScope;
   readonly queryKey: QueryKey;
   readonly queryFn: (repository: ReadModelRepository) => Promise<TData>;
+  readonly enabled?: boolean;
 }
 
-// gate sqlite reads until hydration finishes, pause inactive tabs, and retain previous snapshot during transitions
+// gate sqlite reads on scoped readiness via skipToken and pause subscriptions on hidden tabs
 export const useReadModelQuery = <TData>({
+  scope = "forecast",
   queryKey,
   queryFn,
+  enabled = true,
 }: UseReadModelQueryOptions<TData>): UseQueryResult<TData, Error> => {
   const repository = useReadModelRepository();
-  const status = useReadModelStatus();
+  const gate = useReadModelGate(scope);
   const isFocused = useIsFocused();
+  const canExecute = enabled && gate.kind === "ready" && repository !== null;
+
   return useQuery<TData, Error>({
     queryKey,
-    queryFn: () => {
-      if (repository === null) {
-        throw new Error("ReadModelRepository is not initialized");
-      }
-      return queryFn(repository);
-    },
-    enabled: status === "ready" && repository !== null,
+    queryFn: canExecute ? () => queryFn(repository) : skipToken,
     subscribed: isFocused,
-    placeholderData: keepPreviousData,
   });
 };

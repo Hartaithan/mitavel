@@ -1,5 +1,6 @@
 import type { ReadModelRepository } from "@/database/models/repository";
 import type { ReadModelContextValue } from "@/features/read-model/models/coordinator";
+import type { ReadModelScope } from "@/features/read-model/models/status";
 import { createContext, useContext } from "react";
 
 export const ReadModelContext = createContext<ReadModelContextValue | null>(
@@ -18,3 +19,10 @@ export const useReadModelContext = (): ReadModelContextValue => {
 
 export const useReadModelRepository = (): ReadModelRepository | null =>
   useReadModelContext().repository;
+
+export const useReadModelDbGeneration = (): number =>
+  useReadModelContext().generation;
+
+export const useReadModelRetryScope = (): ((
+  scope: ReadModelScope,
+) => Promise<void>) => useReadModelContext().retryScope;

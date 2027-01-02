@@ -182,20 +182,36 @@ describe("ProjectionCoordinator", () => {
     expect(instruments.rows[0]?.openingBalanceNative).toBe(250_000);
   });
 
-  it("ignores horizonMonths changes without running projection or invalidating queries", async () => {
+  it("publishes horizonMonths changes to draft meta without running projection or invalidating portfolio summary", async () => {
     const harness = setupHarness();
     harness.portfolioStore.getState().addInstrument(createTermDeposit());
     const coordinator = harness.createCoordinator();
     await coordinator.start();
 
+    await harness.queryClient.fetchQuery({
+      queryKey: rmKeys.fx.portfolioSummary(0),
+      queryFn: () => harness.repository.queryPortfolioSummary(),
+    });
+    await harness.queryClient.fetchQuery({
+      queryKey: rmKeys.fx.forecastSeries(18, 0),
+      queryFn: () => harness.repository.queryForecastSeries(18),
+    });
+
     harness.runProjectionSpy.mockClear();
-    const invalidateSpy = jest.spyOn(harness.queryClient, "invalidateQueries");
 
     harness.portfolioStore.getState().setHorizonMonths(12);
     await coordinator.waitForIdle();
 
     expect(harness.runProjectionSpy).not.toHaveBeenCalled();
-    expect(invalidateSpy).not.toHaveBeenCalled();
+    expect((await harness.repository.getDraftMeta())?.horizonMonths).toBe(12);
+    expect(
+      harness.queryClient.getQueryState(rmKeys.fx.portfolioSummary(0))
+        ?.isInvalidated,
+    ).toBe(false);
+    expect(
+      harness.queryClient.getQueryState(rmKeys.fx.forecastSeries(18, 0))
+        ?.isInvalidated,
+    ).toBe(true);
   });
 
   it("invalidates only rmKeys.fx on FX-only changes without re-running projection or invalidating sim queries", async () => {
@@ -220,7 +236,11 @@ describe("ProjectionCoordinator", () => {
     await coordinator.waitForIdle();
 
     expect(harness.runProjectionSpy).not.toHaveBeenCalled();
-    expect(invalidateSpy).toHaveBeenCalledTimes(1);
+    // pre-COMMIT mark stale (refetchType: "none") + post-COMMIT active invalidation
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: rmKeys.fx.all,
+      refetchType: "none",
+    });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: rmKeys.fx.all });
     expect(
       harness.queryClient.getQueryState(rmKeys.sim.filterCounts())
@@ -471,7 +491,10 @@ describe("ProjectionCoordinator", () => {
     await coordinator.waitForIdle();
 
     expect(harness.runProjectionSpy).not.toHaveBeenCalled();
-    expect(invalidateSpy).not.toHaveBeenCalled();
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: rmKeys.draft.all });
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: rmKeys.fx.portfolioInstrumentsPrefix(0),
+    });
     expect(
       (await harness.repository.queryPortfolioInstruments()).rows[0]
         ?.openingBalanceNative,
@@ -484,7 +507,7 @@ describe("ProjectionCoordinator", () => {
     await coordinator.waitForIdle();
 
     expect(harness.runProjectionSpy).not.toHaveBeenCalled();
-    expect(invalidateSpy).not.toHaveBeenCalled();
+    expect((await harness.repository.getDraftMeta())?.isDirty).toBe(false);
 
     // edit simulation input, then revert -> reruns projection and restores baseline
     harness.portfolioStore
@@ -499,7 +522,9 @@ describe("ProjectionCoordinator", () => {
     await coordinator.waitForIdle();
 
     expect(harness.runProjectionSpy).toHaveBeenCalledTimes(1);
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: rmKeys.all });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: rmKeys.draft.all });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: rmKeys.sim.all });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: rmKeys.fx.all });
     expect(
       (await harness.repository.queryPortfolioInstruments()).rows[0]
         ?.openingBalanceNative,
@@ -723,6 +748,131 @@ describe("ProjectionCoordinator", () => {
       } finally {
         await session2.closeSession();
       }
+    });
+  });
+
+  describe("scoped readiness, draft publication, and targeted invalidation", () => {
+    it("publishes draft revision and clears statuses on baseline save without re-running simulation or invalidating summary/overview", async () => {
+      const harness = setupHarness();
+      const coordinator = harness.createCoordinator();
+      harness.portfolioStore
+        .getState()
+        .addInstrument(createTermDeposit({ id: "dep-1", balance: 100_000 }));
+      await coordinator.start();
+
+      expect(harness.runProjectionSpy).toHaveBeenCalledTimes(1);
+      expect(harness.statusStore.getState().gates).toEqual({
+        draft: { kind: "ready", error: null },
+        fx: { kind: "ready", error: null },
+        forecast: { kind: "ready", error: null },
+      });
+
+      const beforeMeta = await harness.repository.getDraftMeta();
+      expect(beforeMeta?.isDirty).toBe(true);
+      expect(beforeMeta?.draftRevision).toBe(
+        harness.portfolioStore.getState().draftRevision,
+      );
+
+      // prime cached queries to verify targeted invalidation
+      await harness.queryClient.fetchQuery({
+        queryKey: rmKeys.draft.meta(0),
+        queryFn: () => harness.repository.getDraftMeta(),
+      });
+      await harness.queryClient.fetchQuery({
+        queryKey: rmKeys.fx.portfolioSummary(0),
+        queryFn: () => harness.repository.queryPortfolioSummary(),
+      });
+      await harness.queryClient.fetchQuery({
+        queryKey: rmKeys.fx.portfolioInstruments(undefined, 0),
+        queryFn: () => harness.repository.queryPortfolioInstruments(),
+      });
+      await harness.queryClient.fetchQuery({
+        queryKey: rmKeys.fx.overview("en", 0),
+        queryFn: () => harness.repository.queryForecastSeries(18),
+      });
+
+      harness.portfolioStore.getState().saveDraftAsBaseline();
+      await coordinator.waitForIdle();
+
+      expect(harness.runProjectionSpy).toHaveBeenCalledTimes(1);
+      const afterMeta = await harness.repository.getDraftMeta();
+      expect(afterMeta?.isDirty).toBe(false);
+      expect(afterMeta?.simHash).toBe(beforeMeta?.simHash);
+      expect(afterMeta?.draftRevision).toBe(
+        harness.portfolioStore.getState().draftRevision,
+      );
+
+      expect(
+        harness.queryClient.getQueryState(rmKeys.draft.meta(0))?.isInvalidated,
+      ).toBe(true);
+      expect(
+        harness.queryClient.getQueryState(
+          rmKeys.fx.portfolioInstruments(undefined, 0),
+        )?.isInvalidated,
+      ).toBe(true);
+      expect(
+        harness.queryClient.getQueryState(rmKeys.fx.portfolioSummary(0))
+          ?.isInvalidated,
+      ).toBe(false);
+      expect(
+        harness.queryClient.getQueryState(rmKeys.fx.overview("en", 0))
+          ?.isInvalidated,
+      ).toBe(false);
+    });
+
+    it("keeps draft and fx scopes ready when forecast materialization fails and recovers via retryScope", async () => {
+      const harness = setupHarness();
+      const coordinator = harness.createCoordinator();
+      let shouldFailForecast = true;
+      harness.runProjectionSpy.mockImplementation((input) => {
+        if (shouldFailForecast) {
+          throw new Error("forecast boom");
+        }
+        return runNativePortfolioProjection(input);
+      });
+
+      harness.portfolioStore
+        .getState()
+        .addInstrument(createTermDeposit({ id: "dep-err", balance: 50_000 }));
+      await coordinator.start();
+
+      expect(harness.statusStore.getState().gates.draft.kind).toBe("ready");
+      expect(harness.statusStore.getState().gates.fx.kind).toBe("ready");
+      expect(harness.statusStore.getState().gates.forecast.kind).toBe("error");
+      expect(harness.statusStore.getState().gates.forecast.error?.message).toBe(
+        "forecast boom",
+      );
+
+      // draft and fx remain writable/readable independently of forecast failure
+      harness.portfolioStore.getState().setHorizonMonths(36);
+      await coordinator.waitForIdle();
+      expect((await harness.repository.getDraftMeta())?.horizonMonths).toBe(36);
+      expect(harness.statusStore.getState().gates.draft.kind).toBe("ready");
+      expect(harness.statusStore.getState().gates.forecast.kind).toBe("error");
+
+      shouldFailForecast = false;
+      await coordinator.retryScope("forecast");
+      await coordinator.waitForIdle();
+
+      expect(harness.statusStore.getState().gates.forecast.kind).toBe("ready");
+      expect(harness.statusStore.getState().status).toBe("ready");
+    });
+
+    it("ignores non-recoverable cancellation and RangeError in recoverFromCorruption", async () => {
+      const harness = setupHarness();
+      const coordinator = harness.createCoordinator();
+      await coordinator.start();
+      const recreateSpy = jest.spyOn(harness.repository, "recreate");
+
+      await coordinator.recoverFromCorruption(
+        new RangeError("invalid query parameter"),
+      );
+      const abortErr = new Error("Aborted");
+      abortErr.name = "AbortError";
+      await coordinator.recoverFromCorruption(abortErr);
+
+      expect(recreateSpy).not.toHaveBeenCalled();
+      expect(harness.statusStore.getState().metrics.recoveryCount).toBe(0);
     });
   });
 });

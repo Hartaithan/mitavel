@@ -8,6 +8,8 @@ interface MutablePendingPasses {
   recover: boolean;
   init: boolean;
   fx: boolean;
+  draft: boolean;
+  horizon: boolean;
   sim: boolean;
 }
 
@@ -18,12 +20,19 @@ interface MutablePassQueueState {
 }
 
 const hasPending = (pending: MutablePendingPasses): boolean =>
-  pending.recover || pending.init || pending.fx || pending.sim;
+  pending.recover ||
+  pending.init ||
+  pending.fx ||
+  pending.draft ||
+  pending.horizon ||
+  pending.sim;
 
 const clearPending = (pending: MutablePendingPasses): void => {
   pending.recover = false;
   pending.init = false;
   pending.fx = false;
+  pending.draft = false;
+  pending.horizon = false;
   pending.sim = false;
 };
 
@@ -45,16 +54,22 @@ const takeNextPass = (
   if (pending.init) {
     pending.init = false;
     pending.fx = false;
+    pending.draft = false;
+    pending.horizon = false;
     pending.sim = false;
     return { kind: "init" };
   }
-  if (pending.fx || pending.sim) {
+  if (pending.fx || pending.draft || pending.horizon || pending.sim) {
     const pass: CoordinatorPass = {
       kind: "update",
       syncFx: pending.fx,
+      syncDraft: pending.draft || pending.horizon || pending.sim,
+      syncHorizon: pending.horizon,
       syncSim: pending.sim,
     };
     pending.fx = false;
+    pending.draft = false;
+    pending.horizon = false;
     pending.sim = false;
     return pass;
   }
@@ -75,6 +90,8 @@ export const createPassQueue = (options: PassQueueOptions): PassQueue => {
       recover: false,
       init: false,
       fx: false,
+      draft: false,
+      horizon: false,
       sim: false,
     },
   };
