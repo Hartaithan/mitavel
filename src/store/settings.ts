@@ -47,6 +47,7 @@ export const createSettingsStore = (
   return create<SettingsState>()((set, get) => {
     const applySettingsUpdate = (
       patch: Partial<PersistedSettingsData>,
+      bumpFxRevision: boolean,
     ): void => {
       const state = get();
       const nextData: PersistedSettingsData = {
@@ -63,30 +64,37 @@ export const createSettingsStore = (
           ...nextData,
         },
       });
-      set({ ...patch, storageUnavailable });
+      set({
+        ...patch,
+        storageUnavailable,
+        fxRevision: bumpFxRevision ? state.fxRevision + 1 : state.fxRevision,
+      });
     };
 
     return {
       locale: initial.data.locale,
       displayCurrency: initial.data.displayCurrency,
       fxRates: initial.data.fxRates,
+      fxRevision: 1,
       recoveryStatus: initial.recoveryStatus,
       storageUnavailable: initial.storageUnavailable,
       setLocale: (locale) => {
         if (get().locale === locale) return;
-        applySettingsUpdate({ locale });
+        applySettingsUpdate({ locale }, false);
       },
       setDisplayCurrency: (displayCurrency) => {
         if (get().displayCurrency === displayCurrency) return;
-        applySettingsUpdate({ displayCurrency });
+        applySettingsUpdate({ displayCurrency }, true);
       },
       setFxRate: (from, to, rate) => {
-        const nextFxRates = updateFxRate(get().fxRates, from, to, rate);
-        applySettingsUpdate({ fxRates: nextFxRates });
+        const currentRates = get().fxRates;
+        const nextFxRates = updateFxRate(currentRates, from, to, rate);
+        if (areFxRateTablesEqual(currentRates, nextFxRates)) return;
+        applySettingsUpdate({ fxRates: nextFxRates }, true);
       },
       resetFxRates: () => {
         if (areFxRateTablesEqual(get().fxRates, DEFAULT_FX_RATES)) return;
-        applySettingsUpdate({ fxRates: resetFxRates() });
+        applySettingsUpdate({ fxRates: resetFxRates() }, true);
       },
       clearRecoveryStatus: createClearRecoveryStatus(get, set),
     };

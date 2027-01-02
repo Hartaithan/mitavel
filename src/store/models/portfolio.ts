@@ -63,6 +63,7 @@ export interface PortfolioStoreOptions {
 
 export interface PortfolioState
   extends PersistedPortfolioData, DraftDirtyState, PersistenceStatusSlice {
+  readonly draftRevision: number;
   readonly flushPersistence: () => void;
   readonly saveDraftAsBaseline: () => void;
   readonly revertDraftToBaseline: () => void;

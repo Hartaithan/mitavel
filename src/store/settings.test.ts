@@ -337,4 +337,30 @@ describe("createSettingsStore storageUnavailable reporting", () => {
     expect(store.getState().locale).toBe("ru");
     expect(store.getState().storageUnavailable).toBe(true);
   });
+
+  it("increments fxRevision only on FX and displayCurrency changes", () => {
+    const store = createSettingsStore({ storage: createMemoryStorage() });
+    expect(store.getState().fxRevision).toBe(1);
+
+    store.getState().setLocale("ru");
+    expect(store.getState().fxRevision).toBe(1);
+
+    store.getState().setDisplayCurrency("RUB");
+    expect(store.getState().fxRevision).toBe(1);
+
+    store.getState().setDisplayCurrency("USD");
+    expect(store.getState().fxRevision).toBe(2);
+
+    store.getState().setFxRate("USD", "RUB", 95);
+    expect(store.getState().fxRevision).toBe(3);
+
+    store.getState().setFxRate("USD", "RUB", 95);
+    expect(store.getState().fxRevision).toBe(3);
+
+    store.getState().resetFxRates();
+    expect(store.getState().fxRevision).toBe(4);
+
+    store.getState().resetFxRates();
+    expect(store.getState().fxRevision).toBe(4);
+  });
 });

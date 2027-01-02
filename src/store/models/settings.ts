@@ -30,6 +30,7 @@ export interface SettingsState extends PersistenceStatusSlice {
   readonly locale: Locale;
   readonly fxRates: FxRateTable;
   readonly displayCurrency: CurrencyCode;
+  readonly fxRevision: number;
   readonly setLocale: (locale: Locale) => void;
   readonly setDisplayCurrency: (currency: CurrencyCode) => void;
   readonly setFxRate: (

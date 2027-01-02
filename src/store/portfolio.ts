@@ -60,6 +60,7 @@ type PortfolioActionSlice = Omit<
   PortfolioState,
   | keyof PersistedPortfolioData
   | keyof DraftDirtyState
+  | "draftRevision"
   | "recoveryStatus"
   | "storageUnavailable"
 >;
@@ -214,12 +215,13 @@ const createPortfolioActions = ({
       data.workingDraft,
       data.savedBaseline,
     );
-    set({
+    set((state) => ({
       savedBaseline: data.savedBaseline,
       workingDraft: data.workingDraft,
       storageUnavailable,
+      draftRevision: state.draftRevision + 1,
       ...dirtyState,
-    });
+    }));
   };
 
   // validate draft update, update store synchronously, and debounce persistence
@@ -245,6 +247,7 @@ const createPortfolioActions = ({
     const dirtyState = resolveUpdatedDirtyState(workingDraft, state);
     set({
       workingDraft,
+      draftRevision: state.draftRevision + 1,
       ...dirtyState,
     });
     schedulePersistence();
@@ -374,6 +377,7 @@ export const createPortfolioStore = (
     savedBaseline: initial.data.savedBaseline,
     workingDraft: initial.data.workingDraft,
     ...initialDirtyState,
+    draftRevision: 1,
     recoveryStatus: initial.recoveryStatus,
     storageUnavailable: initial.storageUnavailable,
     ...createPortfolioActions({

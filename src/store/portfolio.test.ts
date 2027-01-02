@@ -777,4 +777,44 @@ describe("precomputed dirty state and debounced persistence", () => {
     jest.advanceTimersByTime(DEFAULT_PERSISTENCE_DEBOUNCE_MS);
     expect(usePortfolioStore.getState().workingDraft.horizonMonths).toBe(30);
   });
+
+  it("increments draftRevision on every accepted mutation and ignores no-op actions", () => {
+    const store = createTestStore();
+    expect(store.getState().draftRevision).toBe(1);
+
+    // no-ops do not increment draftRevision
+    store.getState().saveDraftAsBaseline();
+    store.getState().revertDraftToBaseline();
+    store.getState().removeInstrument("missing-id");
+    store.getState().removeCashFlowRule("missing-rule");
+    store.getState().setHorizonMonths(DEFAULT_HORIZON_MONTHS);
+    store.getState().setCalculationAnchorDate(FIXED_TODAY);
+    store.getState().clearRecoveryStatus();
+    store.getState().flushPersistence();
+    expect(store.getState().draftRevision).toBe(1);
+
+    const savings = createSavingsAccount({ id: "sav-1" });
+    store.getState().addInstrument(savings);
+    expect(store.getState().draftRevision).toBe(2);
+
+    store.getState().setHorizonMonths(36);
+    expect(store.getState().draftRevision).toBe(3);
+
+    store.getState().saveDraftAsBaseline();
+    expect(store.getState().draftRevision).toBe(4);
+    expect(store.getState().isDirty).toBe(false);
+    expect(store.getState().draftStatusById["sav-1"]).toBe("unchanged");
+
+    store.getState().updateInstrument({ ...savings, name: "Updated" });
+    expect(store.getState().draftRevision).toBe(5);
+
+    store.getState().revertDraftToBaseline();
+    expect(store.getState().draftRevision).toBe(6);
+
+    store.getState().replacePortfolio(createCanonicalSnapshot());
+    expect(store.getState().draftRevision).toBe(7);
+
+    store.getState().resetPortfolio();
+    expect(store.getState().draftRevision).toBe(8);
+  });
 });
