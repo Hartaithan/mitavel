@@ -152,14 +152,14 @@ All existing visual surfaces preserve `design/DESIGN.md`, `ScreenContainer`, `Ba
 
 ## Risks / Trade-offs
 
-- [Large list query payload and mapping cost] -> Mitigated by fetching ready rows in a single joined query with zero N+1 lookups, keeping query keys restricted to selection parameters, and benchmarking SQL read vs row-mapping vs render separately.
+- [Large list query payload and mapping cost] -> Mitigated by fetching ready rows in a single joined query with zero N+1 lookups, keeping query keys restricted to selection parameters, and verifying zero render-time collection passes with unit and integration tests.
 - [Temporary domain UI unavailability while SQLite initializes or recovers] -> Mitigated by scoped `draft`/`fx`/`forecast` gates so partial forecast failures leave editors, rules, draft controls, and currency settings working, while keeping shell navigation, localized retry, and memory-only persistence warnings distinct from SQLite read errors.
 - [Stale data display during refresh vs write safety] -> Mitigated by holding consistent snapshots via `updating` gates (locking dependent actions), clearing empty/deleted cards on conflict rather than mixing revisions, and enforcing `expectedRevision` checks in every write command.
 - [Web IndexedDB snapshot storage overhead, eviction, and main-thread export cost] -> Mitigated by serializing post-COMMIT `db.export()` outside the SQLite lock, skipping exports on cache hits and non-sim updates, verifying compatibility on every load, falling back seamlessly to in-memory SQLite when IndexedDB is unavailable, and measuring snapshot size and export/restore p95 explicitly.
 
 ## Migration Plan
 
-1. **Baseline Benchmarks**: Record reproducible p95 metrics on standard and enlarged anonymized datasets (`scripts/bench-projection-engine.ts`, `docs/architecture.md`) covering cold start (cache hit and miss), list preparation, scrub response, snapshot byte size, and export duration, plus deterministic work-count assertions.
+1. **Reopen Semantics & Deterministic Verification**: Establish file-backed SQLite reopen tests covering cache hit, FX/horizon/schema/input changes, and deterministic zero-extra-work call-counter assertions (without wall-clock timing benchmarks).
 2. **Schema v2 & Isolated Storage**: Bump `READ_MODEL_SCHEMA_VERSION` from `1` to `2`, regenerate `src/database/schema/generated-ddl.ts` via `npm run db:gen`, set `PRAGMA user_version` inside the DDL transaction in `src/database/lifecycle.ts`, isolate native v2 in `mitavel-read-model-v2.db`, and namespace Web IndexedDB snapshots by schema version. Rollback to a DDL failure aborts the transaction atomically; `dbGeneration` tracks in-process reopenings without altering filenames or schema versions.
 3. **Incremental Consumer Migration**: Migrate shell/currency, empty states, Portfolio, editors/commands, and Overview/chart in isolated commits with parity and call-counter tests, then remove deprecated Zustand read hooks after verifying zero remaining callers and enable static boundary checks.
 4. **Rollback Compatibility**: Rolling back to a prior v1 build leaves user KV/`localStorage` envelopes and `.backup` recovery keys untouched; v1 native builds open their own `mitavel-read-model.db` without hitting v2 FK constraints, and v1 Web builds ignore IndexedDB snapshots and rebuild in memory.

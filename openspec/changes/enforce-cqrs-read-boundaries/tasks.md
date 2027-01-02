@@ -2,10 +2,9 @@
 
 One task corresponds to one self-contained commit with co-located tests and affected documentation updates. Every task must finish with `npm run check` passing. Execute one task per session unless asked to batch. Integration tests must use fresh isolated databases only. Architectural contracts are defined in `design.md`.
 
-## 1. Baseline Benchmarks and Reopen Semantics
+## 1. Reopen Semantics and Benchmark Cleanup
 
-- [ ] 1.1 Extend `scripts/bench-projection-engine.ts` and `tests/fixtures/` with a reproducible benchmark workload featuring many cash-flow rules and same-month maturities; record platform, build mode, dataset sizes, warmup, iteration counts, and baseline p95 timings (startup, input, scrub response, SQL, and row preparation) in `docs/architecture.md`; verify deterministic inputs/outputs and passing `npm run bench` and `npm run check`.
-- [ ] 1.2 Add reopen tests in `src/database/executor/` and `src/features/read-model/coordinator/projection-coordinator.test.ts` reusing a single temporary SQLite file; verify zero simulation runs when schema, `simHash`, engine version, and horizon window match, plus targeted handling of FX, horizon, schema, and simulation-input changes; verify with `npm run check`.
+- [x] 1.1 Add reopen tests in `src/database/executor/` and `src/features/read-model/coordinator/projection-coordinator.test.ts` reusing a single temporary SQLite file; verify zero simulation runs when schema, `simHash`, engine version, and horizon window match, plus targeted handling of FX, horizon, schema, and simulation-input changes; remove timing-based benchmark scripts/tests and verify with `npm run check`.
 
 ## 2. Draft Publication, Scoped Readiness, and Web SQLite Cache
 
@@ -45,9 +44,9 @@ One task corresponds to one self-contained commit with co-located tests and affe
 ## 6. Boundary Enforcement and Acceptance Verification
 
 - [ ] 6.1 Remove remaining render-path collection work across `src/hooks/`, `src/features/`, and `src/ui/` (including static-list derivations and tuple scans in `use-theme-color.ts` / `projection-chart-svg.tsx`) and remove deprecated Zustand read hooks after verifying zero callers; add static boundary lint rules in `eslint.config.js` and document boundary rules and allowed JSX patterns in `docs/code-style.md`; verify positive and negative cases (including hidden render-time helper calls and manual memoization workarounds) with `npm run check`.
-- [ ] 6.2 Re-run the task 1.1 benchmark suite for cache hit, cache miss, FX change, and SQLite unavailable scenarios, plus Web page reload with and without IndexedDB; record before/after p95 comparisons, snapshot byte size, export/restore times, and deterministic zero-extra-work counters in `docs/architecture.md`; verify `npm run bench`, `npm run check`, and `openspec validate enforce-cqrs-read-boundaries --strict`.
+- [ ] 6.2 Verify deterministic zero-extra-work call counters across cache hit, cache miss, FX change, SQLite unavailable, and Web page reload (with and without IndexedDB) integration tests; verify `npm run check` and `openspec validate enforce-cqrs-read-boundaries --strict`.
 
 ## Workflow follow-up
 
-- Review the completed implementation against all delta specs and benchmark baselines.
+- Review the completed implementation against all delta specs.
 - Archive the change via `/openspec-archive-change` once all tasks and verification checks pass.

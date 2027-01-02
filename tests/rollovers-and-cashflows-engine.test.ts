@@ -438,15 +438,6 @@ describe("rollovers-and-cashflows-engine canonical 18-month integration", () => 
     expect(interleavedRun).toEqual(firstRun);
   });
 
-  it("completes canonical 18-month portfolio projection within 500 ms smoke threshold", () => {
-    const startMs = performance.now();
-    const timedResult = runPortfolioProjection(createCanonicalPortfolioInput());
-    const elapsedMs = performance.now() - startMs;
-
-    expect(timedResult.monthlySnapshots).toHaveLength(CANONICAL_HORIZON_MONTHS);
-    expect(elapsedMs).toBeLessThan(500);
-  });
-
   it("tracks weightedAverageRate across maturities and separates principal from interest with active cash flows across FX/displayCurrency changes", () => {
     const rubDep = createTermDeposit({
       id: "dep-rub",

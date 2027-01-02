@@ -1,4 +1,9 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
 import { createBetterSqlite3Executor } from "@/database/executor/better-sqlite3";
+import { READ_MODEL_SCHEMA_VERSION } from "@/database/lifecycle";
 import type { ReadModelRepository } from "@/database/models/repository";
 import type { SqlExecutor } from "@/database/models/sql-executor";
 import { createSqliteReadModelRepository } from "@/database/repository";
@@ -7,7 +12,10 @@ import {
   runNativePortfolioProjection,
 } from "@/features/projection-engine/engine/portfolio-projection";
 import { rmKeys } from "@/features/read-model/constants/query-keys";
-import { createProjectionCoordinator } from "@/features/read-model/coordinator/projection-coordinator";
+import {
+  createProjectionCoordinator,
+  READ_MODEL_HORIZON_MONTHS,
+} from "@/features/read-model/coordinator/projection-coordinator";
 import type { ProjectionCoordinator } from "@/features/read-model/models/coordinator";
 import { createReadModelStatusStore } from "@/features/read-model/store/status-store";
 import { createPortfolioStore } from "@/store/portfolio";
@@ -60,14 +68,20 @@ interface TestHarness {
 describe("ProjectionCoordinator", () => {
   const cleanups: (() => Promise<void>)[] = [];
 
+  const createTestPortfolioStore = () => {
+    const store = createPortfolioStore({
+      storage: createMemoryStorage(),
+      persistenceDebounceMs: 0,
+    });
+    store.getState().setCalculationAnchorDate("2026-10-01");
+    return store;
+  };
+
   const setupHarness = (): TestHarness => {
     const executor = createBetterSqlite3Executor(":memory:");
     const repository = createSqliteReadModelRepository(executor);
     const queryClient = createTestQueryClient();
-    const portfolioStore = createPortfolioStore({
-      storage: createMemoryStorage(),
-      persistenceDebounceMs: 0,
-    });
+    const portfolioStore = createTestPortfolioStore();
     const settingsStore = createSettingsStore({
       storage: createMemoryStorage(),
     });
@@ -490,5 +504,225 @@ describe("ProjectionCoordinator", () => {
       (await harness.repository.queryPortfolioInstruments()).rows[0]
         ?.openingBalanceNative,
     ).toBe(250_000);
+  });
+
+  describe("file-backed SQLite reopen semantics", () => {
+    const tempDirs: string[] = [];
+
+    const createTempDbPath = (): string => {
+      const dir = mkdtempSync(
+        path.join(os.tmpdir(), "mitavel-coordinator-reopen-"),
+      );
+      tempDirs.push(dir);
+      return path.join(dir, "read-model.db");
+    };
+
+    const openFileSession = (
+      dbPath: string,
+      portfolioStore: ReturnType<typeof createPortfolioStore>,
+      settingsStore: ReturnType<typeof createSettingsStore>,
+      engineVersion = PROJECTION_ENGINE_VERSION,
+    ) => {
+      const executor = createBetterSqlite3Executor(dbPath);
+      const repository = createSqliteReadModelRepository(executor);
+      const queryClient = createTestQueryClient();
+      const statusStore = createReadModelStatusStore();
+      const runProjectionSpy = jest.fn(runNativePortfolioProjection);
+      const coordinator = createProjectionCoordinator({
+        repository,
+        queryClient,
+        portfolioStore,
+        settingsStore,
+        statusStore,
+        runProjection: runProjectionSpy,
+        engineVersion,
+      });
+
+      const closeSession = async (): Promise<void> => {
+        coordinator.stop();
+        queryClient.clear();
+        await repository.close();
+      };
+
+      return {
+        executor,
+        repository,
+        queryClient,
+        statusStore,
+        runProjectionSpy,
+        coordinator,
+        closeSession,
+      };
+    };
+
+    afterEach(() => {
+      while (tempDirs.length > 0) {
+        const dir = tempDirs.pop();
+        if (dir !== undefined) {
+          rmSync(dir, { recursive: true, force: true });
+        }
+      }
+    });
+
+    it("reuses persisted projection with zero simulations when schema, simHash, engine version, and horizon window match", async () => {
+      const dbPath = createTempDbPath();
+      const portfolioStore = createTestPortfolioStore();
+      const settingsStore = createSettingsStore({
+        storage: createMemoryStorage(),
+      });
+      portfolioStore
+        .getState()
+        .addInstrument(
+          createTermDeposit({ id: "dep-reopen", balance: 150_000 }),
+        );
+
+      const session1 = openFileSession(dbPath, portfolioStore, settingsStore);
+      await session1.coordinator.start();
+      expect(session1.runProjectionSpy).toHaveBeenCalledTimes(1);
+      const summaryBefore = await session1.repository.queryPortfolioSummary();
+      const instrumentsBefore =
+        await session1.repository.queryPortfolioInstruments();
+      const seriesBefore = await session1.repository.queryForecastSeries(18);
+      await session1.closeSession();
+
+      const session2 = openFileSession(dbPath, portfolioStore, settingsStore);
+      try {
+        await session2.coordinator.start();
+        expect(session2.runProjectionSpy).not.toHaveBeenCalled();
+        expect(session2.statusStore.getState().status).toBe("ready");
+        expect(session2.statusStore.getState().metrics.cacheHitCount).toBe(1);
+
+        expect(await session2.repository.queryPortfolioSummary()).toEqual(
+          summaryBefore,
+        );
+        expect(await session2.repository.queryPortfolioInstruments()).toEqual(
+          instrumentsBefore,
+        );
+        expect(await session2.repository.queryForecastSeries(18)).toEqual(
+          seriesBefore,
+        );
+      } finally {
+        await session2.closeSession();
+      }
+    });
+
+    it("handles FX-only and horizon-only changes across file reopen without re-running simulation", async () => {
+      const dbPath = createTempDbPath();
+      const portfolioStore = createTestPortfolioStore();
+      const settingsStore = createSettingsStore({
+        storage: createMemoryStorage(),
+      });
+      portfolioStore
+        .getState()
+        .addInstrument(createTermDeposit({ id: "dep-fx", balance: 180_000 }));
+
+      const session1 = openFileSession(dbPath, portfolioStore, settingsStore);
+      await session1.coordinator.start();
+      expect(session1.runProjectionSpy).toHaveBeenCalledTimes(1);
+      await session1.closeSession();
+
+      // change display currency, FX rate, and horizon while closed
+      settingsStore.getState().setDisplayCurrency("USD");
+      settingsStore.getState().setFxRate("USD", "RUB", 100);
+      portfolioStore.getState().setHorizonMonths(36);
+
+      const session2 = openFileSession(dbPath, portfolioStore, settingsStore);
+      try {
+        await session2.coordinator.start();
+        expect(session2.runProjectionSpy).not.toHaveBeenCalled();
+        expect(session2.statusStore.getState().metrics.cacheHitCount).toBe(1);
+
+        const summary = await session2.repository.queryPortfolioSummary();
+        expect(summary.displayCurrency).toBe("USD");
+        expect(summary.totalActiveCapital).toBeCloseTo(180_000 / 100, 2);
+
+        const series = await session2.repository.queryForecastSeries(36);
+        expect(series.rows.length).toBe(36);
+      } finally {
+        await session2.closeSession();
+      }
+    });
+
+    it("rebuilds on reopen when schema user_version or computed horizon window mismatches", async () => {
+      const dbPath = createTempDbPath();
+      const portfolioStore = createTestPortfolioStore();
+      const settingsStore = createSettingsStore({
+        storage: createMemoryStorage(),
+      });
+      portfolioStore
+        .getState()
+        .addInstrument(
+          createTermDeposit({ id: "dep-schema", balance: 120_000 }),
+        );
+
+      // initial run populates file
+      const session1 = openFileSession(dbPath, portfolioStore, settingsStore);
+      await session1.coordinator.start();
+      await session1.executor.exec("PRAGMA user_version = 999;");
+      await session1.closeSession();
+
+      // schema version mismatch -> rebuilds and simulates once
+      const session2 = openFileSession(dbPath, portfolioStore, settingsStore);
+      await session2.coordinator.start();
+      expect(session2.runProjectionSpy).toHaveBeenCalledTimes(1);
+      expect((await session2.executor.get("PRAGMA user_version"))?.[0]).toBe(
+        READ_MODEL_SCHEMA_VERSION,
+      );
+
+      // tamper with persisted max_computed_months before closing
+      await session2.executor.run(
+        "UPDATE rm_meta SET max_computed_months = ? WHERE id = 1",
+        [60],
+      );
+      await session2.closeSession();
+
+      // horizon window mismatch -> rejects cache and simulates once
+      const session3 = openFileSession(dbPath, portfolioStore, settingsStore);
+      try {
+        await session3.coordinator.start();
+        expect(session3.runProjectionSpy).toHaveBeenCalledTimes(1);
+        expect((await session3.repository.getMeta())?.maxComputedMonths).toBe(
+          READ_MODEL_HORIZON_MONTHS,
+        );
+      } finally {
+        await session3.closeSession();
+      }
+    });
+
+    it("recomputes on reopen when simulation inputs change", async () => {
+      const dbPath = createTempDbPath();
+      const portfolioStore = createTestPortfolioStore();
+      const settingsStore = createSettingsStore({
+        storage: createMemoryStorage(),
+      });
+      portfolioStore
+        .getState()
+        .addInstrument(createTermDeposit({ id: "dep-sim", balance: 100_000 }));
+
+      const session1 = openFileSession(dbPath, portfolioStore, settingsStore);
+      await session1.coordinator.start();
+      expect(session1.runProjectionSpy).toHaveBeenCalledTimes(1);
+      await session1.closeSession();
+
+      // mutate instrument balance while closed
+      portfolioStore
+        .getState()
+        .updateInstrument(
+          createTermDeposit({ id: "dep-sim", balance: 325_000 }),
+        );
+
+      const session2 = openFileSession(dbPath, portfolioStore, settingsStore);
+      try {
+        await session2.coordinator.start();
+        expect(session2.runProjectionSpy).toHaveBeenCalledTimes(1);
+        expect(session2.statusStore.getState().metrics.cacheHitCount).toBe(0);
+
+        const instruments =
+          await session2.repository.queryPortfolioInstruments();
+        expect(instruments.rows[0]?.openingBalanceNative).toBe(325_000);
+      } finally {
+        await session2.closeSession();
+      }
+    });
   });
 });

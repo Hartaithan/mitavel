@@ -30,7 +30,7 @@
 - `src/ui/` - Reusable UI primitives (React Native Reusables / Uniwind).
 - `src/components/`, `src/constants/`, `src/hooks/`, `src/models/`, `src/utils/` - Shared app-level components, static registries, global hooks, shared domain types, and pure utilities.
 - `src/i18n/` - Localization dictionaries (`en` default, `ru`), Hermes `Intl` polyfills (`@formatjs/*`), runtime facade, and cached `Intl.NumberFormat` formatters (including `notation: "compact"`).
-- `scripts/` & `tests/` - DDL codegen (`scripts/generate-db-ddl.ts` via `npm run db:gen`), engine/read-model benchmarks (`scripts/bench-projection-engine.ts` via `npm run bench`), canonical anonymized fixtures, mocks, and integration/parity suites (`src/database/parity.test.ts`).
+- `scripts/` & `tests/` - DDL codegen (`scripts/generate-db-ddl.ts` via `npm run db:gen`), canonical anonymized fixtures, mocks, and integration/parity suites (`src/database/parity.test.ts`).
 
 ## 4. State, CQRS Read Store & Local-First Persistence
 
@@ -95,4 +95,4 @@
 
 - **i18n Boundary**: Three-tier contract - (1) domain/store/database/validation return raw values, `TranslationKey`, or `FormError` with zero translation calls; (2) inline UI text uses `useT()`, `useFormatters()`, or `useI18n()`; (3) reusable localized formatting/sorting lives as pure `(i18n: I18n, ...)` helpers called via `useI18n()` in React, `getCurrentI18n()` in imperative handlers, and `getI18n(locale)` in `queryFn` and tests. English (`en`) is default; Russian (`ru`) uses `Intl.PluralRules` and cached `Intl.NumberFormat` pools.
 - **Currency Registry**: Extensible registry (`src/constants/currencies.ts`, initially `RUB` and `USD`) with immutable `FxRateTable`, `createCurrencyConverter`, and compile-time localized name enforcement across all dictionaries.
-- **Verification & Benchmarks**: `npm run check` runs `format:check` (Prettier), `lint` (ESLint including canonical Tailwind and layer-boundary rules), `types` (`tsc --noEmit`), and `test:check` (Jest with `better-sqlite3` SQLite parity tests). `npm run bench` runs deterministic engine and read-model benchmarks (`scripts/bench-projection-engine.ts`).
+- **Verification Tooling**: `npm run check` runs `format:check` (Prettier), `lint` (ESLint including canonical Tailwind and layer-boundary rules), `types` (`tsc --noEmit`), and `test:check` (Jest with `better-sqlite3` SQLite parity tests).
