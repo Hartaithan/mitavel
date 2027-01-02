@@ -2,7 +2,6 @@
 
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import path from "node:path";
 import process from "node:process";
 
@@ -17,8 +16,7 @@ interface DrizzleKitPackageJson {
 }
 
 const resolveDrizzleKitBin = (): string => {
-  const require = createRequire(import.meta.url);
-  const pkgDir = path.dirname(require.resolve("drizzle-kit/package.json"));
+  const pkgDir = path.resolve(process.cwd(), "node_modules/drizzle-kit");
   const pkgJson = JSON.parse(
     readFileSync(path.join(pkgDir, "package.json"), "utf8"),
   ) as DrizzleKitPackageJson;
@@ -42,8 +40,16 @@ const stripBreakpoints = (rawSql: string): string =>
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 
+const formatSqlForTemplateLiteral = (ddlSql: string): string =>
+  ddlSql
+    .split("\n")
+    .map((line) => line.replace(/^\t/, "  ").replace(/`/g, '"'))
+    .join("\n")
+    .replace(/\\/g, "\\\\")
+    .replace(/\$\{/g, "\\${");
+
 const formatGeneratedModule = (ddlSql: string): string =>
-  `export const READ_MODEL_SCHEMA_SQL = ${JSON.stringify(`${ddlSql}\n`)};\n`;
+  `export const READ_MODEL_SCHEMA_SQL = \`\n${formatSqlForTemplateLiteral(ddlSql)}\n\`.trimStart();\n`;
 
 const main = (): void => {
   const drizzleKitBin = resolveDrizzleKitBin();

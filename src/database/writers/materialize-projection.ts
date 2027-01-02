@@ -10,6 +10,10 @@ import {
   rmMeta,
   rmMonthlySeries,
 } from "@/database/schema/tables";
+import {
+  getInsertChunkSize,
+  insertInChunks,
+} from "@/database/writers/chunk-insert";
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
 import type {
   InstrumentId,
@@ -26,9 +30,8 @@ import { indexById } from "@/utils/collection";
 import { roundToCurrencyMinorUnits } from "@/utils/currency";
 
 export const SPARKLINE_HORIZON_MONTHS = 18;
+export { getInsertChunkSize };
 
-const MAX_INSERT_CHUNK_SIZE = 50;
-const SQLITE_VARIABLE_BUDGET = 900;
 const TREND_EPSILON = 1e-9;
 
 export type MaterializedMetaRow = typeof rmMeta.$inferInsert;
@@ -48,9 +51,11 @@ interface LifecycleRank {
   readonly statusRank: number;
 }
 
-interface SparklineEntry {
-  readonly status: InstrumentLifecycleStatus;
-  readonly balance: number;
+interface MutableSparklineAccumulator {
+  readonly points: number[];
+  activeCount: number;
+  firstActiveBalance: number;
+  lastActiveBalance: number;
 }
 
 interface MutableCashFlowTotals {
@@ -66,58 +71,63 @@ const LIFECYCLE_BY_ENGINE_STATUS: Readonly<
   matured: { status: "matured", statusRank: 2 },
 };
 
-export const getInsertChunkSize = (columnCount: number): number =>
-  Math.max(
-    1,
-    Math.min(
-      MAX_INSERT_CHUNK_SIZE,
-      Math.floor(SQLITE_VARIABLE_BUDGET / columnCount),
-    ),
-  );
-
 const toMonthKey = (date: CalendarDate): string => date.slice(0, 7);
 
 const resolveLifecycle = (
   snapshot: InstrumentSnapshot | undefined,
 ): LifecycleRank => LIFECYCLE_BY_ENGINE_STATUS[snapshot?.status ?? "dormant"];
 
-const buildSparklineTrajectories = (
+// collect 0..18m sparkline points and active-endpoint stats in a single pass
+const buildSparklineAccumulators = (
   projection: NativePortfolioProjectionResult,
-): ReadonlyMap<InstrumentId, readonly SparklineEntry[]> => {
-  const trajectories = new Map<InstrumentId, SparklineEntry[]>();
-  const snapshots = [
-    projection.openingSnapshot,
-    ...projection.monthlySnapshots.slice(0, SPARKLINE_HORIZON_MONTHS),
-  ];
-  for (const snapshot of snapshots) {
-    for (const item of snapshot.instruments) {
-      const entry: SparklineEntry = {
-        status: item.status,
-        balance: item.balance,
-      };
-      const existing = trajectories.get(item.id);
-      if (existing === undefined) {
-        trajectories.set(item.id, [entry]);
-      } else {
-        existing.push(entry);
+): ReadonlyMap<InstrumentId, MutableSparklineAccumulator> => {
+  const accumulators = new Map<InstrumentId, MutableSparklineAccumulator>();
+  const recordSnapshot = (instruments: readonly InstrumentSnapshot[]): void => {
+    for (const item of instruments) {
+      let acc = accumulators.get(item.id);
+      if (acc === undefined) {
+        acc = {
+          points: [],
+          activeCount: 0,
+          firstActiveBalance: 0,
+          lastActiveBalance: 0,
+        };
+        accumulators.set(item.id, acc);
+      }
+      acc.points.push(item.balance);
+      if (item.status === "active") {
+        if (acc.activeCount === 0) {
+          acc.firstActiveBalance = item.balance;
+        }
+        acc.lastActiveBalance = item.balance;
+        acc.activeCount += 1;
       }
     }
+  };
+
+  recordSnapshot(projection.openingSnapshot.instruments);
+  const windowLimit = Math.min(
+    SPARKLINE_HORIZON_MONTHS,
+    projection.monthlySnapshots.length,
+  );
+  for (let i = 0; i < windowLimit; i += 1) {
+    recordSnapshot(projection.monthlySnapshots[i].instruments);
   }
-  return trajectories;
+  return accumulators;
 };
 
 const classifySparklineTrend = (
-  trajectory: readonly SparklineEntry[],
+  acc: MutableSparklineAccumulator | undefined,
 ): MaterializedInstrumentRow["sparklineTrend"] => {
-  if (trajectory.length < 2) return "nominal";
-  const activeBalances = trajectory
-    .filter((entry) => entry.status === "active")
-    .map((entry) => entry.balance);
-  if (activeBalances.length < 2) return "nominal";
-  const first = activeBalances[0];
-  const last = activeBalances[activeBalances.length - 1];
-  if (last - first > TREND_EPSILON) return "positive";
-  if (first - last > TREND_EPSILON) return "negative";
+  if (acc === undefined || acc.points.length < 2 || acc.activeCount < 2) {
+    return "nominal";
+  }
+  if (acc.lastActiveBalance - acc.firstActiveBalance > TREND_EPSILON) {
+    return "positive";
+  }
+  if (acc.firstActiveBalance - acc.lastActiveBalance > TREND_EPSILON) {
+    return "negative";
+  }
   return "nominal";
 };
 
@@ -128,7 +138,7 @@ const buildInstrumentRows = (
   const openingById: ReadonlyMap<InstrumentId, InstrumentSnapshot> = indexById(
     projection.openingSnapshot.instruments,
   );
-  const trajectoriesById = buildSparklineTrajectories(projection);
+  const sparklinesById = buildSparklineAccumulators(projection);
 
   return instruments.map((instrument) => {
     const openingSnapshot = openingById.get(instrument.id);
@@ -141,7 +151,7 @@ const buildInstrumentRows = (
             instrument.currency,
           )
         : 0;
-    const trajectory = trajectoriesById.get(instrument.id) ?? [];
+    const sparkline = sparklinesById.get(instrument.id);
     const name = instrument.name ?? "";
     return {
       instrumentId: instrument.id,
@@ -157,8 +167,8 @@ const buildInstrumentRows = (
       annualRate: instrument.annualRate,
       openingBalanceNative,
       monthlyYieldNative,
-      sparklinePointsJson: trajectory.map((entry) => entry.balance),
-      sparklineTrend: classifySparklineTrend(trajectory),
+      sparklinePointsJson: sparkline?.points ?? [],
+      sparklineTrend: classifySparklineTrend(sparkline),
       maturityDate:
         instrument.kind === "term_deposit" ? instrument.maturityDate : null,
       startDate: instrument.startDate,
@@ -356,17 +366,6 @@ export const buildMaterializedRows = (
     input.projection,
   ),
 });
-
-const insertInChunks = async <TRow>(
-  rows: readonly TRow[],
-  columnCount: number,
-  insertChunk: (chunk: TRow[]) => Promise<void>,
-): Promise<void> => {
-  const chunkSize = getInsertChunkSize(columnCount);
-  for (let i = 0; i < rows.length; i += chunkSize) {
-    await insertChunk(rows.slice(i, i + chunkSize));
-  }
-};
 
 const upsertMetaRow = async (
   txDb: ReadModelDb,

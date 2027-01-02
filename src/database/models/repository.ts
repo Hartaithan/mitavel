@@ -1,10 +1,16 @@
+import type { ReadModelDb } from "@/database/client";
 import type { ReadModelInitResult } from "@/database/lifecycle";
 import type {
+  ReadModelDraftStatus,
   ReadModelLifecycleStatus,
   ReadModelSparklineTrend,
   SparklinePoints,
 } from "@/database/models/read-model-types";
 import type { CalendarDate } from "@/features/projection-engine/models/calendar-date";
+import type {
+  CashFlowRule,
+  CashFlowRuleId,
+} from "@/features/projection-engine/models/cash-flow";
 import type {
   InstrumentId,
   InstrumentKind,
@@ -24,7 +30,50 @@ export interface ReadModelMeta {
   readonly updatedAt: number;
 }
 
+export interface DraftMetaReadModel {
+  readonly draftRevision: number;
+  readonly simHash: string;
+  readonly anchorDate: CalendarDate;
+  readonly horizonMonths: number;
+  readonly isDirty: boolean;
+  readonly updatedAt: number;
+}
+
+export interface PublishDraftInput {
+  readonly draftRevision: number;
+  readonly simHash: string;
+  readonly anchorDate: CalendarDate;
+  readonly horizonMonths: number;
+  readonly isDirty: boolean;
+  readonly instruments: readonly ProjectionInstrument[];
+  readonly cashFlowRules: readonly CashFlowRule[];
+  readonly instrumentDraftStatusById: Readonly<
+    Record<InstrumentId, ReadModelDraftStatus>
+  >;
+  readonly cashFlowDraftStatusById: Readonly<
+    Record<CashFlowRuleId, ReadModelDraftStatus>
+  >;
+  readonly updatedAt?: number;
+}
+
+export interface UpdateDraftMetaAndStatusesInput {
+  readonly draftRevision: number;
+  readonly simHash: string;
+  readonly anchorDate: CalendarDate;
+  readonly horizonMonths: number;
+  readonly isDirty: boolean;
+  readonly resetAllStatusesToUnchanged?: boolean;
+  readonly instrumentDraftStatusById?: Readonly<
+    Record<InstrumentId, ReadModelDraftStatus>
+  >;
+  readonly cashFlowDraftStatusById?: Readonly<
+    Record<CashFlowRuleId, ReadModelDraftStatus>
+  >;
+  readonly updatedAt?: number;
+}
+
 export interface UpsertFxRatesInput {
+  readonly fxRevision?: number;
   readonly displayCurrency: CurrencyCode;
   readonly fxRates: FxRateTable;
 }
@@ -141,10 +190,18 @@ export interface ReadModelRepository {
   readonly init: () => Promise<ReadModelInitResult>;
   readonly recreate: () => Promise<void>;
   readonly getMeta: () => Promise<ReadModelMeta | null>;
+  readonly getDraftMeta: () => Promise<DraftMetaReadModel | null>;
   readonly upsertFxRates: (input: UpsertFxRatesInput) => Promise<void>;
+  readonly publishDraft: (input: PublishDraftInput) => Promise<void>;
+  readonly updateDraftMetaAndStatuses: (
+    input: UpdateDraftMetaAndStatusesInput,
+  ) => Promise<void>;
   readonly materializeProjection: (
     input: MaterializeProjectionInput,
   ) => Promise<void>;
+  readonly withReadTransaction: <T>(
+    task: (txDb: ReadModelDb) => Promise<T>,
+  ) => Promise<T>;
   readonly queryPortfolioSummary: () => Promise<PortfolioSummaryReadModel>;
   readonly queryPortfolioInstruments: (
     params?: PortfolioInstrumentsQueryParams,
@@ -156,5 +213,7 @@ export interface ReadModelRepository {
   readonly queryMaturityEvents: (
     params?: MaturityEventsQueryParams,
   ) => Promise<MaturityEventsReadModel>;
+  readonly persistSnapshot?: () => Promise<void>;
+  readonly clearPersistedSnapshot?: () => Promise<void>;
   readonly close: () => Promise<void>;
 }

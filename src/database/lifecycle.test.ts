@@ -10,6 +10,9 @@ import type { SqlExecutor } from "@/database/models/sql-executor";
 import {
   fxMeta,
   fxRates,
+  rmCashFlowRules,
+  rmDraftInstruments,
+  rmDraftMeta,
   rmInstrumentMetrics,
   rmMaturityEvents,
   rmMeta,
@@ -38,7 +41,7 @@ describe("read model SQLite lifecycle", () => {
     expect(row).toEqual([1]);
   });
 
-  it("creates all 6 tables on fresh DB and skips rebuild when version matches", async () => {
+  it("creates all 9 v2 tables and indexes on fresh DB and skips rebuild when version matches", async () => {
     const executor = openMemoryExecutor();
 
     const firstInit = await ensureReadModelSchema(executor);
@@ -46,6 +49,7 @@ describe("read model SQLite lifecycle", () => {
 
     const versionRow = await executor.get("PRAGMA user_version");
     expect(versionRow).toEqual([READ_MODEL_SCHEMA_VERSION]);
+    expect(READ_MODEL_SCHEMA_VERSION).toBe(2);
 
     const tableRows = await executor.all(
       "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name",
@@ -53,19 +57,40 @@ describe("read model SQLite lifecycle", () => {
     expect(tableRows.map((row) => row[0])).toEqual([
       "fx_meta",
       "fx_rates",
+      "rm_cash_flow_rules",
+      "rm_draft_instruments",
+      "rm_draft_meta",
       "rm_instrument_metrics",
       "rm_maturity_events",
       "rm_meta",
       "rm_monthly_series",
     ]);
 
+    const indexRows = await executor.all(
+      "SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE 'idx_%' ORDER BY name",
+    );
+    expect(indexRows.map((row) => row[0])).toEqual([
+      "idx_rm_cash_flow_rules_source_ordinal",
+      "idx_rm_cash_flow_rules_target_instrument",
+      "idx_rm_draft_instruments_kind_maturity",
+      "idx_rm_draft_instruments_maturity_target",
+      "idx_rm_draft_instruments_rollover_source",
+      "idx_rm_draft_instruments_routing_target",
+      "idx_rm_draft_instruments_source_ordinal",
+      "idx_rm_instrument_metrics_status_kind",
+      "idx_rm_maturity_events_date",
+    ]);
+
     const db = createDrizzleDb(executor);
     await db.insert(fxRates).values({
       currency: "USD",
+      sourceRate: 1,
       toDisplayMultiplier: 1,
     });
     await db.insert(fxMeta).values({
       id: 1,
+      fxRevision: 1,
+      baseCurrency: "USD",
       displayCurrency: "USD",
     });
 
@@ -73,7 +98,9 @@ describe("read model SQLite lifecycle", () => {
     expect(secondInit).toEqual({ needsRebuild: false });
 
     const savedMeta = await db.select().from(fxMeta);
-    expect(savedMeta).toEqual([{ id: 1, displayCurrency: "USD" }]);
+    expect(savedMeta).toEqual([
+      { id: 1, fxRevision: 1, baseCurrency: "USD", displayCurrency: "USD" },
+    ]);
   });
 
   it("drops FK-linked tables cleanly on schema version mismatch and rebuilds", async () => {
@@ -83,11 +110,81 @@ describe("read model SQLite lifecycle", () => {
     const db = createDrizzleDb(executor);
     await db.insert(fxRates).values({
       currency: "USD",
+      sourceRate: 1,
       toDisplayMultiplier: 1,
     });
     await db.insert(fxMeta).values({
       id: 1,
+      fxRevision: 1,
+      baseCurrency: "USD",
       displayCurrency: "USD",
+    });
+    await db.insert(rmDraftMeta).values({
+      id: 1,
+      draftRevision: 2,
+      simHash: "abc123",
+      anchorDate: "2026-10-01",
+      horizonMonths: 18,
+      isDirty: true,
+      updatedAt: 1_700_000_000_000,
+    });
+    await db.insert(rmDraftInstruments).values({
+      id: "inst-1",
+      sourceOrdinal: 0,
+      name: "USD Deposit",
+      kind: "term_deposit",
+      currency: "USD",
+      balance: 1000,
+      annualRate: 0.05,
+      startDate: "2026-10-01",
+      balanceAnchorDate: "2026-10-01",
+      maturityDate: "2027-10-01",
+      replenishable: false,
+      partialWithdrawalAllowed: false,
+      routingTargetId: null,
+      maturityTargetId: null,
+      rolloverSourceId: null,
+      draftStatus: "new",
+      seedPayloadJson: {
+        id: "inst-1",
+        name: "USD Deposit",
+        kind: "term_deposit",
+        currency: "USD",
+        balance: 1000,
+        annualRate: 0.05,
+        startDate: "2026-10-01",
+        balanceAnchorDate: "2026-10-01",
+        maturityDate: "2027-10-01",
+        capabilities: {
+          replenishable: false,
+          partialWithdrawalAllowed: false,
+        },
+        payoutSchedule: { kind: "at_maturity" },
+        interestRouting: { kind: "capitalize" },
+      },
+    });
+    await db.insert(rmCashFlowRules).values({
+      id: "rule-orphan",
+      sourceOrdinal: 0,
+      name: "Orphan rule",
+      direction: "contribution",
+      targetInstrumentId: "missing-target",
+      amount: 100,
+      scheduleKind: "one_off",
+      cadence: null,
+      scheduleDate: "2026-11-01",
+      endDate: null,
+      dayOfMonth: null,
+      draftStatus: "new",
+      targetIssueCode: "missing_target",
+      seedPayloadJson: {
+        id: "rule-orphan",
+        name: "Orphan rule",
+        direction: "contribution",
+        targetInstrumentId: "missing-target",
+        amount: 100,
+        schedule: { kind: "one_off", date: "2026-11-01" },
+      },
     });
     await db.insert(rmMeta).values({
       id: 1,
@@ -149,6 +246,9 @@ describe("read model SQLite lifecycle", () => {
     expect(versionRow).toEqual([READ_MODEL_SCHEMA_VERSION]);
 
     expect(await db.select().from(fxRates)).toEqual([]);
+    expect(await db.select().from(rmDraftMeta)).toEqual([]);
+    expect(await db.select().from(rmDraftInstruments)).toEqual([]);
+    expect(await db.select().from(rmCashFlowRules)).toEqual([]);
     expect(await db.select().from(rmInstrumentMetrics)).toEqual([]);
     expect(await db.select().from(rmMonthlySeries)).toEqual([]);
     expect(await db.select().from(rmMaturityEvents)).toEqual([]);
@@ -198,6 +298,7 @@ describe("read model SQLite lifecycle", () => {
     const db = createDrizzleDb(executor);
     await db.insert(fxRates).values({
       currency: "USD",
+      sourceRate: 1,
       toDisplayMultiplier: 1,
     });
 
@@ -233,6 +334,7 @@ describe("read model SQLite lifecycle", () => {
         const txDb = createDrizzleDb(txn);
         await txDb.insert(fxRates).values({
           currency: "RUB",
+          sourceRate: 90,
           toDisplayMultiplier: 0.011,
         });
         throw new Error("abort transaction");
@@ -241,7 +343,115 @@ describe("read model SQLite lifecycle", () => {
 
     const ratesAfterRollback = await db.select().from(fxRates);
     expect(ratesAfterRollback).toEqual([
-      { currency: "USD", toDisplayMultiplier: 1 },
+      { currency: "USD", sourceRate: 1, toDisplayMultiplier: 1 },
     ]);
+  });
+
+  it("enforces foreign key on rm_draft_instruments while allowing orphaned cash-flow rules", async () => {
+    const executor = openMemoryExecutor();
+    await ensureReadModelSchema(executor);
+    const db = createDrizzleDb(executor);
+
+    await expect(
+      db.insert(rmDraftInstruments).values({
+        id: "inst-no-fx",
+        sourceOrdinal: 0,
+        name: "Missing FX",
+        kind: "savings_account",
+        currency: "RUB",
+        balance: 500,
+        annualRate: 0.1,
+        startDate: "2026-01-01",
+        balanceAnchorDate: "2026-01-01",
+        maturityDate: null,
+        replenishable: true,
+        partialWithdrawalAllowed: true,
+        routingTargetId: null,
+        maturityTargetId: null,
+        rolloverSourceId: null,
+        draftStatus: "unchanged",
+        seedPayloadJson: {
+          id: "inst-no-fx",
+          name: "Missing FX",
+          kind: "savings_account",
+          currency: "RUB",
+          balance: 500,
+          annualRate: 0.1,
+          startDate: "2026-01-01",
+          balanceAnchorDate: "2026-01-01",
+          capabilities: {
+            replenishable: true,
+            partialWithdrawalAllowed: true,
+          },
+          accrualBasis: "daily_balance",
+          payoutSchedule: { kind: "last_day_of_month" },
+          interestRouting: { kind: "capitalize" },
+        },
+      }),
+    ).rejects.toThrow();
+
+    // cash-flow rules use soft target references so orphaned rules stay valid
+    await db.insert(rmCashFlowRules).values({
+      id: "rule-orphan-1",
+      sourceOrdinal: 0,
+      name: "Orphan",
+      direction: "contribution",
+      targetInstrumentId: "deleted-inst",
+      amount: 250,
+      scheduleKind: "one_off",
+      cadence: null,
+      scheduleDate: "2026-11-01",
+      endDate: null,
+      dayOfMonth: null,
+      draftStatus: "edited",
+      targetIssueCode: "missing_target",
+      seedPayloadJson: {
+        id: "rule-orphan-1",
+        name: "Orphan",
+        direction: "contribution",
+        targetInstrumentId: "deleted-inst",
+        amount: 250,
+        schedule: { kind: "one_off", date: "2026-11-01" },
+      },
+    });
+
+    const rules = await db.select().from(rmCashFlowRules);
+    expect(rules).toHaveLength(1);
+    expect(rules[0].targetInstrumentId).toBe("deleted-inst");
+    expect(rules[0].targetIssueCode).toBe("missing_target");
+  });
+
+  it("rolls back DDL transaction atomically if schema recreation fails mid-flight", async () => {
+    const base = openMemoryExecutor();
+    await ensureReadModelSchema(base);
+    await base.exec("PRAGMA user_version = 1;");
+
+    const failingExecutor: SqlExecutor = {
+      ...base,
+      withExclusiveTransactionAsync: (task) =>
+        base.withExclusiveTransactionAsync(async (txn) => {
+          let execCount = 0;
+          const wrappedTxn = {
+            ...txn,
+            exec: async (sqlText: string) => {
+              execCount += 1;
+              if (execCount === 2) {
+                throw new Error("simulated DDL failure");
+              }
+              return txn.exec(sqlText);
+            },
+          };
+          return task(wrappedTxn);
+        }),
+    };
+
+    await expect(ensureReadModelSchema(failingExecutor)).rejects.toThrow(
+      "simulated DDL failure",
+    );
+    expect(await base.get("PRAGMA user_version")).toEqual([1]);
+    const tables = await base.all(
+      "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name",
+    );
+    expect(tables.length).toBe(9);
   });
 });

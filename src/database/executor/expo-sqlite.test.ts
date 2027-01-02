@@ -55,14 +55,16 @@ const createMockDatabase = (): MockDatabase => ({
 describe("openExpoSqliteExecutor", () => {
   const mockedOpenDatabaseAsync = openDatabaseAsync as jest.Mock;
 
-  it("opens the database and executes PRAGMA foreign_keys = ON", async () => {
+  it("opens the versioned v2 database isolated from v1 and executes PRAGMA foreign_keys = ON", async () => {
     const mockDb = createMockDatabase();
     mockedOpenDatabaseAsync.mockResolvedValueOnce(mockDb);
 
     await openExpoSqliteExecutor();
 
+    expect(DEFAULT_READ_MODEL_DB_NAME).toBe("mitavel-read-model-v2.db");
+    expect(DEFAULT_READ_MODEL_DB_NAME).not.toBe("mitavel-read-model.db");
     expect(mockedOpenDatabaseAsync).toHaveBeenCalledWith(
-      DEFAULT_READ_MODEL_DB_NAME,
+      "mitavel-read-model-v2.db",
     );
     expect(mockDb.execAsync).toHaveBeenCalledWith("PRAGMA foreign_keys = ON;");
   });

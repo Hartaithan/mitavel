@@ -5,13 +5,16 @@ import { READ_MODEL_SCHEMA_SQL } from "@/database/schema/generated-ddl";
 import {
   fxMeta,
   fxRates,
+  rmCashFlowRules,
+  rmDraftInstruments,
+  rmDraftMeta,
   rmInstrumentMetrics,
   rmMaturityEvents,
   rmMeta,
   rmMonthlySeries,
 } from "@/database/schema/tables";
 
-export const READ_MODEL_SCHEMA_VERSION = 1;
+export const READ_MODEL_SCHEMA_VERSION = 2;
 
 export interface ReadModelInitResult {
   readonly needsRebuild: boolean;
@@ -22,6 +25,9 @@ const DROP_TABLES_REVERSE_FK_SQL = [
   rmMonthlySeries,
   rmInstrumentMetrics,
   rmMeta,
+  rmCashFlowRules,
+  rmDraftInstruments,
+  rmDraftMeta,
   fxMeta,
   fxRates,
 ]

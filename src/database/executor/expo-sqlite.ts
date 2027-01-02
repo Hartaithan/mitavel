@@ -16,7 +16,7 @@ import type {
   SqlTransactionExecutor,
 } from "@/database/models/sql-executor";
 
-export const DEFAULT_READ_MODEL_DB_NAME = "mitavel-read-model.db";
+export const DEFAULT_READ_MODEL_DB_NAME = "mitavel-read-model-v2.db";
 
 export interface ExpoSqliteExecutorOptions {
   readonly databaseName?: string;

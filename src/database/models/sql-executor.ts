@@ -12,6 +12,12 @@ export type SqlTransactionExecutor = Pick<
   "run" | "get" | "all" | "exec"
 >;
 
+export interface WebSnapshotCache {
+  readonly load: () => Promise<Uint8Array | null>;
+  readonly save: (bytes: Uint8Array) => Promise<boolean>;
+  readonly clear: () => Promise<void>;
+}
+
 export interface SqlExecutor {
   readonly run: (
     sql: string,
@@ -29,5 +35,8 @@ export interface SqlExecutor {
   readonly withExclusiveTransactionAsync: <T>(
     task: (txn: SqlTransactionExecutor) => Promise<T>,
   ) => Promise<T>;
+  readonly exportSnapshot?: () => Promise<Uint8Array | null>;
+  readonly persistSnapshot?: () => Promise<void>;
+  readonly clearPersistedSnapshot?: () => Promise<void>;
   readonly close: () => Promise<void>;
 }
